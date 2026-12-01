@@ -7,6 +7,7 @@ import { getSettings } from "@/server/services/settings";
 import { addProgressPhoto, BodyError, deleteBodyMetric, deleteProgressPhoto, logBodyMetrics, MEASUREMENTS } from "@/server/services/body";
 import { todayInTz } from "@/domain/dates";
 import { CM_PER_IN, toKg } from "@/domain/units";
+import { nowDate } from "@/server/clock";
 
 export type BodyFormState = { error?: string; fieldErrors?: Record<string, string[] | undefined>; ok?: boolean; savedAt?: number } | undefined;
 
@@ -29,7 +30,7 @@ export async function logBodyAction(_: BodyFormState, form: FormData): Promise<B
   const user = await requireUser();
   const settings = await getSettings(user.id);
   const imperial = settings.units === "imperial";
-  const today = todayInTz(settings.timezone);
+  const today = todayInTz(settings.timezone, await nowDate());
   const len = (label: string) =>
     z
       .number({ message: `Enter ${label} as a number.` })
@@ -101,7 +102,7 @@ export async function addProgressPhotoAction(input: z.input<typeof photoSchema>)
   const parsed = photoSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the photo details." };
   const settings = await getSettings(user.id);
-  if (parsed.data.date > todayInTz(settings.timezone)) return { error: "The date cannot be in the future." };
+  if (parsed.data.date > todayInTz(settings.timezone, await nowDate())) return { error: "The date cannot be in the future." };
   try {
     await addProgressPhoto(user.id, parsed.data);
   } catch (e) {

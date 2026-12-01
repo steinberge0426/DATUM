@@ -21,6 +21,7 @@ import {
 } from "@/server/services/nutrition";
 import { addDays, todayInTz } from "@/domain/dates";
 import { isISODate, LIMITS, MIN_LOG_DATE } from "@/domain/nutrition";
+import { nowDate } from "@/server/clock";
 
 export type ActionResult<T = undefined> =
   | { ok: true; message?: string; data?: T }
@@ -76,7 +77,7 @@ function invalid(error: z.ZodError): ActionResult<never> {
 /** Dates must be real and not beyond tomorrow in the user's timezone. */
 async function checkDate(userId: string, date: string): Promise<string | null> {
   const { timezone } = await getSettings(userId);
-  const latest = addDays(todayInTz(timezone), 1);
+  const latest = addDays(todayInTz(timezone, await nowDate()), 1);
   if (date < MIN_LOG_DATE || date > latest) return "That date is outside the range you can log.";
   return null;
 }

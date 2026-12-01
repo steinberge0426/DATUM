@@ -13,6 +13,7 @@ import { getProgramDetail, getProgramWeekDetail, listPrograms, scoreProgram } fr
 import { getActiveEnrollment } from "./today";
 import { getSettings } from "./settings";
 import { prescriptionFor } from "./program-content";
+import { nowDate } from "@/server/clock";
 
 /** Equipment you can own at home or find in any hotel gym. */
 export const MINIMAL_EQUIPMENT: Equipment[] = ["dumbbell", "bodyweight", "bench", "bands", "pullup_bar", "kettlebell"];
@@ -59,7 +60,7 @@ export async function programPage(userId: string, slug: string) {
   const detail = await getProgramDetail(slug);
   if (!detail) return null;
   const settings = await getSettings(userId);
-  const today = todayInTz(settings.timezone);
+  const today = todayInTz(settings.timezone, await nowDate());
   const active = await getActiveEnrollment(userId, settings);
   const enrolledHere = active?.program.id === detail.program.id;
   return {

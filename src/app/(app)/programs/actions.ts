@@ -8,6 +8,7 @@ import { enroll, leaveProgram } from "@/server/services/programs";
 import { getProgramById } from "@/server/services/program-content";
 import { getSettings } from "@/server/services/settings";
 import { addDays, todayInTz } from "@/domain/dates";
+import { nowDate } from "@/server/clock";
 
 export type ActionResult = { ok?: boolean; error?: string } | undefined;
 
@@ -30,7 +31,7 @@ export async function startProgramAction(input: z.input<typeof startSchema>): Pr
     return { error: `Pick exactly ${program.daysPerWeek} training days.` };
   }
   const settings = await getSettings(user.id);
-  const today = todayInTz(settings.timezone);
+  const today = todayInTz(settings.timezone, await nowDate());
   if (startDate < today || startDate > addDays(today, 60)) return { error: "Choose a start date between today and 60 days from now." };
 
   try {

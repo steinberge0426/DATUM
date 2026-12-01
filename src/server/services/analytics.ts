@@ -15,6 +15,7 @@ import { recentMonths, recentWeekStarts, sumByMonth, sumByWeek } from "@/domain/
 import { getSettings, type ResolvedSettings } from "./settings";
 import { getActiveEnrollment } from "./today";
 import { exerciseLog, headlineRecords } from "./history";
+import { nowDate } from "@/server/clock";
 
 const completedBy = (userId: string) =>
   and(eq(workouts.userId, userId), eq(workouts.status, "completed"), isNull(workouts.deletedAt));
@@ -89,7 +90,7 @@ export async function progressOverview(userId: string) {
   const settings = await getSettings(userId);
   const tz = settings.timezone;
   const wso = settings.weekStartsOn;
-  const today = todayInTz(tz);
+  const today = todayInTz(tz, await nowDate());
   const weeks = recentWeekStarts(today, wso, 12);
   const months = recentMonths(today, 6);
   const thisWeek = weeks[weeks.length - 1];

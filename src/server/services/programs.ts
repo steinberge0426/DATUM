@@ -8,6 +8,7 @@ import { buildSchedule } from "@/domain/schedule";
 import { newId } from "@/server/auth/tokens";
 import { getSettings } from "./settings";
 import { loadDays } from "./program-content";
+import { nowDate } from "@/server/clock";
 
 export type ProgramFilters = {
   goal?: string;
@@ -81,7 +82,7 @@ export async function enroll(
   )[0];
   if (!program) throw new Error("Program not found.");
   const settings = await getSettings(userId);
-  const startDate = input.startDate ?? todayInTz(settings.timezone);
+  const startDate = input.startDate ?? todayInTz(settings.timezone, await nowDate());
   let weekdays = (input.trainingWeekdays ?? program.defaultWeekdays).filter((d) => d >= 1 && d <= 7);
   weekdays = [...new Set(weekdays)];
   if (weekdays.length !== program.daysPerWeek) weekdays = program.defaultWeekdays;

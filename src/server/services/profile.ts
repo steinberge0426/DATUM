@@ -25,6 +25,7 @@ import type { OneRmFormula } from "@/domain/one-rm";
 import { ensureUserRows, getSettings, type ResolvedSettings } from "./settings";
 import { deleteUpload } from "./uploads";
 import { currentEnrollment } from "./program-library";
+import { nowDate } from "@/server/clock";
 
 export type ProfileFields = {
   goal: Goal | null;
@@ -43,7 +44,7 @@ export async function trainingStats(userId: string, settings: ResolvedSettings) 
       .where(and(eq(workouts.userId, userId), eq(workouts.status, "completed"), isNull(workouts.deletedAt))),
     db.select({ n: count() }).from(personalRecords).where(eq(personalRecords.userId, userId)),
   ]);
-  const today = todayInTz(settings.timezone);
+  const today = todayInTz(settings.timezone, await nowDate());
   const dates = done.map((w) => dateInTz((w.completedAt ?? w.startedAt).getTime(), settings.timezone));
   return {
     totalWorkouts: done.length,
@@ -232,7 +233,7 @@ export async function saveOnboarding(userId: string, a: OnboardingAnswers) {
 
   if (a.bodyweight != null) {
     const settings = await getSettings(userId);
-    const date = todayInTz(settings.timezone);
+    const date = todayInTz(settings.timezone, await nowDate());
     const weightKg = Math.round(toKg(a.bodyweight, a.units) * 100) / 100;
     const existing = (
       await db

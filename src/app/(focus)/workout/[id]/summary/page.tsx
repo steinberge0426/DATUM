@@ -12,6 +12,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Skeleton, Stat, StatCell, StatGrid } from "@/components/ui/primitives";
 import { ShareButton } from "@/features/workout/share-button";
 import { Logo } from "@/components/shell/logo";
+import { nowDate } from "@/server/clock";
 
 export const metadata: Metadata = { title: "Workout complete" };
 
@@ -28,7 +29,7 @@ async function Summary({ params }: { params: Promise<{ id: string }> }) {
     throw e;
   }
   const settings = await getSettings(user.id);
-  const today = todayInTz(settings.timezone);
+  const today = todayInTz(settings.timezone, await nowDate());
   const unit = weightUnit(s.units);
   const volume = Math.round(fromKg(s.volumeKg, s.units));
   const shareText = [

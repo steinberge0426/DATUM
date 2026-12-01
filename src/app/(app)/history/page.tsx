@@ -12,6 +12,7 @@ import { Card, Chip, PageHeader, ProgressBar, Skeleton } from "@/components/ui/p
 import { MonthCalendar } from "@/features/history/calendar";
 import { WorkoutList } from "@/features/history/workout-list";
 import { NavSelect } from "@/features/history/nav-select";
+import { nowDate } from "@/server/clock";
 
 export const metadata: Metadata = { title: "History" };
 
@@ -33,7 +34,7 @@ async function History({ searchParams }: { searchParams: PageProps<"/history">["
   const user = await requireUser();
   const sp = await searchParams;
   const settings = await getSettings(user.id);
-  const today = todayInTz(settings.timezone);
+  const today = todayInTz(settings.timezone, await nowDate());
   const currentMonth = today.slice(0, 7);
   const requested = one(sp.month);
   const month = isMonth(requested) && requested <= currentMonth ? requested : currentMonth;

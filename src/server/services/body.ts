@@ -12,6 +12,7 @@ import { formatBodyweight } from "@/domain/units";
 import { getSettings } from "./settings";
 import { deleteUpload } from "./uploads";
 import { ownedUpload, uploadUrl } from "./owned-uploads";
+import { nowDate } from "@/server/clock";
 
 export type BodyEntry = {
   id: string;
@@ -86,7 +87,7 @@ export async function bodyOverview(userId: string) {
     db.select({ heightCm: profiles.heightCm }).from(profiles).where(eq(profiles.userId, userId)).limit(1),
     progressPhotoList(userId),
   ]);
-  return { settings, today: todayInTz(settings.timezone), entries, heightCm: profile[0]?.heightCm ?? null, photos };
+  return { settings, today: todayInTz(settings.timezone, await nowDate()), entries, heightCm: profile[0]?.heightCm ?? null, photos };
 }
 
 /** Recent bodyweight entries (oldest first) for small charts elsewhere. */

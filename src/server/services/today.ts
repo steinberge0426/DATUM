@@ -20,6 +20,7 @@ import { getSettings, type ResolvedSettings } from "./settings";
 import { currentBests, recentExposures } from "./exercise-history";
 import { dayNamesForProgram, findDay, loadDays, prescriptionFor, type LoadedDay } from "./program-content";
 import { completedSlots, getActiveWorkoutId } from "./workouts";
+import { nowDate } from "@/server/clock";
 
 export type ActiveEnrollment = {
   enrollment: typeof programEnrollments.$inferSelect;
@@ -82,7 +83,7 @@ export type TodayData = {
 
 export async function getToday(userId: string): Promise<TodayData> {
   const settings = await getSettings(userId);
-  const today = todayInTz(settings.timezone);
+  const today = todayInTz(settings.timezone, await nowDate());
   const [active, activeWorkoutId] = await Promise.all([getActiveEnrollment(userId, settings), getActiveWorkoutId(userId)]);
 
   let kind: TodayData["kind"] = "no_program";

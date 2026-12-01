@@ -14,6 +14,7 @@ import { DailySummary } from "@/features/nutrition/daily-summary";
 import { DayNav } from "@/features/nutrition/day-nav";
 import { MealLog } from "@/features/nutrition/meal-log";
 import { WeekView } from "@/features/nutrition/week-view";
+import { nowDate } from "@/server/clock";
 
 export const metadata: Metadata = { title: "Nutrition" };
 
@@ -28,7 +29,7 @@ export default function NutritionPage(props: PageProps<"/nutrition">) {
 async function Nutrition({ searchParams }: { searchParams: PageProps<"/nutrition">["searchParams"] }) {
   const user = await requireUser();
   const [sp, settings] = await Promise.all([searchParams, getSettings(user.id)]);
-  const today = todayInTz(settings.timezone);
+  const today = todayInTz(settings.timezone, await nowDate());
   const raw = Array.isArray(sp.date) ? sp.date[0] : sp.date;
   // Invalid, too old or future dates fall back to today.
   const date = isISODate(raw) && raw >= MIN_LOG_DATE && raw <= today ? raw : today;
