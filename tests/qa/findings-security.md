@@ -170,6 +170,8 @@ Method notes
 
 ## X-10 Development mailbox `/dev/mail` is unauthenticated
 
+- **Related:** the QA clock override (`datum_test_now` cookie, `src/server/clock.ts`) is likewise ignored only when `NODE_ENV=production`; any non-production deployment lets a signed-in user time-travel their own account. Same gate, same recommendation: make the switch explicit (an allow-list env var) rather than implicit.
+
 - **Severity:** Low (dev only; 404 in production)
 - **Location:** `src/app/dev/mail/page.tsx:11` (`if (process.env.NODE_ENV === "production") notFound()`),
   `src/proxy.ts` (`/dev/mail` is a public prefix)

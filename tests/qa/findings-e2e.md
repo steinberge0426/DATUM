@@ -103,7 +103,7 @@ timings in `test-results/desktop-page-timings.json`.
 - **Actual:** "Next: Back Squat, 30 × 8" (the first warm-up) although the lifter is clearly on working sets (exploration run aria snapshot: `timer "Rest timer, 03:00 remaining"` → "Next Back Squat, 30 × 8").
 - **Expected:** The first unticked set *after* the one just logged, falling back to earlier ones only when nothing follows.
 - **Fix:** product call; not changed (the warm-ups may be intentional reminders).
-- **Status:** Fixed + retested — `nextSetLabel` prefers the first open set after the last logged one and falls back to earlier open sets.
+- **Status:** Fixed, not retested by an automated assertion — `nextSetLabel` prefers the first open set after the last logged one; verified by reading the code path only.
 
 ### E-11 Previous e1RM and the gain are plate-rounded on the summary ("was 46.75 kg · +13.25")
 - **Severity:** Cosmetic

@@ -2,13 +2,13 @@
 
 Generated from `tests/qa/findings-*.md` by `scripts/qa/bug-tracker.mjs` on 2026-12-01. Each entry's full record (steps, evidence, root cause, fix) is in its findings file; the ID prefix says which: S = services/engine, E = end-to-end journeys, X = security/API, V = visual/responsive.
 
-**75 findings** — 47 fixed and retested, 1 partially fixed, 26 open, 0 blocked.
+**75 findings** — 46 fixed and retested, 1 partially fixed, 26 open, 0 blocked.
 
 | By severity | Total | Fixed | Open |
 |---|---:|---:|---:|
 | High | 6 | 6 | 0 |
 | Medium | 25 | 24 | 1 |
-| Low | 32 | 15 | 17 |
+| Low | 32 | 14 | 18 |
 | Cosmetic | 10 | 2 | 8 |
 | Info | 2 | 0 | 2 |
 
@@ -48,7 +48,7 @@ Generated from `tests/qa/findings-*.md` by `scripts/qa/bug-tracker.mjs` on 2026-
 | E-5 | Low | Sync state has no accessible text on phones | src/features/workout/workout-mode.tsx (SyncIndicator) | Fixed, retested |
 | E-6 | Low | Inline weight / rep stepper buttons are 32 px wide | src/features/workout/set-row.tsx (NumberField, the sm:flex −/+ buttons) | Fixed, retested |
 | E-9 | Low | "PRs / 30 days", "Volume / 7 days" and "Last 90 days" use the wall clock, not the app clock | src/server/services/today.ts lines 195–196 (since30, since7 from Date.now()), src/server/s | Fixed, retested |
-| E-10 | Low | Rest timer's "Next" names an untouched warm-up after a working set | src/features/workout/workout-mode.tsx (nextSetLabel) | Fixed, retested |
+| E-10 | Low | Rest timer's "Next" names an untouched warm-up after a working set | src/features/workout/workout-mode.tsx (nextSetLabel) | Fixed, not retested |
 | S-1 | Low | Home snapshot windows use the wall clock, not the server clock | src/server/services/today.ts (since7, since30), src/server/services/analytics.ts (recordsO | Fixed, retested |
 | S-3 | Low | Session "reps" total counted warm-up reps while sets and volume excluded them | src/domain/summary.ts (sessionTotals) | Fixed, retested |
 | S-9 | Low | exercise.update ignored last-write-wins; server-created exercise rows carried a server timestamp | src/server/services/workouts.ts (applyOps exercise.update; startWorkout, addExercise, subs | Fixed, retested |
