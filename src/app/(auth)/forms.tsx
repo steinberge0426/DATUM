@@ -1,0 +1,134 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState, useEffect, useState } from "react";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { Field, FormError, Input } from "@/components/ui/form";
+import {
+  forgotPasswordAction,
+  loginAction,
+  resetPasswordAction,
+  signupAction,
+  type FormState,
+} from "./actions";
+
+function fe(state: FormState, k: string) {
+  return state?.fieldErrors?.[k]?.[0];
+}
+
+/** Drop any pages cached for a previous user on this device. */
+function useClearUserCache() {
+  useEffect(() => {
+    navigator.serviceWorker?.controller?.postMessage({ type: "clear-user-cache" });
+  }, []);
+}
+
+/** Message box after an action succeeded: a card with the accent bar on its left edge. */
+const statusBox = "rounded-xs border border-line bg-surface px-[18px] py-4 text-[13px] leading-relaxed text-ink-2 shadow-[inset_3px_0_0_var(--color-signal),var(--shadow-raise)]";
+
+export function LoginForm({ next }: { next?: string }) {
+  const [state, action, pending] = useActionState(loginAction, undefined);
+  useClearUserCache();
+  return (
+    <form action={action} className="flex flex-col gap-[18px]" noValidate>
+      <input type="hidden" name="next" value={next ?? "/"} />
+      <FormError message={state?.error} />
+      <Field label="Email" htmlFor="email" error={fe(state, "email")}>
+        <Input id="email" name="email" type="email" autoComplete="email" inputMode="email" required aria-invalid={!!fe(state, "email")} className="h-14" />
+      </Field>
+      <div className="relative">
+        <Field label="Password" htmlFor="password" error={fe(state, "password")}>
+          <Input id="password" name="password" type="password" autoComplete="current-password" required aria-invalid={!!fe(state, "password")} className="relative z-10 h-14" />
+        </Field>
+        {/* Sits in the label row; the input above is raised so it wins any overlap. */}
+        <Link href="/forgot-password" className="absolute -right-2 -top-[15px] inline-flex h-11 items-center px-2 text-[11px] font-bold uppercase tracking-[0.06em] text-ink-2 hover:text-ink">
+          Forgot?
+        </Link>
+      </div>
+      <Button type="submit" variant="primary" size="xl" className="mt-1.5 w-full" disabled={pending}>
+        {pending ? "Signing in…" : "Sign in"}
+      </Button>
+    </form>
+  );
+}
+
+export function SignupForm() {
+  const [state, action, pending] = useActionState(signupAction, undefined);
+  const [tz, setTz] = useState("UTC");
+  useEffect(() => {
+    // Timezone decides which calendar day "today" is for the program schedule.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setTz(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
+  }, []);
+  return (
+    <form action={action} className="flex flex-col gap-[18px]" noValidate>
+      <input type="hidden" name="timezone" value={tz} />
+      <FormError message={state?.error} />
+      <Field label="Name" htmlFor="name" error={fe(state, "name")}>
+        <Input id="name" name="name" autoComplete="name" required aria-invalid={!!fe(state, "name")} className="h-14" />
+      </Field>
+      <Field label="Email" htmlFor="email" error={fe(state, "email")}>
+        <Input id="email" name="email" type="email" autoComplete="email" inputMode="email" required aria-invalid={!!fe(state, "email")} className="h-14" />
+      </Field>
+      <Field label="Password" htmlFor="password" error={fe(state, "password")} hint="At least 8 characters. Stored hashed, never in plain text.">
+        <Input id="password" name="password" type="password" autoComplete="new-password" required minLength={8} aria-invalid={!!fe(state, "password")} className="h-14" />
+      </Field>
+      <Button type="submit" variant="primary" size="xl" className="mt-1.5 w-full" disabled={pending}>
+        {pending ? "Creating account…" : "Create account"}
+      </Button>
+    </form>
+  );
+}
+
+export function ForgotForm() {
+  const [state, action, pending] = useActionState(forgotPasswordAction, undefined);
+  if (state?.ok) {
+    return (
+      <div role="status" className={statusBox}>
+        {state.message}
+      </div>
+    );
+  }
+  return (
+    <form action={action} className="flex flex-col gap-[18px]" noValidate>
+      <FormError message={state?.error} />
+      <Field label="Email" htmlFor="email" error={fe(state, "email")}>
+        <Input id="email" name="email" type="email" autoComplete="email" required aria-invalid={!!fe(state, "email")} className="h-14" />
+      </Field>
+      <Button type="submit" variant="primary" size="xl" className="w-full" disabled={pending}>
+        {pending ? "Sending…" : "Send reset link"}
+      </Button>
+    </form>
+  );
+}
+
+export function ResetForm({ token }: { token: string }) {
+  const [state, action, pending] = useActionState(resetPasswordAction, undefined);
+  if (state?.ok) {
+    return (
+      <div className="flex flex-col gap-5">
+        <div role="status" className={statusBox}>
+          {state.message}
+        </div>
+        <ButtonLink href="/login" variant="primary" size="xl" className="w-full">
+          Go to sign in
+        </ButtonLink>
+      </div>
+    );
+  }
+  return (
+    <form action={action} className="flex flex-col gap-[18px]" noValidate>
+      <input type="hidden" name="token" value={token} />
+      <FormError message={state?.error ?? fe(state, "token")} />
+      <Field label="New password" htmlFor="password" error={fe(state, "password")}>
+        <Input id="password" name="password" type="password" autoComplete="new-password" required aria-invalid={!!fe(state, "password")} className="h-14" />
+      </Field>
+      <Field label="Confirm new password" htmlFor="confirm" error={fe(state, "confirm")}>
+        <Input id="confirm" name="confirm" type="password" autoComplete="new-password" required aria-invalid={!!fe(state, "confirm")} className="h-14" />
+      </Field>
+      <Button type="submit" variant="primary" size="xl" className="w-full" disabled={pending}>
+        {pending ? "Saving…" : "Set new password"}
+      </Button>
+    </form>
+  );
+}

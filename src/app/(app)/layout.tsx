@@ -1,0 +1,36 @@
+import { Suspense } from "react";
+import { and, count, eq, isNull } from "drizzle-orm";
+import { AppNav } from "@/components/shell/app-nav";
+import { NavShell } from "@/components/shell/nav-shell";
+import { OfflineBanner } from "@/components/shell/offline-banner";
+import { InstallPrompt } from "@/components/shell/install-prompt";
+import { requireUser, isAdmin } from "@/server/auth/dal";
+import { db } from "@/server/db";
+import { notifications } from "@/server/db/schema";
+
+async function NavWithUser() {
+  const user = await requireUser();
+  const [{ n }] = await db
+    .select({ n: count() })
+    .from(notifications)
+    .where(and(eq(notifications.userId, user.id), isNull(notifications.readAt)));
+  return <AppNav isAdmin={isAdmin(user)} unread={n} />;
+}
+
+export default function AppLayout({ children }: LayoutProps<"/">) {
+  return (
+    <>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-xs focus:bg-signal focus:px-3 focus:py-2 focus:text-[12px] focus:font-extrabold focus:uppercase focus:tracking-[0.08em] focus:text-signal-ink">
+        Skip to content
+      </a>
+      <Suspense fallback={<NavShell />}>
+        <NavWithUser />
+      </Suspense>
+      <main id="main" className="pb-32 lg:pb-12 lg:pl-60">
+        <OfflineBanner />
+        <InstallPrompt />
+        <div className="mx-auto w-full max-w-6xl px-5 pt-6 sm:px-6 lg:px-10 lg:pt-10">{children}</div>
+      </main>
+    </>
+  );
+}

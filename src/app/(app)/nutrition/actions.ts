@@ -1,0 +1,277 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { requireUser } from "@/server/auth/dal";
+import { getSettings } from "@/server/services/settings";
+import { getFoodSource, type FoodCandidate } from "@/server/services/food-sources";
+import {
+  addCandidateEntry,
+  addManualEntry,
+  copyMeal,
+  createCustomMeal,
+  createFood,
+  deleteMeal,
+  DuplicateMealError,
+  NutritionNotFoundError,
+  resolveMealTarget,
+  setEntryDeleted,
+  updateEntryServings,
+  upsertTargets,
+} from "@/server/services/nutrition";
+import { addDays, todayInTz } from "@/domain/dates";
+import { isISODate, LIMITS, MIN_LOG_DATE } from "@/domain/nutrition";
+
+export type ActionResult<T = undefined> =
+  | { ok: true; message?: string; data?: T }
+  | { ok: false; error: string; fieldErrors?: Record<string, string[] | undefined> };
+
+const PATH = "/nutrition";
+
+/* ------------------------------------------------------------------ */
+/* Schemas                                                             */
+/* ------------------------------------------------------------------ */
+
+const id = z.uuid("Invalid id.");
+
+const isoDate = z.string().refine(isISODate, "Enter a valid date.");
+
+/** Required number: rejects empty strings instead of coercing them to 0. */
+const num = (label: string, min: number, max: number, opts: { int?: boolean } = {}) =>
+  z.preprocess(
+    (v) => (typeof v === "string" ? (v.trim() === "" ? undefined : Number(v)) : v),
+    (opts.int ? z.number({ error: `Enter ${label}.` }).int(`Use a whole number for ${label}.`) : z.number({ error: `Enter ${label}.` }))
+      .min(min, `${cap(label)} must be at least ${min}.`)
+      .max(max, `${cap(label)} must be at most ${max.toLocaleString("en-US")}.`),
+  );
+
+/** Optional macro: empty means 0. */
+const macro = (label: string) =>
+  z.preprocess(
+    (v) => (v == null || (typeof v === "string" && v.trim() === "") ? 0 : typeof v === "string" ? Number(v) : v),
+    z
+      .number({ error: `Enter ${label} in grams.` })
+      .min(LIMITS.entryMacro.min, `${cap(label)} cannot be negative.`)
+      .max(LIMITS.entryMacro.max, `${cap(label)} must be at most ${LIMITS.entryMacro.max} g.`),
+  );
+
+const servings = num("servings", LIMITS.servings.min, LIMITS.servings.max);
+
+const mealTarget = z.object({
+  date: isoDate,
+  mealName: z.string().trim().min(1, "Choose a meal.").max(LIMITS.mealNameMax),
+  mealId: id.nullish(),
+});
+
+function cap(s: string) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function invalid(error: z.ZodError): ActionResult<never> {
+  const flat = z.flattenError(error);
+  const first = flat.formErrors[0] ?? Object.values(flat.fieldErrors).flat()[0];
+  return { ok: false, error: (first as string | undefined) ?? "Check the highlighted fields.", fieldErrors: flat.fieldErrors as Record<string, string[] | undefined> };
+}
+
+/** Dates must be real and not beyond tomorrow in the user's timezone. */
+async function checkDate(userId: string, date: string): Promise<string | null> {
+  const { timezone } = await getSettings(userId);
+  const latest = addDays(todayInTz(timezone), 1);
+  if (date < MIN_LOG_DATE || date > latest) return "That date is outside the range you can log.";
+  return null;
+}
+
+function handle(e: unknown): ActionResult<never> {
+  if (e instanceof NutritionNotFoundError || e instanceof DuplicateMealError) return { ok: false, error: e.message };
+  throw e;
+}
+
+/* ------------------------------------------------------------------ */
+/* Search                                                              */
+/* ------------------------------------------------------------------ */
+
+export async function searchFoodsAction(query: unknown): Promise<ActionResult<FoodCandidate[]>> {
+  const user = await requireUser();
+  const parsed = z.string().max(80).safeParse(query ?? "");
+  if (!parsed.success) return invalid(parsed.error);
+  const source = getFoodSource(user.id, "saved");
+  if (!source) return { ok: false, error: "Food search is unavailable." };
+  return { ok: true, data: await source.search(parsed.data, { limit: 25 }) };
+}
+
+/* ------------------------------------------------------------------ */
+/* Entries                                                             */
+/* ------------------------------------------------------------------ */
+
+const addFoodSchema = mealTarget.extend({
+  sourceId: z.enum(["saved"]),
+  ref: z.string().min(1).max(200),
+  servings,
+});
+
+export async function addFoodEntryAction(input: unknown): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = addFoodSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const v = parsed.data;
+  const dateError = await checkDate(user.id, v.date);
+  if (dateError) return { ok: false, error: dateError };
+  try {
+    const source = getFoodSource(user.id, v.sourceId);
+    // The source re-reads the food for this user; client-sent macros are never used.
+    const candidate = source ? await source.resolve(v.ref) : null;
+    if (!candidate) throw new NutritionNotFoundError("That food");
+    const meal = await resolveMealTarget(user.id, v);
+    await addCandidateEntry(user.id, meal, candidate, v.servings);
+    revalidatePath(PATH);
+    return { ok: true, message: `Added ${candidate.name} to ${meal.name}` };
+  } catch (e) {
+    return handle(e);
+  }
+}
+
+const quickAddSchema = mealTarget.extend({
+  name: z.string().trim().min(1, "Enter a name.").max(LIMITS.nameMax, `Use at most ${LIMITS.nameMax} characters.`),
+  calories: num("calories", LIMITS.entryCalories.min, LIMITS.entryCalories.max),
+  proteinG: macro("protein"),
+  carbsG: macro("carbs"),
+  fatG: macro("fat"),
+  saveAsFood: z.boolean().default(false),
+  servingLabel: z
+    .string()
+    .trim()
+    .max(LIMITS.servingLabelMax, `Use at most ${LIMITS.servingLabelMax} characters.`)
+    .optional()
+    .transform((s) => s || "1 serving"),
+});
+
+export async function quickAddEntryAction(input: unknown): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = quickAddSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const v = parsed.data;
+  const dateError = await checkDate(user.id, v.date);
+  if (dateError) return { ok: false, error: dateError };
+  try {
+    const meal = await resolveMealTarget(user.id, v);
+    const macros = { calories: v.calories, proteinG: v.proteinG, carbsG: v.carbsG, fatG: v.fatG };
+    const foodId = v.saveAsFood ? await createFood(user.id, { ...macros, name: v.name, servingLabel: v.servingLabel }) : null;
+    await addManualEntry(user.id, meal, { ...macros, name: v.name, foodId });
+    revalidatePath(PATH);
+    return { ok: true, message: v.saveAsFood ? `Added ${v.name} and saved it to your foods` : `Added ${v.name} to ${meal.name}` };
+  } catch (e) {
+    return handle(e);
+  }
+}
+
+export async function updateEntryServingsAction(input: unknown): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = z.object({ entryId: id, servings }).safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  try {
+    const { name } = await updateEntryServings(user.id, parsed.data.entryId, parsed.data.servings);
+    revalidatePath(PATH);
+    return { ok: true, message: `Updated ${name}` };
+  } catch (e) {
+    return handle(e);
+  }
+}
+
+export async function deleteEntryAction(input: unknown): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = z.object({ entryId: id }).safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  try {
+    const { name } = await setEntryDeleted(user.id, parsed.data.entryId, true);
+    revalidatePath(PATH);
+    return { ok: true, message: `Removed ${name}` };
+  } catch (e) {
+    return handle(e);
+  }
+}
+
+export async function restoreEntryAction(input: unknown): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = z.object({ entryId: id }).safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  try {
+    const { name } = await setEntryDeleted(user.id, parsed.data.entryId, false);
+    revalidatePath(PATH);
+    return { ok: true, message: `Restored ${name}` };
+  } catch (e) {
+    return handle(e);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Meals                                                               */
+/* ------------------------------------------------------------------ */
+
+export async function addMealAction(input: unknown): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = z
+    .object({
+      date: isoDate,
+      name: z.string().trim().min(1, "Enter a meal name.").max(LIMITS.mealNameMax, `Use at most ${LIMITS.mealNameMax} characters.`),
+    })
+    .safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const dateError = await checkDate(user.id, parsed.data.date);
+  if (dateError) return { ok: false, error: dateError };
+  try {
+    const meal = await createCustomMeal(user.id, parsed.data.date, parsed.data.name);
+    revalidatePath(PATH);
+    return { ok: true, message: `Added ${meal.name}` };
+  } catch (e) {
+    if (e instanceof DuplicateMealError) return { ok: false, error: e.message, fieldErrors: { name: [e.message] } };
+    return handle(e);
+  }
+}
+
+export async function deleteMealAction(input: unknown): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = z.object({ mealId: id }).safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  try {
+    const { name } = await deleteMeal(user.id, parsed.data.mealId);
+    revalidatePath(PATH);
+    return { ok: true, message: `Removed ${name}` };
+  } catch (e) {
+    return handle(e);
+  }
+}
+
+export async function copyMealAction(input: unknown): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = mealTarget.extend({ fromDate: isoDate }).safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const dateError = await checkDate(user.id, parsed.data.date);
+  if (dateError) return { ok: false, error: dateError };
+  try {
+    const { count, mealName } = await copyMeal(user.id, parsed.data);
+    revalidatePath(PATH);
+    return { ok: true, message: `Copied ${count} ${count === 1 ? "item" : "items"} into ${mealName}` };
+  } catch (e) {
+    return handle(e);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Targets                                                             */
+/* ------------------------------------------------------------------ */
+
+const targetsSchema = z.object({
+  calories: num("calories", LIMITS.targetCalories.min, LIMITS.targetCalories.max, { int: true }),
+  proteinG: num("protein", LIMITS.targetProtein.min, LIMITS.targetProtein.max, { int: true }),
+  carbsG: num("carbs", LIMITS.targetCarbs.min, LIMITS.targetCarbs.max, { int: true }),
+  fatG: num("fat", LIMITS.targetFat.min, LIMITS.targetFat.max, { int: true }),
+});
+
+export async function saveTargetsAction(input: unknown): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = targetsSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  await upsertTargets(user.id, parsed.data);
+  revalidatePath(PATH);
+  return { ok: true, message: "Targets saved" };
+}

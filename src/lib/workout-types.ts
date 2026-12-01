@@ -1,0 +1,134 @@
+/**
+ * Shapes shared by the workout service (server) and the workout-mode store (client).
+ * Keep this file free of server imports.
+ */
+import type { Recommendation } from "@/domain/progression";
+import type { Bests } from "@/domain/records";
+import type { GroupType, SetType, Technique, TechniqueConfig, TrackingType } from "@/server/db/schema";
+import type { UnitSystem } from "@/domain/units";
+import type { OneRmFormula } from "@/domain/one-rm";
+
+export type SetState = {
+  id: string;
+  position: number;
+  setType: SetType;
+  parentSetId: string | null;
+  weightKg: number | null;
+  reps: number | null;
+  rir: number | null;
+  rpe: number | null;
+  durationSec: number | null;
+  distanceM: number | null;
+  calories: number | null;
+  note: string | null;
+  targetRepsMin: number | null;
+  targetRepsMax: number | null;
+  targetWeightKg: number | null;
+  targetRir: number | null;
+  isCompleted: boolean;
+  completedAt: number | null;
+  clientUpdatedAt: number;
+};
+
+export type ExerciseSummary = {
+  id: string;
+  slug: string;
+  name: string;
+  equipment: string;
+  trackingType: TrackingType;
+  primaryMuscles: string[];
+  secondaryMuscles: string[];
+  bodyRegion: string;
+  thumbnailUrl: string | null;
+};
+
+export type PreviousExposure = {
+  date: number;
+  sets: { weightKg: number | null; reps: number | null; rir: number | null; setType: string }[];
+};
+
+export type WorkoutExerciseState = {
+  id: string;
+  exercise: ExerciseSummary;
+  originalExercise: { id: string; name: string } | null;
+  substitutionReason: string | null;
+  position: number;
+  groupKey: string | null;
+  groupType: GroupType;
+  restSec: number | null;
+  tempo: string | null;
+  technique: Technique;
+  techniqueConfig: TechniqueConfig | null;
+  notes: string | null;
+  programNotes: string | null;
+  status: "pending" | "active" | "done" | "skipped";
+  prescription: { sets: number; repsMin: number; repsMax: number; targetRir: number | null; durationSec?: number | null } | null;
+  recommendation: Recommendation | null;
+  previous: PreviousExposure | null;
+  bests: Bests;
+  sets: SetState[];
+  clientUpdatedAt: number;
+};
+
+export type WorkoutState = {
+  id: string;
+  name: string;
+  status: "in_progress" | "completed" | "discarded";
+  startedAt: number;
+  completedAt: number | null;
+  notes: string | null;
+  program: { name: string; slug: string; weekNumber: number | null; dayNumber: number | null } | null;
+  settings: {
+    units: UnitSystem;
+    effortScale: "rir" | "rpe";
+    restTimerDefaultSec: number;
+    restTimerAutoStart: boolean;
+    restTimerSound: boolean;
+    oneRmFormula: OneRmFormula;
+  };
+  exercises: WorkoutExerciseState[];
+  serverVersion: number;
+};
+
+/* ---------- Sync protocol ---------- */
+
+export type SyncOp =
+  | { opId: string; ts: number; type: "set.upsert"; workoutId: string; workoutExerciseId: string; set: SetState }
+  | { opId: string; ts: number; type: "set.delete"; workoutId: string; setId: string }
+  | {
+      opId: string;
+      ts: number;
+      type: "exercise.update";
+      workoutId: string;
+      workoutExerciseId: string;
+      patch: Partial<Pick<WorkoutExerciseState, "notes" | "status" | "position" | "restSec">>;
+    }
+  | { opId: string; ts: number; type: "exercise.delete"; workoutId: string; workoutExerciseId: string }
+  | { opId: string; ts: number; type: "workout.update"; workoutId: string; patch: { notes?: string | null; name?: string } };
+
+export type SyncResult = { applied: string[]; rejected: { opId: string; reason: string }[] };
+
+export type CompletionSummary = {
+  workoutId: string;
+  name: string;
+  muscleGroups: string[];
+  durationSec: number;
+  sets: number;
+  reps: number;
+  volumeKg: number;
+  units: UnitSystem;
+  records: {
+    exerciseId: string;
+    exerciseName: string;
+    exerciseSlug: string;
+    kind: string;
+    label: string;
+    value: number;
+    previousValue: number | null;
+    weightKg: number | null;
+    reps: number | null;
+  }[];
+  program: { name: string; weekNumber: number | null; dayNumber: number | null; weekCompleted: boolean; programCompleted: boolean } | null;
+  next: { name: string; date: string; weekNumber: number; dayNumber: number } | null;
+  completedAt: number;
+};

@@ -1,26 +1,194 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+ * DATUM design tokens — gritty, premium, industrial. Dark only.
+ * Near-black ground, three graphite surfaces, one hairline grey, chalk-white type and a
+ * single blue accent for the one thing to do next. Flat: no gradients, no pills.
+ * Token names are kept from the first build so existing classes keep working:
+ *   iron-*  surfaces/lines   chalk  primary type   signal  the accent
+ */
+@theme {
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  /* Ground and surfaces */
+  --color-iron-950: #0a0a0a;
+  --color-iron-900: #111111;
+  --color-iron-850: #151515;
+  --color-iron-800: #1b1b1b;
+  --color-iron-700: #292929;
+  --color-iron-600: #3a3a3a;
+  --color-iron-500: #555555;
+  --color-iron-400: #7e7e7e;
+  --color-iron-300: #9a9a9a;
+  --color-iron-200: #c4c4c4;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  /* Type */
+  --color-chalk: #f2f2f2;
+  --color-chalk-dim: #9a9a9a;
+
+  /* Accent: one blue. Primary action, today, active, logged. */
+  --color-signal: #3d7eff;
+  --color-signal-strong: #5b91ff;
+  --color-signal-soft: #6f9bff;
+  --color-signal-ink: #0a0a0a;
+  --color-accent: #3d7eff;
+
+  /* Status (always paired with text or an icon, never colour alone) */
+  --color-ok: #8fcf9c;
+  --color-warn: #e3a25b;
+  --color-bad: #e5736b;
+  --color-info: #6f9bff;
+
+  /* Chart series, fixed order (validated on #111111) */
+  --color-series-1: #3d7eff;
+  --color-series-2: #d95926;
+  --color-series-3: #199e70;
+  --color-series-4: #c98500;
+  --color-series-5: #d55181;
+
+  /* Corners: 0–6px. Nothing rounder. */
+  --radius-xs: 2px;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 6px;
+
+  /* Soft shadows: a card lifts off the ground, the CTA throws blue, the dock throws up. */
+  --shadow-raise: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 24px 48px -28px rgb(0 0 0 / 0.95);
+  --shadow-float: 0 1px 0 0 rgb(255 255 255 / 0.05) inset, 0 30px 60px -32px rgb(0 0 0 / 1);
+  --shadow-cta: 0 14px 32px -14px rgb(61 126 255 / 0.55), 0 2px 6px rgb(0 0 0 / 0.4);
+  --shadow-dock: 0 -18px 40px -12px rgb(0 0 0 / 0.9);
+
+  --ease-snap: cubic-bezier(0.2, 0.9, 0.1, 1);
+  --animate-rise: rise 220ms var(--ease-snap) both;
+  --animate-chalk: chalk 260ms var(--ease-snap) both;
+  --animate-pulse-ring: pulse-ring 1.6s ease-out infinite;
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes chalk {
+    0% { background-size: 0% 100%; }
+    100% { background-size: 100% 100%; }
+  }
+  @keyframes pulse-ring {
+    0% { box-shadow: 0 0 0 0 rgb(61 126 255 / 0.45); }
+    100% { box-shadow: 0 0 0 14px rgb(61 126 255 / 0); }
   }
 }
 
+:root {
+  color-scheme: dark;
+  --bg: var(--color-iron-950);
+  --surface: var(--color-iron-900);
+  --surface-2: var(--color-iron-850);
+  --surface-3: var(--color-iron-800);
+  --line: var(--color-iron-700);
+  --line-strong: var(--color-iron-600);
+  --text: var(--color-chalk);
+  --text-2: var(--color-iron-300);
+  --text-3: var(--color-iron-400);
+}
+
+@utility bg-app { background-color: var(--bg); }
+@utility bg-surface { background-color: var(--surface); }
+@utility bg-surface-2 { background-color: var(--surface-2); }
+@utility bg-surface-3 { background-color: var(--surface-3); }
+@utility border-line { border-color: var(--line); }
+@utility border-line-strong { border-color: var(--line-strong); }
+@utility text-ink { color: var(--text); }
+@utility text-ink-2 { color: var(--text-2); }
+@utility text-ink-3 { color: var(--text-3); }
+@utility divide-line { & > :not(:last-child) { border-color: var(--line); } }
+
+/* Width axis of Archivo is the brand: tight for headlines and big numbers, normal for reading. */
+@utility font-tight { font-stretch: 62%; }
+@utility font-condensed { font-stretch: 66%; }
+@utility font-semicondensed { font-stretch: 75%; }
+@utility font-expanded { font-stretch: 110%; }
+@utility tnum { font-variant-numeric: tabular-nums; }
+
+/* Display headline: the poster type on every screen. */
+@utility text-display {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-stretch: 62%;
+  line-height: 0.86;
+  text-transform: uppercase;
+  letter-spacing: -0.005em;
+}
+
+/* Small label: 11px, bold, tracked, uppercase, secondary. */
+@utility text-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+/* The logged-set bar: a 3px accent inset on the left edge. */
+@utility bar-left { box-shadow: inset 3px 0 0 var(--color-signal); }
+
+/* Primary call-to-action glow and the dock's upward throw. */
+@utility shadow-cta { box-shadow: var(--shadow-cta); }
+@utility shadow-dock { box-shadow: var(--shadow-dock); }
+
+html {
+  background: var(--bg);
+  color: var(--text);
+  -webkit-tap-highlight-color: transparent;
+  text-size-adjust: 100%;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01";
+  background: var(--bg);
+  min-height: 100dvh;
+}
+
+/* Film grain over everything: fixed, non-interactive, 4.5% screen. Turned off for print. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0.045;
+  mix-blend-mode: screen;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: 240px 240px;
+}
+@media print { body::after { display: none; } }
+
+::selection { background: var(--color-signal); color: var(--color-signal-ink); }
+
+/* Programmatic focus targets (headings with tabindex=-1) get no ring; everything else does. */
+:focus-visible:not([tabindex="-1"]) {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Number inputs: no spinners — we provide our own steppers. */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+
+.scrollbar-none { scrollbar-width: none; }
+.scrollbar-none::-webkit-scrollbar { display: none; }
+
+.pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
+.pt-safe { padding-top: max(env(safe-area-inset-top), 0px); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

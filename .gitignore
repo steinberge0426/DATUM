@@ -39,3 +39,14 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local data
+/data/*.db
+/data/*.db-*
+/data/uploads/
+/test-results/
+/playwright-report/
+!.env.example
+
+# design canvas working files (published to the Design artifact)
+/.design-canvas/

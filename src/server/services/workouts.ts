@@ -1,0 +1,1072 @@
+/**
+ * Workout engine (server side).
+ *
+ * - startWorkout: idempotent on a client-generated workout ID; materialises the program
+ *   day into workout_exercises + pre-filled workout_sets using the progression engine.
+ * - applyOps: idempotent, ownership-checked, last-write-wins replay of the client's
+ *   offline outbox (set upserts, deletes, exercise edits).
+ * - finishWorkout: computes totals, detects PRs, writes activity/notifications,
+ *   and reports program progress. Re-finishing returns the stored summary.
+ */
+import "server-only";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { db } from "@/server/db";
+import {
+  activityEvents,
+  exercises,
+  milestones,
+  notifications,
+  personalRecords,
+  programEnrollments,
+  programs,
+  workoutExercises,
+  workoutSets,
+  workouts,
+  workoutShares,
+} from "@/server/db/schema";
+import { recommend, incrementFor, percentRecommendation, roundToIncrement, type Recommendation } from "@/domain/progression";
+import { estimateOneRm } from "@/domain/one-rm";
+import { celebratable, detectRecords, RECORD_LABELS, type Bests } from "@/domain/records";
+import { muscleFamilies, sessionTotals, setVolume } from "@/domain/summary";
+import { dateInTz, todayInTz } from "@/domain/dates";
+import { buildSchedule, dateForSlot, nextOpenSlot, slotKey } from "@/domain/schedule";
+import { formatVolume, formatWeight } from "@/domain/units";
+import { newId } from "@/server/auth/tokens";
+import { getSettings, type ResolvedSettings } from "./settings";
+import { currentBests, recentExposures } from "./exercise-history";
+import { findDay, loadDays, prescriptionFor, thumbnails, toExerciseSummary, type DayExercise } from "./program-content";
+import type {
+  CompletionSummary,
+  PreviousExposure,
+  SetState,
+  SyncOp,
+  SyncResult,
+  WorkoutExerciseState,
+  WorkoutState,
+} from "@/lib/workout-types";
+
+export class WorkoutError extends Error {
+  constructor(
+    public code: "not_found" | "invalid" | "conflict",
+    message: string,
+  ) {
+    super(message);
+    this.name = "WorkoutError";
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Recommendations                                                     */
+/* ------------------------------------------------------------------ */
+
+type Ctx = {
+  settings: ResolvedSettings;
+  history: Map<string, { date: number; sets: { weightKg: number | null; reps: number | null; rir?: number | null; rpe?: number | null; completed: boolean; setType?: string }[] }[]>;
+  bests: Map<string, Bests>;
+};
+
+async function loadContext(userId: string, exerciseIds: string[], excludeWorkoutId?: string): Promise<Ctx> {
+  const [settings, history, bests] = await Promise.all([
+    getSettings(userId),
+    recentExposures(userId, exerciseIds, 4, excludeWorkoutId),
+    currentBests(userId, exerciseIds),
+  ]);
+  return { settings, history, bests };
+}
+
+function recommendationFor(
+  ctx: Ctx,
+  ex: { id: string; equipment: string; bodyRegion: string; trackingType: string },
+  prescription: { sets: number; repsMin: number; repsMax: number; targetRir: number | null } | null,
+  programSets?: { setType: string; targetPercent1rm: number | null; targetRepsMin: number | null; targetRepsMax: number | null }[],
+): Recommendation | null {
+  if (ex.trackingType !== "weight_reps" || !prescription) return null;
+  const prefs = ctx.settings.progressionPrefs;
+  const pct = programSets
+    ? percentRecommendation(programSets, ctx.bests.get(ex.id)?.est_1rm ?? null, { units: ctx.settings.units, increment: incrementFor(ex, prefs) })
+    : null;
+  if (pct) return pct;
+  return recommend(prescription, ctx.history.get(ex.id) ?? [], {
+    units: ctx.settings.units,
+    increment: incrementFor(ex, prefs),
+    style: prefs.style,
+    formula: ctx.settings.oneRmFormula,
+    stallExposures: 3,
+    deloadPercent: 10,
+  }, ctx.bests.get(ex.id)?.est_1rm ?? null);
+}
+
+function previousFor(ctx: Ctx, exerciseId: string): PreviousExposure | null {
+  const last = ctx.history.get(exerciseId)?.[0];
+  if (!last) return null;
+  return {
+    date: last.date,
+    sets: last.sets
+      .filter((s) => s.completed)
+      .map((s) => ({ weightKg: s.weightKg, reps: s.reps, rir: s.rir ?? null, setType: s.setType ?? "working" })),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Start                                                               */
+/* ------------------------------------------------------------------ */
+
+export type StartInput =
+  | { workoutId: string; kind: "program"; enrollmentId: string; weekNumber: number; dayNumber: number }
+  | { workoutId: string; kind: "empty"; name?: string };
+
+export async function startWorkout(userId: string, input: StartInput, opts: { now?: number } = {}): Promise<string> {
+  // Idempotency: the same client ID never creates two workouts.
+  const existing = (await db.select().from(workouts).where(eq(workouts.id, input.workoutId)).limit(1))[0];
+  if (existing) {
+    if (existing.userId !== userId) throw new WorkoutError("conflict", "Workout ID already in use.");
+    return existing.id;
+  }
+
+  // One live workout at a time keeps "resume" unambiguous.
+  const live = (
+    await db
+      .select({ id: workouts.id })
+      .from(workouts)
+      .where(and(eq(workouts.userId, userId), eq(workouts.status, "in_progress"), isNull(workouts.deletedAt)))
+      .limit(1)
+  )[0];
+  if (live) return live.id;
+
+  const now = opts.now ?? Date.now();
+  const settings = await getSettings(userId);
+
+  if (input.kind === "empty") {
+    await db.insert(workouts).values({
+      id: input.workoutId,
+      userId,
+      name: input.name?.trim() || "Open session",
+      status: "in_progress",
+      startedAt: new Date(now),
+    });
+    return input.workoutId;
+  }
+
+  const enrollment = (
+    await db
+      .select()
+      .from(programEnrollments)
+      .where(and(eq(programEnrollments.id, input.enrollmentId), eq(programEnrollments.userId, userId)))
+      .limit(1)
+  )[0];
+  if (!enrollment) throw new WorkoutError("not_found", "Program enrollment not found.");
+  const dayId = await findDay(enrollment.programId, input.weekNumber, input.dayNumber);
+  if (!dayId) throw new WorkoutError("not_found", "That training day does not exist in this program.");
+  const day = (await loadDays([dayId])).get(dayId)!;
+  const ctx = await loadContext(userId, day.exercises.map((e) => e.exercise.id));
+  const schedule = buildSchedule({
+    startDate: enrollment.startDate,
+    trainingWeekdays: enrollment.trainingWeekdays,
+    durationWeeks: (await db.select({ d: programs.durationWeeks }).from(programs).where(eq(programs.id, enrollment.programId)))[0]?.d ?? 12,
+    weekStartsOn: settings.weekStartsOn,
+  });
+
+  await db.transaction(async (tx) => {
+    await tx.insert(workouts).values({
+      id: input.workoutId,
+      userId,
+      enrollmentId: enrollment.id,
+      programDayId: day.id,
+      weekNumber: day.weekNumber,
+      dayNumber: day.dayNumber,
+      scheduledDate: dateForSlot(schedule, day.weekNumber, day.dayNumber),
+      name: day.name,
+      status: "in_progress",
+      startedAt: new Date(now),
+      muscleGroups: null,
+    });
+    for (const dex of day.exercises) {
+      const weId = newId();
+      await tx.insert(workoutExercises).values({
+        id: weId,
+        workoutId: input.workoutId,
+        userId,
+        exerciseId: dex.exercise.id,
+        programDayExerciseId: dex.id,
+        position: dex.position,
+        groupKey: dex.groupKey,
+        groupType: dex.groupType,
+        restSec: dex.restSec,
+        tempo: dex.tempo,
+        technique: dex.technique,
+        techniqueConfig: dex.techniqueConfig,
+        status: "pending",
+        clientUpdatedAt: new Date(now),
+      });
+      const rows = materialiseSets(ctx, dex);
+      if (rows.length) {
+        await tx.insert(workoutSets).values(
+          rows.map((r) => ({
+            ...r,
+            workoutId: input.workoutId,
+            workoutExerciseId: weId,
+            userId,
+            exerciseId: dex.exercise.id,
+            clientUpdatedAt: null, // server-created: any client edit wins
+          })),
+        );
+      }
+    }
+  });
+  return input.workoutId;
+}
+
+/** Turn prescribed sets into pre-filled, not-yet-completed workout sets. */
+function materialiseSets(ctx: Ctx, dex: Pick<DayExercise, "sets" | "exercise">) {
+  const rec = recommendationFor(ctx, dex.exercise, prescriptionFor(dex.sets), dex.sets);
+  const workingWeight = rec?.weightKg ?? null;
+  const units = ctx.settings.units;
+  const step = incrementFor(dex.exercise, ctx.settings.progressionPrefs);
+  const plate = (kg: number) => roundToIncrement(kg, units, step);
+  return dex.sets.map((s, i) => {
+    let weight = workingWeight;
+    if (s.setType === "warmup" && workingWeight) weight = plate(workingWeight * (i === 0 ? 0.5 : 0.7));
+    if (s.setType === "backoff" && workingWeight) weight = plate(workingWeight * 0.85);
+    if (s.targetPercent1rm && ctx.bests.get(dex.exercise.id)?.est_1rm) {
+      weight = plate((ctx.bests.get(dex.exercise.id)!.est_1rm! * s.targetPercent1rm) / 100);
+    }
+    const repsTarget =
+      s.setType === "warmup"
+        ? s.targetRepsMax ?? s.targetRepsMin
+        : rec && s.setType !== "amrap"
+          ? Math.min(Math.max(rec.reps, s.targetRepsMin ?? rec.reps), s.targetRepsMax ?? rec.reps)
+          : s.targetRepsMax ?? s.targetRepsMin;
+    return {
+      id: newId(),
+      position: s.setNumber,
+      setType: s.setType,
+      weightKg: weight,
+      reps: repsTarget ?? null,
+      durationSec: s.targetDurationSec,
+      distanceM: s.targetDistanceM,
+      targetRepsMin: s.targetRepsMin,
+      targetRepsMax: s.targetRepsMax,
+      targetWeightKg: weight,
+      targetRir: s.targetRir,
+      isCompleted: false,
+    };
+  });
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Read state                                                          */
+/* ------------------------------------------------------------------ */
+
+export async function getWorkoutState(userId: string, workoutId: string): Promise<WorkoutState | null> {
+  const w = (
+    await db
+      .select()
+      .from(workouts)
+      .where(and(eq(workouts.id, workoutId), eq(workouts.userId, userId), isNull(workouts.deletedAt)))
+      .limit(1)
+  )[0];
+  if (!w) return null;
+
+  const wes = await db
+    .select({ we: workoutExercises, ex: exercises })
+    .from(workoutExercises)
+    .innerJoin(exercises, eq(exercises.id, workoutExercises.exerciseId))
+    .where(and(eq(workoutExercises.workoutId, w.id), eq(workoutExercises.userId, userId), isNull(workoutExercises.deletedAt)))
+    .orderBy(asc(workoutExercises.position));
+  const sets = await db
+    .select()
+    .from(workoutSets)
+    .where(and(eq(workoutSets.workoutId, w.id), eq(workoutSets.userId, userId), isNull(workoutSets.deletedAt)))
+    .orderBy(asc(workoutSets.position));
+
+  const exerciseIds = [...new Set(wes.map((r) => r.ex.id))];
+  const originalIds = wes.map((r) => r.we.originalExerciseId).filter((x): x is string => !!x);
+  const [ctx, thumbs, originals] = await Promise.all([
+    loadContext(userId, exerciseIds, w.id),
+    thumbnails(exerciseIds),
+    originalIds.length
+      ? db.select({ id: exercises.id, name: exercises.name }).from(exercises).where(inArray(exercises.id, originalIds))
+      : Promise.resolve([] as { id: string; name: string }[]),
+  ]);
+
+  // Prescription notes from the program (read-only context)
+  const pdeIds = wes.map((r) => r.we.programDayExerciseId).filter((x): x is string => !!x);
+  const pdeRows = pdeIds.length
+    ? await db.query.programDayExercises.findMany({
+        where: (t, { inArray: inA }) => inA(t.id, pdeIds),
+      })
+    : [];
+  const pdeSets = pdeIds.length
+    ? await db.query.programDaySets.findMany({ where: (t, { inArray: inA }) => inA(t.dayExerciseId, pdeIds) })
+    : [];
+
+  let program: WorkoutState["program"] = null;
+  if (w.enrollmentId) {
+    const p = (
+      await db
+        .select({ name: programs.name, slug: programs.slug })
+        .from(programEnrollments)
+        .innerJoin(programs, eq(programs.id, programEnrollments.programId))
+        .where(and(eq(programEnrollments.id, w.enrollmentId), eq(programEnrollments.userId, userId)))
+        .limit(1)
+    )[0];
+    if (p) program = { ...p, weekNumber: w.weekNumber, dayNumber: w.dayNumber };
+  }
+
+  const exerciseStates: WorkoutExerciseState[] = wes.map(({ we, ex }) => {
+    const pde = pdeRows.find((p) => p.id === we.programDayExerciseId);
+    const prescription = pde ? prescriptionFor(pdeSets.filter((s) => s.dayExerciseId === pde.id)) : inferPrescription(sets.filter((s) => s.workoutExerciseId === we.id));
+    return {
+      id: we.id,
+      exercise: toExerciseSummary(ex, thumbs.get(ex.id)),
+      originalExercise: we.originalExerciseId ? originals.find((o) => o.id === we.originalExerciseId) ?? null : null,
+      substitutionReason: we.substitutionReason,
+      position: we.position,
+      groupKey: we.groupKey,
+      groupType: we.groupType,
+      restSec: we.restSec,
+      tempo: we.tempo,
+      technique: we.technique,
+      techniqueConfig: we.techniqueConfig,
+      notes: we.notes,
+      programNotes: pde?.notes ?? null,
+      status: we.status,
+      prescription,
+      recommendation: recommendationFor(ctx, ex, prescription, pde ? pdeSets.filter((ps) => ps.dayExerciseId === pde.id) : undefined),
+      previous: previousFor(ctx, ex.id),
+      bests: ctx.bests.get(ex.id) ?? {},
+      sets: sets.filter((s) => s.workoutExerciseId === we.id).map(toSetState),
+      clientUpdatedAt: we.clientUpdatedAt?.getTime() ?? we.updatedAt.getTime(),
+    };
+  });
+
+  return {
+    id: w.id,
+    name: w.name,
+    status: w.status,
+    startedAt: w.startedAt.getTime(),
+    completedAt: w.completedAt?.getTime() ?? null,
+    notes: w.notes,
+    program,
+    settings: {
+      units: ctx.settings.units,
+      effortScale: ctx.settings.effortScale,
+      restTimerDefaultSec: ctx.settings.restTimerDefaultSec,
+      restTimerAutoStart: ctx.settings.restTimerAutoStart,
+      restTimerSound: ctx.settings.restTimerSound,
+      oneRmFormula: ctx.settings.oneRmFormula,
+    },
+    exercises: exerciseStates,
+    serverVersion: w.updatedAt.getTime(),
+  };
+}
+
+function inferPrescription(sets: (typeof workoutSets.$inferSelect)[]) {
+  const working = sets.filter((s) => s.setType !== "warmup");
+  if (!working.length) return { sets: 3, repsMin: 8, repsMax: 12, targetRir: 2 };
+  const min = Math.min(...working.map((s) => s.targetRepsMin ?? s.reps ?? 8));
+  const max = Math.max(...working.map((s) => s.targetRepsMax ?? s.reps ?? 12));
+  return { sets: working.length, repsMin: min, repsMax: max, targetRir: working[0].targetRir ?? 2 };
+}
+
+function toSetState(s: typeof workoutSets.$inferSelect): SetState {
+  return {
+    id: s.id,
+    position: s.position,
+    setType: s.setType,
+    parentSetId: s.parentSetId,
+    weightKg: s.weightKg,
+    reps: s.reps,
+    rir: s.rir,
+    rpe: s.rpe,
+    durationSec: s.durationSec,
+    distanceM: s.distanceM,
+    calories: s.calories,
+    note: s.note,
+    targetRepsMin: s.targetRepsMin,
+    targetRepsMax: s.targetRepsMax,
+    targetWeightKg: s.targetWeightKg,
+    targetRir: s.targetRir,
+    isCompleted: s.isCompleted,
+    completedAt: s.completedAt?.getTime() ?? null,
+    clientUpdatedAt: s.clientUpdatedAt?.getTime() ?? s.updatedAt.getTime(),
+  };
+}
+
+export async function getActiveWorkoutId(userId: string): Promise<string | null> {
+  const row = (
+    await db
+      .select({ id: workouts.id })
+      .from(workouts)
+      .where(and(eq(workouts.userId, userId), eq(workouts.status, "in_progress"), isNull(workouts.deletedAt)))
+      .orderBy(desc(workouts.startedAt))
+      .limit(1)
+  )[0];
+  return row?.id ?? null;
+}
+
+/* ------------------------------------------------------------------ */
+/* Sync (autosave)                                                     */
+/* ------------------------------------------------------------------ */
+
+const num = (v: unknown, min: number, max: number): number | null => {
+  if (v == null || v === "") return null;
+  const n = Number(v);
+  if (!Number.isFinite(n)) return null;
+  return Math.min(max, Math.max(min, n));
+};
+
+export async function applyOps(userId: string, ops: SyncOp[]): Promise<SyncResult> {
+  const result: SyncResult = { applied: [], rejected: [] };
+  if (!ops.length) return result;
+
+  const workoutIds = [...new Set(ops.map((o) => o.workoutId))];
+  const owned = await db
+    .select({ id: workouts.id, status: workouts.status })
+    .from(workouts)
+    .where(and(inArray(workouts.id, workoutIds), eq(workouts.userId, userId), isNull(workouts.deletedAt)));
+  const ownedIds = new Map(owned.map((w) => [w.id, w.status]));
+  const settings = await getSettings(userId);
+  const touched = new Set<string>();
+
+  await db.transaction(async (tx) => {
+    for (const op of ops) {
+      const status = ownedIds.get(op.workoutId);
+      if (!status) {
+        // Unknown or someone else's workout: identical response so IDs cannot be probed.
+        result.rejected.push({ opId: op.opId, reason: "not_found" });
+        continue;
+      }
+      if (status === "discarded") {
+        result.rejected.push({ opId: op.opId, reason: "discarded" });
+        continue;
+      }
+      const ts = new Date(Math.min(op.ts, Date.now() + 60_000));
+
+      if (op.type === "set.upsert") {
+        const we = (
+          await tx
+            .select({ id: workoutExercises.id, exerciseId: workoutExercises.exerciseId })
+            .from(workoutExercises)
+            .where(
+              and(
+                eq(workoutExercises.id, op.workoutExerciseId),
+                eq(workoutExercises.workoutId, op.workoutId),
+                eq(workoutExercises.userId, userId),
+              ),
+            )
+            .limit(1)
+        )[0];
+        if (!we) {
+          result.rejected.push({ opId: op.opId, reason: "exercise_not_found" });
+          continue;
+        }
+        const s = op.set;
+        const existing = (await tx.select().from(workoutSets).where(eq(workoutSets.id, s.id)).limit(1))[0];
+        if (existing && existing.userId !== userId) {
+          result.rejected.push({ opId: op.opId, reason: "not_found" });
+          continue;
+        }
+        if (existing?.clientUpdatedAt && existing.clientUpdatedAt.getTime() > ts.getTime()) {
+          // Stale replay: a newer write already landed. Acknowledge so the client drops it.
+          result.applied.push(op.opId);
+          continue;
+        }
+        const weightKg = num(s.weightKg, 0, 1000);
+        const reps = num(s.reps, 0, 1000);
+        const completed = !!s.isCompleted;
+        const values = {
+          position: num(s.position, 0, 500) ?? 0,
+          setType: SET_TYPES.has(s.setType) ? s.setType : "working",
+          parentSetId: typeof s.parentSetId === "string" ? s.parentSetId : null,
+          weightKg,
+          reps: reps == null ? null : Math.round(reps),
+          rir: num(s.rir, 0, 10),
+          rpe: num(s.rpe, 1, 10),
+          durationSec: num(s.durationSec, 0, 86_400),
+          distanceM: num(s.distanceM, 0, 1_000_000),
+          calories: num(s.calories, 0, 10_000),
+          note: typeof s.note === "string" ? s.note.slice(0, 500) : null,
+          targetRepsMin: num(s.targetRepsMin, 0, 1000),
+          targetRepsMax: num(s.targetRepsMax, 0, 1000),
+          targetWeightKg: num(s.targetWeightKg, 0, 1000),
+          targetRir: num(s.targetRir, 0, 10),
+          isCompleted: completed,
+          completedAt: completed ? new Date(s.completedAt ?? ts.getTime()) : null,
+          estOneRmKg: completed && s.setType !== "warmup" ? estimateOneRm(weightKg, reps, settings.oneRmFormula) : null,
+          volumeKg: setVolume({ weightKg, reps, completed, setType: s.setType }),
+          clientUpdatedAt: ts,
+          updatedAt: new Date(),
+          deletedAt: null,
+        };
+        if (existing) {
+          await tx.update(workoutSets).set(values).where(eq(workoutSets.id, s.id));
+        } else {
+          await tx.insert(workoutSets).values({
+            id: s.id,
+            workoutId: op.workoutId,
+            workoutExerciseId: we.id,
+            userId,
+            exerciseId: we.exerciseId,
+            ...values,
+          });
+        }
+        if (completed) {
+          await tx
+            .update(workoutExercises)
+            .set({ status: "active", updatedAt: new Date() })
+            .where(and(eq(workoutExercises.id, we.id), eq(workoutExercises.status, "pending")));
+        }
+      } else if (op.type === "set.delete") {
+        await tx
+          .update(workoutSets)
+          .set({ deletedAt: ts, updatedAt: new Date(), clientUpdatedAt: ts })
+          .where(and(eq(workoutSets.id, op.setId), eq(workoutSets.userId, userId), eq(workoutSets.workoutId, op.workoutId)));
+      } else if (op.type === "exercise.update") {
+        const patch: Partial<typeof workoutExercises.$inferInsert> = { updatedAt: new Date(), clientUpdatedAt: ts };
+        if ("notes" in op.patch) patch.notes = op.patch.notes ? String(op.patch.notes).slice(0, 1000) : null;
+        if (op.patch.status && ["pending", "active", "done", "skipped"].includes(op.patch.status)) patch.status = op.patch.status;
+        if (op.patch.position != null) patch.position = Math.round(num(op.patch.position, 0, 500) ?? 0);
+        if ("restSec" in op.patch) patch.restSec = num(op.patch.restSec, 0, 1800);
+        await tx
+          .update(workoutExercises)
+          .set(patch)
+          .where(
+            and(
+              eq(workoutExercises.id, op.workoutExerciseId),
+              eq(workoutExercises.userId, userId),
+              eq(workoutExercises.workoutId, op.workoutId),
+            ),
+          );
+      } else if (op.type === "exercise.delete") {
+        await tx
+          .update(workoutExercises)
+          .set({ deletedAt: ts, updatedAt: new Date() })
+          .where(
+            and(
+              eq(workoutExercises.id, op.workoutExerciseId),
+              eq(workoutExercises.userId, userId),
+              eq(workoutExercises.workoutId, op.workoutId),
+            ),
+          );
+      } else if (op.type === "workout.update") {
+        const patch: Partial<typeof workouts.$inferInsert> = { updatedAt: new Date() };
+        if ("notes" in op.patch) patch.notes = op.patch.notes ? String(op.patch.notes).slice(0, 2000) : null;
+        if (op.patch.name) patch.name = String(op.patch.name).slice(0, 120);
+        await tx.update(workouts).set(patch).where(and(eq(workouts.id, op.workoutId), eq(workouts.userId, userId)));
+      } else {
+        result.rejected.push({ opId: (op as SyncOp).opId, reason: "unknown_op" });
+        continue;
+      }
+      touched.add(op.workoutId);
+      result.applied.push(op.opId);
+    }
+  });
+
+  // Edits to an already-finished workout keep its summary numbers honest.
+  for (const id of touched) {
+    if (ownedIds.get(id) === "completed") await recomputeTotals(userId, id);
+  }
+  return result;
+}
+
+const SET_TYPES = new Set(["warmup", "working", "top", "backoff", "drop", "amrap", "failure", "myo", "rest_pause"]);
+
+/* ------------------------------------------------------------------ */
+/* Structural edits (online)                                           */
+/* ------------------------------------------------------------------ */
+
+async function assertOwnedWorkout(userId: string, workoutId: string) {
+  const w = (
+    await db
+      .select()
+      .from(workouts)
+      .where(and(eq(workouts.id, workoutId), eq(workouts.userId, userId), isNull(workouts.deletedAt)))
+      .limit(1)
+  )[0];
+  if (!w) throw new WorkoutError("not_found", "Workout not found.");
+  return w;
+}
+
+async function assertUsableExercise(userId: string, exerciseId: string) {
+  const ex = (
+    await db
+      .select()
+      .from(exercises)
+      .where(and(eq(exercises.id, exerciseId), isNull(exercises.deletedAt)))
+      .limit(1)
+  )[0];
+  if (!ex || (ex.ownerUserId && ex.ownerUserId !== userId)) throw new WorkoutError("not_found", "Exercise not found.");
+  return ex;
+}
+
+/** Add an exercise to a workout (on-demand sessions or extra work). Idempotent on weId. */
+export async function addExercise(
+  userId: string,
+  workoutId: string,
+  input: { workoutExerciseId: string; exerciseId: string; sets?: number; groupKey?: string | null },
+): Promise<WorkoutExerciseState> {
+  await assertOwnedWorkout(userId, workoutId);
+  const ex = await assertUsableExercise(userId, input.exerciseId);
+  const existing = (await db.select().from(workoutExercises).where(eq(workoutExercises.id, input.workoutExerciseId)).limit(1))[0];
+  if (!existing) {
+    const ctx = await loadContext(userId, [ex.id], workoutId);
+    const maxPos = (
+      await db
+        .select({ m: sql<number>`coalesce(max(${workoutExercises.position}), 0)` })
+        .from(workoutExercises)
+        .where(eq(workoutExercises.workoutId, workoutId))
+    )[0].m;
+    const nSets = Math.min(Math.max(input.sets ?? 3, 1), 10);
+    const defaultSets = Array.from({ length: nSets }, (_, i) => ({
+      id: "",
+      dayExerciseId: "",
+      setNumber: i + 1,
+      setType: "working" as const,
+      targetRepsMin: ex.trackingType === "duration" ? null : 8,
+      targetRepsMax: ex.trackingType === "duration" ? null : 12,
+      targetRir: 2,
+      targetRpe: null,
+      targetPercent1rm: null,
+      targetDurationSec: ex.trackingType === "duration" ? 45 : null,
+      targetDistanceM: null,
+      restSec: null,
+    }));
+    const rows = materialiseSets(ctx, { sets: defaultSets, exercise: toExerciseSummary(ex) });
+    await db.transaction(async (tx) => {
+      await tx.insert(workoutExercises).values({
+        id: input.workoutExerciseId,
+        workoutId,
+        userId,
+        exerciseId: ex.id,
+        position: Number(maxPos) + 1,
+        groupKey: input.groupKey ?? null,
+        groupType: input.groupKey ? "superset" : "straight",
+        restSec: null,
+        status: "pending",
+        clientUpdatedAt: new Date(),
+      });
+      await tx.insert(workoutSets).values(
+        rows.map((r) => ({ ...r, workoutId, workoutExerciseId: input.workoutExerciseId, userId, exerciseId: ex.id, clientUpdatedAt: null })),
+      );
+    });
+  } else if (existing.userId !== userId) {
+    throw new WorkoutError("not_found", "Exercise not found.");
+  }
+  const state = await getWorkoutState(userId, workoutId);
+  return state!.exercises.find((e) => e.id === input.workoutExerciseId)!;
+}
+
+/**
+ * Swap the exercise for this session only. The program is untouched; the original is
+ * kept on the row so history shows "Dumbbell Bench Press (for Barbell Bench Press)".
+ * Completed sets stay attributed to the exercise they were performed on.
+ */
+export async function substituteExercise(
+  userId: string,
+  workoutId: string,
+  workoutExerciseId: string,
+  substituteId: string,
+  reason?: string | null,
+): Promise<WorkoutExerciseState> {
+  await assertOwnedWorkout(userId, workoutId);
+  const we = (
+    await db
+      .select()
+      .from(workoutExercises)
+      .where(and(eq(workoutExercises.id, workoutExerciseId), eq(workoutExercises.userId, userId), eq(workoutExercises.workoutId, workoutId)))
+      .limit(1)
+  )[0];
+  if (!we) throw new WorkoutError("not_found", "Exercise not found.");
+  const sub = await assertUsableExercise(userId, substituteId);
+  if (sub.id === we.exerciseId) return (await getWorkoutState(userId, workoutId))!.exercises.find((e) => e.id === we.id)!;
+
+  const done = await db
+    .select({ id: workoutSets.id })
+    .from(workoutSets)
+    .where(and(eq(workoutSets.workoutExerciseId, we.id), eq(workoutSets.isCompleted, true), isNull(workoutSets.deletedAt)));
+  if (done.length) {
+    throw new WorkoutError("invalid", "Sets are already logged for this exercise. Add the substitute as a new exercise instead.");
+  }
+
+  const ctx = await loadContext(userId, [sub.id], workoutId);
+  const pending = await db
+    .select()
+    .from(workoutSets)
+    .where(and(eq(workoutSets.workoutExerciseId, we.id), isNull(workoutSets.deletedAt)))
+    .orderBy(asc(workoutSets.position));
+  const prescription = inferPrescription(pending);
+  const rec = recommendationFor(ctx, sub, prescription);
+
+  await db.transaction(async (tx) => {
+    await tx
+      .update(workoutExercises)
+      .set({
+        exerciseId: sub.id,
+        originalExerciseId: we.originalExerciseId ?? we.exerciseId,
+        substitutionReason: reason?.slice(0, 200) ?? null,
+        updatedAt: new Date(),
+        clientUpdatedAt: new Date(),
+      })
+      .where(eq(workoutExercises.id, we.id));
+    for (const s of pending) {
+      const w = s.setType === "warmup" ? null : rec?.weightKg ?? null;
+      await tx
+        .update(workoutSets)
+        .set({ exerciseId: sub.id, weightKg: w, targetWeightKg: w, updatedAt: new Date(), clientUpdatedAt: null })
+        .where(eq(workoutSets.id, s.id));
+    }
+  });
+  return (await getWorkoutState(userId, workoutId))!.exercises.find((e) => e.id === we.id)!;
+}
+
+/* ------------------------------------------------------------------ */
+/* Finish / discard                                                    */
+/* ------------------------------------------------------------------ */
+
+async function recomputeTotals(userId: string, workoutId: string) {
+  const sets = await db
+    .select()
+    .from(workoutSets)
+    .where(and(eq(workoutSets.workoutId, workoutId), eq(workoutSets.userId, userId), isNull(workoutSets.deletedAt)));
+  const t = sessionTotals(sets.map((s) => ({ weightKg: s.weightKg, reps: s.reps, completed: s.isCompleted, setType: s.setType })));
+  await db
+    .update(workouts)
+    .set({ totalVolumeKg: t.volumeKg, totalSets: t.sets, totalReps: t.reps, updatedAt: new Date() })
+    .where(eq(workouts.id, workoutId));
+  return t;
+}
+
+export async function finishWorkout(userId: string, workoutId: string, opts: { now?: number } = {}): Promise<CompletionSummary> {
+  const w = await assertOwnedWorkout(userId, workoutId);
+  if (w.status === "discarded") throw new WorkoutError("invalid", "This workout was discarded.");
+  if (w.status === "completed") return getCompletionSummary(userId, workoutId);
+
+  const now = opts.now ?? Date.now();
+  const settings = await getSettings(userId);
+  const wes = await db
+    .select({ we: workoutExercises, ex: exercises })
+    .from(workoutExercises)
+    .innerJoin(exercises, eq(exercises.id, workoutExercises.exerciseId))
+    .where(and(eq(workoutExercises.workoutId, workoutId), eq(workoutExercises.userId, userId), isNull(workoutExercises.deletedAt)));
+  const sets = await db
+    .select()
+    .from(workoutSets)
+    .where(and(eq(workoutSets.workoutId, workoutId), eq(workoutSets.userId, userId), isNull(workoutSets.deletedAt)));
+  const completedSets = sets.filter((s) => s.isCompleted);
+  if (!completedSets.length) throw new WorkoutError("invalid", "Log at least one set before finishing, or discard the workout.");
+
+  const exerciseIds = [...new Set(completedSets.map((s) => s.exerciseId))];
+  const bests = await currentBests(userId, exerciseIds);
+  const exById = new Map(wes.map((r) => [r.ex.id, r.ex]));
+  // Substituted rows may hold sets of a different exercise than the row; fetch any missing
+  const missing = exerciseIds.filter((id) => !exById.has(id));
+  if (missing.length) for (const e of await db.select().from(exercises).where(inArray(exercises.id, missing))) exById.set(e.id, e);
+
+  const totals = sessionTotals(completedSets.map((s) => ({ weightKg: s.weightKg, reps: s.reps, completed: true, setType: s.setType })));
+  const families = muscleFamilies(
+    exerciseIds.map((id) => ({
+      primaryMuscles: exById.get(id)?.primaryMuscles ?? [],
+      sets: completedSets.filter((s) => s.exerciseId === id && s.setType !== "warmup").length,
+    })),
+    3,
+  );
+
+  const recordRows: (typeof personalRecords.$inferInsert)[] = [];
+  const celebrated: CompletionSummary["records"] = [];
+  for (const exId of exerciseIds) {
+    const ex = exById.get(exId)!;
+    const detected = detectRecords(
+      completedSets
+        .filter((s) => s.exerciseId === exId)
+        .map((s) => ({ id: s.id, weightKg: s.weightKg, reps: s.reps, completed: true, setType: s.setType })),
+      bests.get(exId) ?? {},
+      { formula: settings.oneRmFormula, trackingType: ex.trackingType },
+    );
+    for (const r of detected) {
+      const setRow = r.setId ? completedSets.find((s) => s.id === r.setId) : null;
+      recordRows.push({
+        id: newId(),
+        userId,
+        exerciseId: exId,
+        kind: r.kind,
+        value: r.value,
+        weightKg: r.weightKg,
+        reps: r.reps,
+        previousValue: r.previousValue,
+        workoutId,
+        setId: r.setId,
+        achievedAt: setRow?.completedAt ?? new Date(now),
+      });
+    }
+    for (const r of celebratable(detected)) {
+      celebrated.push({
+        exerciseId: exId,
+        exerciseName: ex.name,
+        exerciseSlug: ex.slug,
+        kind: r.kind,
+        label: RECORD_LABELS[r.kind],
+        value: r.value,
+        previousValue: r.previousValue,
+        weightKg: r.weightKg,
+        reps: r.reps,
+      });
+    }
+  }
+
+  const durationSec = Math.max(60, Math.round((now - w.startedAt.getTime()) / 1000));
+
+  await db.transaction(async (tx) => {
+    await tx
+      .update(workouts)
+      .set({
+        status: "completed",
+        completedAt: new Date(now),
+        durationSec,
+        totalVolumeKg: totals.volumeKg,
+        totalSets: totals.sets,
+        totalReps: totals.reps,
+        prCount: celebrated.length,
+        muscleGroups: families as never,
+        updatedAt: new Date(),
+      })
+      .where(eq(workouts.id, workoutId));
+    // Untouched exercises become "skipped"; touched ones "done".
+    for (const { we } of wes) {
+      const any = completedSets.some((s) => s.workoutExerciseId === we.id);
+      if (we.status !== "skipped") {
+        await tx.update(workoutExercises).set({ status: any ? "done" : "skipped" }).where(eq(workoutExercises.id, we.id));
+      }
+    }
+    if (recordRows.length) await tx.insert(personalRecords).values(recordRows);
+    await tx.insert(activityEvents).values({
+      id: newId(),
+      userId,
+      kind: "workout_completed",
+      title: `Completed ${w.name}`,
+      detail: `${totals.sets} sets, ${formatVolume(totals.volumeKg, settings.units)}`,
+      href: `/history/${workoutId}`,
+      refId: workoutId,
+      occurredAt: new Date(now),
+    });
+    if (celebrated.length) {
+      // One feed entry per session keeps the activity list readable.
+      const r = celebrated[0];
+      await tx.insert(activityEvents).values({
+        id: newId(),
+        userId,
+        kind: "personal_record",
+        title: celebrated.length === 1 ? `New ${r.exerciseName} PR` : `${celebrated.length} new personal records`,
+        detail:
+          celebrated.length === 1
+            ? `${r.weightKg ? `${formatWeight(r.weightKg, settings.units)} × ` : ""}${r.reps} — ${r.label}`
+            : celebrated.map((c) => c.exerciseName).slice(0, 3).join(", ") + (celebrated.length > 3 ? ` and ${celebrated.length - 3} more` : ""),
+        href: celebrated.length === 1 ? `/exercises/${r.exerciseSlug}` : `/workout/${workoutId}/summary`,
+        refId: workoutId,
+        occurredAt: new Date(now + 1),
+      });
+    }
+    if (celebrated.length && settings.notificationPrefs.personalRecords) {
+      await tx.insert(notifications).values({
+        id: newId(),
+        userId,
+        kind: "personal_record",
+        title: celebrated.length === 1 ? `New PR: ${celebrated[0].exerciseName}` : `${celebrated.length} new personal records`,
+        body: celebrated.map((c) => `${c.exerciseName} — ${c.label}`).join("\n"),
+        href: `/workout/${workoutId}/summary`,
+      });
+    }
+  });
+
+  await afterCompletion(userId, w, settings, now);
+  await ensureShareSnapshot(userId, workoutId);
+  return getCompletionSummary(userId, workoutId);
+}
+
+/** Program week/program completion, milestones. */
+async function afterCompletion(userId: string, w: typeof workouts.$inferSelect, settings: ResolvedSettings, now: number) {
+  // Milestones on total workout count
+  const count = (
+    await db
+      .select({ n: sql<number>`count(*)` })
+      .from(workouts)
+      .where(and(eq(workouts.userId, userId), eq(workouts.status, "completed"), isNull(workouts.deletedAt)))
+  )[0].n;
+  for (const m of [1, 10, 25, 50, 100, 250, 500]) {
+    if (Number(count) === m) {
+      const inserted = await db
+        .insert(milestones)
+        .values({ id: newId(), userId, key: `workouts_${m}`, title: m === 1 ? "First workout logged" : `${m} workouts logged`, achievedAt: new Date(now) })
+        .onConflictDoNothing()
+        .returning();
+      if (inserted.length) {
+        await db.insert(activityEvents).values({ id: newId(), userId, kind: "milestone", title: inserted[0].title, occurredAt: new Date(now) });
+      }
+    }
+  }
+
+  if (!w.enrollmentId || w.weekNumber == null) return;
+  const enr = (await db.select().from(programEnrollments).where(and(eq(programEnrollments.id, w.enrollmentId), eq(programEnrollments.userId, userId))).limit(1))[0];
+  if (!enr) return;
+  const prog = (await db.select().from(programs).where(eq(programs.id, enr.programId)).limit(1))[0];
+  if (!prog) return;
+  const done = await completedSlots(userId, enr.id);
+  const weekDone = Array.from({ length: prog.daysPerWeek }, (_, i) => done.has(slotKey(w.weekNumber!, i + 1))).every(Boolean);
+  const programDone = done.size >= prog.durationWeeks * prog.daysPerWeek;
+  if (weekDone) {
+    const already = (
+      await db
+        .select({ id: activityEvents.id })
+        .from(activityEvents)
+        .where(and(eq(activityEvents.userId, userId), eq(activityEvents.kind, "week_completed"), eq(activityEvents.refId, `${enr.id}:${w.weekNumber}`)))
+        .limit(1)
+    )[0];
+    if (!already) {
+      await db.insert(activityEvents).values({
+        id: newId(),
+        userId,
+        kind: "week_completed",
+        title: `Completed week ${w.weekNumber}`,
+        detail: prog.name,
+        href: `/programs/${prog.slug}`,
+        refId: `${enr.id}:${w.weekNumber}`,
+        occurredAt: new Date(now),
+      });
+      if (settings.notificationPrefs.programMilestones) {
+        await db.insert(notifications).values({
+          id: newId(),
+          userId,
+          kind: "program_milestone",
+          title: `Week ${w.weekNumber} of ${prog.durationWeeks} complete`,
+          body: `${prog.name}: every session this week is done.`,
+          href: `/programs/${prog.slug}`,
+        });
+      }
+    }
+  }
+  if (programDone && enr.status === "active") {
+    await db.update(programEnrollments).set({ status: "completed", completedAt: new Date(now), updatedAt: new Date() }).where(eq(programEnrollments.id, enr.id));
+    await db.insert(activityEvents).values({ id: newId(), userId, kind: "program_completed", title: `Finished ${prog.name}`, href: `/programs/${prog.slug}`, occurredAt: new Date(now) });
+  }
+}
+
+export async function completedSlots(userId: string, enrollmentId: string): Promise<Set<string>> {
+  const rows = await db
+    .select({ w: workouts.weekNumber, d: workouts.dayNumber })
+    .from(workouts)
+    .where(and(eq(workouts.userId, userId), eq(workouts.enrollmentId, enrollmentId), eq(workouts.status, "completed"), isNull(workouts.deletedAt)));
+  return new Set(rows.filter((r) => r.w != null && r.d != null).map((r) => slotKey(r.w!, r.d!)));
+}
+
+export async function discardWorkout(userId: string, workoutId: string) {
+  const w = await assertOwnedWorkout(userId, workoutId);
+  if (w.status === "completed") throw new WorkoutError("invalid", "Finished workouts can be deleted from history instead.");
+  await db.update(workouts).set({ status: "discarded", updatedAt: new Date(), deletedAt: new Date() }).where(eq(workouts.id, workoutId));
+}
+
+export async function deleteWorkout(userId: string, workoutId: string) {
+  await assertOwnedWorkout(userId, workoutId);
+  await db.transaction(async (tx) => {
+    await tx.update(workouts).set({ deletedAt: new Date(), updatedAt: new Date() }).where(and(eq(workouts.id, workoutId), eq(workouts.userId, userId)));
+    // Records set in a deleted workout no longer count.
+    await tx.delete(personalRecords).where(and(eq(personalRecords.workoutId, workoutId), eq(personalRecords.userId, userId)));
+  });
+}
+
+export async function getCompletionSummary(userId: string, workoutId: string): Promise<CompletionSummary> {
+  const w = await assertOwnedWorkout(userId, workoutId);
+  if (w.status !== "completed") throw new WorkoutError("invalid", "Workout is not finished yet.");
+  const settings = await getSettings(userId);
+  const prs = await db
+    .select({ pr: personalRecords, ex: exercises })
+    .from(personalRecords)
+    .innerJoin(exercises, eq(exercises.id, personalRecords.exerciseId))
+    .where(and(eq(personalRecords.workoutId, workoutId), eq(personalRecords.userId, userId)));
+  const headline = ["est_1rm", "max_weight", "max_reps"];
+  const byExercise = new Map<string, (typeof prs)[number]>();
+  for (const row of prs) {
+    if (row.pr.previousValue == null || !headline.includes(row.pr.kind)) continue;
+    const cur = byExercise.get(row.ex.id);
+    if (!cur || headline.indexOf(row.pr.kind) < headline.indexOf(cur.pr.kind)) byExercise.set(row.ex.id, row);
+  }
+  const records = [...byExercise.values()]
+    .map(({ pr, ex }) => ({
+      exerciseId: ex.id,
+      exerciseName: ex.name,
+      exerciseSlug: ex.slug,
+      kind: pr.kind,
+      label: RECORD_LABELS[pr.kind],
+      value: pr.value,
+      previousValue: pr.previousValue,
+      weightKg: pr.weightKg,
+      reps: pr.reps,
+    }));
+
+  let program: CompletionSummary["program"] = null;
+  let next: CompletionSummary["next"] = null;
+  if (w.enrollmentId) {
+    const enr = (await db.select().from(programEnrollments).where(and(eq(programEnrollments.id, w.enrollmentId), eq(programEnrollments.userId, userId))).limit(1))[0];
+    const prog = enr ? (await db.select().from(programs).where(eq(programs.id, enr.programId)).limit(1))[0] : null;
+    if (enr && prog) {
+      const done = await completedSlots(userId, enr.id);
+      const sched = buildSchedule({ startDate: enr.startDate, trainingWeekdays: enr.trainingWeekdays, durationWeeks: prog.durationWeeks, weekStartsOn: settings.weekStartsOn });
+      const today = dateInTz(w.completedAt!.getTime(), settings.timezone);
+      const weekCompleted = w.weekNumber != null && Array.from({ length: prog.daysPerWeek }, (_, i) => done.has(slotKey(w.weekNumber!, i + 1))).every(Boolean);
+      program = {
+        name: prog.name,
+        weekNumber: w.weekNumber,
+        dayNumber: w.dayNumber,
+        weekCompleted,
+        programCompleted: done.size >= prog.durationWeeks * prog.daysPerWeek,
+      };
+      const slot = nextOpenSlot(sched, prog.daysPerWeek, today, done) ?? null;
+      if (slot) {
+        const dayId = await findDay(prog.id, slot.weekNumber, slot.dayNumber);
+        const name = dayId ? (await loadDays([dayId])).get(dayId)?.name : null;
+        next = { name: name ?? `Day ${slot.dayNumber}`, date: slot.date, weekNumber: slot.weekNumber, dayNumber: slot.dayNumber };
+      }
+    }
+  }
+
+  return {
+    workoutId,
+    name: w.name,
+    muscleGroups: (w.muscleGroups as string[] | null) ?? [],
+    durationSec: w.durationSec ?? 0,
+    sets: w.totalSets ?? 0,
+    reps: w.totalReps ?? 0,
+    volumeKg: w.totalVolumeKg ?? 0,
+    units: settings.units,
+    records,
+    program,
+    next,
+    completedAt: w.completedAt!.getTime(),
+  };
+}
+
+/** Snapshot for share cards (rendered later as an image). */
+async function ensureShareSnapshot(userId: string, workoutId: string) {
+  const s = await getCompletionSummary(userId, workoutId);
+  const unit = s.units === "imperial" ? "lb" : "kg";
+  const volume = s.units === "imperial" ? s.volumeKg / 0.45359237 : s.volumeKg;
+  await db
+    .insert(workoutShares)
+    .values({
+      id: newId(),
+      workoutId,
+      userId,
+      visibility: "private",
+      summary: {
+        title: s.name,
+        muscleGroups: s.muscleGroups,
+        durationMin: Math.round(s.durationSec / 60),
+        sets: s.sets,
+        volume: Math.round(volume),
+        volumeUnit: unit,
+        prs: s.records.map((r) => ({ exercise: r.exerciseName, label: r.label })),
+        date: todayInTz((await getSettings(userId)).timezone, new Date(s.completedAt)),
+      },
+    })
+    .onConflictDoNothing();
+}
