@@ -96,7 +96,7 @@ export function Chip({ children, tone = "neutral", className }: { children: Reac
     bad: "border-bad/40 bg-bad/8 text-bad",
     info: "border-signal/40 bg-signal/12 text-signal-soft",
   };
-  return <span className={cn("inline-flex h-6 items-center gap-1 rounded-xs border px-2 text-[10px] font-extrabold uppercase tracking-[0.08em]", tones[tone], className)}>{children}</span>;
+  return <span className={cn("inline-flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-xs border px-2 text-[10px] font-extrabold uppercase tracking-[0.08em]", tones[tone], className)}>{children}</span>;
 }
 
 /* ---------- Progress ---------- */

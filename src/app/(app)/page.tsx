@@ -424,7 +424,7 @@ function Snapshot({ data }: { data: TodayData }) {
     >
       <StatGrid cols={2} className="sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
         <SnapCell href="/body">
-          <Stat label="Bodyweight" value={s.bodyweightKg != null ? formatBodyweightValue(s.bodyweightKg, units) : "—"} unit={s.bodyweightKg != null ? weightUnit(units) : undefined} hint={delta != null ? `${delta > 0 ? "+" : ""}${delta.toFixed(1)} in 30 days` : "Log a weigh-in"} />
+          <Stat label="Bodyweight" value={s.bodyweightKg != null ? formatBodyweightValue(s.bodyweightKg, units) : "—"} unit={s.bodyweightKg != null ? weightUnit(units) : undefined} hint={delta != null ? `${delta > 0 ? "+" : ""}${delta.toFixed(1)} in 30 days` : s.bodyweightKg != null ? "Latest weigh-in" : "Log a weigh-in"} />
         </SnapCell>
         <SnapCell>
           <Stat label="Streak" value={pad(s.streakWeeks)} unit={s.streakWeeks === 1 ? "week" : "weeks"} hint="Weeks with training" />

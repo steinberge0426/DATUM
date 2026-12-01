@@ -78,7 +78,9 @@ export function detectRecords(
     }
   }
 
-  if (!weighted || opts.trackingType === "bodyweight_reps") {
+  // "Most reps" only means something for rep-counted work; timed, distance and calorie
+  // sets may still carry a rep count (1 per "set") that is not a record of anything.
+  if (opts.trackingType === "reps" || opts.trackingType === "bodyweight_reps") {
     const most = maxBy(valid, (s) => s.reps ?? 0);
     consider("max_reps", most.reps ?? 0, most);
   }

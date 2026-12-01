@@ -5,7 +5,12 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
+  ...(process.env.NODE_ENV === "production" ? [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }] : []),
 ];
+
+// Conservative CSP: no framing, no base hijack, no plugins. A script-src policy needs nonces and is a
+// separate change. Served uploads carry their own stricter sandboxing policy, so they are excluded here.
+const cspHeader = { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" };
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
@@ -25,6 +30,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      { source: "/((?!api/uploads/).*)", headers: [cspHeader] },
       {
         source: "/sw.js",
         headers: [

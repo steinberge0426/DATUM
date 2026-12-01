@@ -119,11 +119,15 @@ export async function enroll(
   return id;
 }
 
-export async function leaveProgram(userId: string, enrollmentId: string) {
-  await db
+/** Abandon a running enrollment. Returns false when there is no such running enrollment of this user's. */
+export async function leaveProgram(userId: string, enrollmentId: string): Promise<boolean> {
+  // Only a running enrollment can be abandoned; a finished one keeps its "completed" record.
+  const rows = await db
     .update(programEnrollments)
     .set({ status: "abandoned", updatedAt: new Date() })
-    .where(and(eq(programEnrollments.id, enrollmentId), eq(programEnrollments.userId, userId)));
+    .where(and(eq(programEnrollments.id, enrollmentId), eq(programEnrollments.userId, userId), inArray(programEnrollments.status, ["active", "paused"])))
+    .returning({ id: programEnrollments.id });
+  return rows.length > 0;
 }
 
 export async function userEnrollments(userId: string) {

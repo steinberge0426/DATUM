@@ -47,7 +47,7 @@ export async function leaveProgramAction(enrollmentId: string): Promise<ActionRe
   const user = await requireUser();
   const parsed = z.uuid().safeParse(enrollmentId);
   if (!parsed.success) return { error: "That enrollment could not be found." };
-  await leaveProgram(user.id, parsed.data);
+  if (!(await leaveProgram(user.id, parsed.data))) return { error: "That enrollment could not be found." };
   revalidatePath("/", "layout");
   return { ok: true };
 }

@@ -3,7 +3,7 @@
  * stores only its SHA-256, so a leaked DB cannot be replayed as cookies.
  */
 import "server-only";
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, eq, gt, isNull, ne } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { db } from "@/server/db";
 import { sessions, users } from "@/server/db/schema";
@@ -92,4 +92,12 @@ export async function destroyCurrentSession(): Promise<void> {
 
 export async function destroyAllSessions(userId: string): Promise<void> {
   await db.delete(sessions).where(eq(sessions.userId, userId));
+}
+
+/** Ends every other session of the account (after a password change) but keeps the current one. */
+export async function destroyOtherSessions(userId: string): Promise<void> {
+  const jar = await cookies();
+  const token = jar.get(SESSION_COOKIE)?.value;
+  const keep = token ? hashToken(token) : null;
+  await db.delete(sessions).where(keep ? and(eq(sessions.userId, userId), ne(sessions.id, keep)) : eq(sessions.userId, userId));
 }

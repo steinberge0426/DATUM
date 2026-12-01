@@ -76,15 +76,15 @@ async function Records() {
     <div className="animate-[var(--animate-rise)] pt-6">
       <StatGrid cols={3}>
         <StatCell>
-          <dt className="text-label text-ink-2">Records set</dt>
+          <dt className="text-label whitespace-nowrap text-ink-2">Records</dt>
           <dd className="mt-1.5 font-condensed text-[28px] font-black leading-[0.9] text-ink tnum">{data.totalPrs}</dd>
         </StatCell>
         <StatCell>
-          <dt className="text-label text-ink-2">Last 90 days</dt>
+          <dt className="text-label whitespace-nowrap text-ink-2">Last 90 d</dt>
           <dd className="mt-1.5 font-condensed text-[28px] font-black leading-[0.9] text-signal tnum">{data.prs90d}</dd>
         </StatCell>
         <StatCell>
-          <dt className="text-label text-ink-2">Exercises</dt>
+          <dt className="text-label whitespace-nowrap text-ink-2">Lifts</dt>
           <dd className="mt-1.5 font-condensed text-[28px] font-black leading-[0.9] text-ink tnum">{data.perExercise.length}</dd>
         </StatCell>
       </StatGrid>

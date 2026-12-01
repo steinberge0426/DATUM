@@ -165,6 +165,51 @@ describe("progression engine", () => {
     expect(asLb(rec.previous!.weightKg)).toBe(300);
   });
 
+  it("judges last time's sets against the range they were prescribed when the ranges overlap (QA S-2)", () => {
+    const withTargets = (sets: [number, number][], min: number, max: number): Exposure => ({
+      date: 0,
+      sets: sets.map(([w, r]) => ({ weightKg: w, reps: r, rir: 3, completed: true, setType: "working", targetRepsMin: min, targetRepsMax: max })),
+    });
+    const metric = { ...cfg, units: "metric" as const, increment: 2 };
+    // 26 x 8 on an 8-12 day is the bottom of its range: on a 10-15 day that is "add reps", not a miss.
+    const r1 = recommend({ repsMin: 10, repsMax: 15, sets: 2, targetRir: 3 }, [withTargets([[26, 8], [26, 8]], 8, 12)], metric);
+    expect(r1).toMatchObject({ action: "reps", weightKg: 26, reps: 10 });
+    // 24 x 15 on a 10-15 day topped its range: the 8-12 day adds load.
+    const r2 = recommend({ repsMin: 8, repsMax: 12, sets: 2, targetRir: 3 }, [withTargets([[24, 15], [24, 15]], 10, 15)], metric);
+    expect(r2).toMatchObject({ action: "increase", weightKg: 26, reps: 8 });
+    // Disjoint ranges (3 x 5 block -> 8-12 block) still compare against today's prescription.
+    const r3 = recommend({ repsMin: 8, repsMax: 12, sets: 3, targetRir: 2 }, [withTargets([[100, 5], [100, 5], [100, 5]], 5, 5)], { ...metric, increment: 2.5 });
+    expect(r3.action).toBe("decrease");
+  });
+
+  it("'same load' answers (hold, reps) return the exact load, never a plate-rounded one (QA S-5)", () => {
+    const metric = { ...cfg, units: "metric" as const, increment: 2 };
+    const hold = recommend({ repsMin: 8, repsMax: 8, sets: 3 }, [{ date: 0, sets: [[12.5, 8], [12.5, 8], [12.5, 7]].map(([w, r]) => ({ weightKg: w, reps: r, completed: true, setType: "working" })) }], metric);
+    expect(hold).toMatchObject({ action: "hold", weightKg: 12.5 });
+    const reps = recommend({ repsMin: 8, repsMax: 12, sets: 3 }, [{ date: 0, sets: [[12.5, 10], [12.5, 10], [12.5, 10]].map(([w, r]) => ({ weightKg: w, reps: r, completed: true, setType: "working" })) }], metric);
+    expect(reps).toMatchObject({ action: "reps", weightKg: 12.5, reps: 11 });
+    const imperialHold = recommend({ repsMin: 8, repsMax: 8, sets: 4 }, [exposure([[227.5, 8], [227.5, 8], [227.5, 8], [227.5, 7]])], cfg);
+    expect(asLb(imperialHold.weightKg)).toBe(227.5);
+  });
+
+  it("keeps pound loads exact when computing the next jump (27.5 lb + 5 -> 32.5, not 32.49) (QA S-6)", () => {
+    const rec = recommend({ repsMin: 8, repsMax: 8, sets: 3, targetRir: 2 }, [exposure([[27.5, 8, 2], [27.5, 8, 2], [27.5, 8, 2]])], cfg);
+    expect(rec.action).toBe("increase");
+    // 32.5 is not on the 5 lb plate grid; it rounds up, never down to 30.
+    expect(asLb(rec.weightKg)).toBe(35);
+    const fine = recommend({ repsMin: 8, repsMax: 8, sets: 3, targetRir: 2 }, [exposure([[27.5, 8, 2], [27.5, 8, 2], [27.5, 8, 2]])], { ...cfg, increment: 2.5 });
+    expect(asLb(fine.weightKg)).toBe(30);
+  });
+
+  it("ignores a session where the lift was skipped outright (QA S-12)", () => {
+    const skipped: Exposure = { date: 2, sets: [{ weightKg: lb(230), reps: 8, completed: false, setType: "working" }, { weightKg: lb(230), reps: 8, completed: false, setType: "working" }] };
+    const real = exposure([[225, 8, 2], [225, 8, 2], [225, 8, 2]], 1);
+    const rec = recommend({ repsMin: 8, repsMax: 8, sets: 3, targetRir: 2 }, [skipped, real], cfg, lb(280));
+    expect(rec.action).toBe("increase");
+    expect(asLb(rec.weightKg)).toBe(230);
+    expect(asLb(rec.previous!.weightKg)).toBe(225);
+  });
+
   it("prescribes wave sets from the estimated max", () => {
     const sets = [
       { setType: "working", targetPercent1rm: 58.5, targetRepsMin: 5, targetRepsMax: 5 },

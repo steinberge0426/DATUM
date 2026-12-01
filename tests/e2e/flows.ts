@@ -1,0 +1,292 @@
+/**
+ * Reusable user flows for the journey specs: onboarding, enrolling, training-mode
+ * interactions and read-only database lookups. Everything goes through the UI the way a
+ * lifter would; the DB helpers only verify what the UI claims.
+ */
+import { expect, type Locator, type Page } from "@playwright/test";
+import { rows } from "./helpers";
+
+/* ------------------------------------------------------------------ */
+/* Onboarding and programs                                             */
+/* ------------------------------------------------------------------ */
+
+export type OnboardOpts = {
+  goal?: RegExp;
+  level?: RegExp;
+  days?: 2 | 3 | 4 | 5 | 6;
+  location?: RegExp;
+  units: "metric" | "imperial";
+  /** Typed in the chosen units. */
+  bodyweight?: string;
+  /** cm for metric, { ft, in } for imperial. */
+  height?: string | { ft: string; in: string };
+};
+
+/** Answer the eight onboarding questions. Ends on /onboarding/recommendations. */
+export async function onboard(page: Page, opts: OnboardOpts) {
+  const main = page.locator("main");
+  await expect(main.getByRole("heading", { level: 1 })).toContainText(/training for/i);
+  await main.getByRole("radio", { name: opts.goal ?? /get stronger/i }).click();
+  await main.getByRole("radio", { name: opts.level ?? /beginner/i }).click();
+  await main.getByRole("radio", { name: new RegExp(`^${opts.days ?? 3} days a week$`) }).click();
+  await main.getByRole("radio", { name: opts.location ?? /home gym/i }).click();
+  await expect(main.getByRole("heading", { level: 1 })).toContainText(/equipment/i);
+  await main.getByRole("button", { name: "Continue" }).click();
+  await expect(main.getByRole("heading", { level: 1 })).toContainText(/units/i);
+  await main.getByRole("radio", { name: opts.units === "metric" ? /^Metric/ : /^Imperial/ }).click();
+  await expect(main.getByRole("heading", { level: 1 })).toContainText(/weigh today/i);
+  if (opts.bodyweight) await main.getByRole("textbox", { name: /^Bodyweight/ }).fill(opts.bodyweight);
+  await main.getByRole("button", { name: "Continue" }).click();
+  await expect(main.getByRole("heading", { level: 1 })).toContainText(/how tall/i);
+  if (opts.height) {
+    if (typeof opts.height === "string") await main.getByRole("textbox", { name: /^Height/ }).fill(opts.height);
+    else {
+      await main.getByRole("textbox", { name: "Feet" }).fill(opts.height.ft);
+      await main.getByRole("textbox", { name: "Inches" }).fill(opts.height.in);
+    }
+  }
+  await main.getByRole("button", { name: "See my programs" }).click();
+  await page.waitForURL(/\/onboarding\/recommendations/, { timeout: 20_000 });
+}
+
+/** Start a program from its page with the default training days and today's date. */
+export async function enroll(page: Page, slug: string) {
+  await page.goto(`/programs/${slug}`);
+  const aside = page.getByRole("complementary");
+  const btn = aside.getByRole("button", { name: /^(Start|Restart) program$/ });
+  await btn.click();
+  const dialog = page.getByRole("dialog");
+  if (await dialog.isVisible().catch(() => false)) {
+    await dialog.getByRole("button", { name: /^Start / }).click();
+  }
+  await page.waitForURL((u) => u.pathname === "/", { timeout: 20_000 });
+}
+
+/* ------------------------------------------------------------------ */
+/* Training mode                                                       */
+/* ------------------------------------------------------------------ */
+
+const WORKOUT_URL = /\/workout\/[0-9a-f-]{36}$/;
+
+export function workoutIdFromUrl(page: Page) {
+  const m = /\/workout\/([0-9a-f-]{36})/.exec(page.url());
+  if (!m) throw new Error(`Not on a workout page: ${page.url()}`);
+  return m[1];
+}
+
+/** From the home page, start whatever session the dashboard offers for today. */
+export async function startTodaysWorkout(page: Page, firstExercise?: string): Promise<string> {
+  await page.goto("/");
+  await page
+    .locator("main")
+    .getByRole("button", { name: /^(Start workout|Start make-up session|Start next session early|Start .* today|Train .* today instead)$/ })
+    .first()
+    .click();
+  await page.waitForURL(WORKOUT_URL, { timeout: 20_000 });
+  await waitForWorkoutMode(page, firstExercise);
+  return workoutIdFromUrl(page);
+}
+
+export async function waitForWorkoutMode(page: Page, firstExercise?: string) {
+  await expect(page.getByRole("progressbar", { name: "Sets completed" })).toBeVisible({ timeout: 20_000 });
+  if (firstExercise) await expect(page.getByRole("heading", { level: 2, name: firstExercise })).toBeVisible();
+}
+
+export function exerciseCard(page: Page, exercise: string): Locator {
+  return page.getByRole("article", { name: exercise });
+}
+
+export function setsList(page: Page, exercise: string): Locator {
+  return page.getByRole("list", { name: `${exercise} sets` });
+}
+
+export function weightInput(page: Page, exercise: string, label: string | number, unit: "kg" | "lb"): Locator {
+  return setsList(page, exercise).getByRole("textbox", { name: `Set ${label} weight in ${unit}` });
+}
+
+export function repsInput(page: Page, exercise: string, label: string | number): Locator {
+  return setsList(page, exercise).getByRole("textbox", { name: `Set ${label} reps` });
+}
+
+export function completeButton(page: Page, exercise: string, label: string | number): Locator {
+  return setsList(page, exercise).getByRole("button", { name: `Complete set ${label}` });
+}
+
+export function completedButton(page: Page, exercise: string, label: string | number): Locator {
+  return setsList(page, exercise).getByRole("button", { name: `Set ${label} completed. Tap to undo.` });
+}
+
+export function effortGroup(page: Page, exercise: string, label: string | number): Locator {
+  return setsList(page, exercise).getByRole("radiogroup", { name: new RegExp(`^(Reps in reserve|Rate of perceived exertion) for set ${label}$`) });
+}
+
+export function restTimer(page: Page): Locator {
+  return page.getByRole("timer");
+}
+
+/** Type a value and commit it with Enter (the field saves on blur). */
+export async function typeValue(input: Locator, value: string) {
+  await input.click();
+  await input.fill(value);
+  await input.press("Enter");
+}
+
+export async function fillSet(page: Page, exercise: string, label: string | number, v: { weight?: string; reps?: string }, unit: "kg" | "lb" = "kg") {
+  if (v.weight !== undefined) await typeValue(weightInput(page, exercise, label, unit), v.weight);
+  if (v.reps !== undefined) await typeValue(repsInput(page, exercise, label), v.reps);
+}
+
+/** Dismiss the rest timer if it is showing. */
+export async function skipRest(page: Page) {
+  const timer = restTimer(page);
+  if (await timer.isVisible().catch(() => false)) {
+    await timer.getByRole("button", { name: /^(Skip|Next set)$/ }).click();
+    await expect(timer).toBeHidden();
+  }
+}
+
+export async function completeSet(page: Page, exercise: string, label: string | number, opts: { skipRest?: boolean } = {}) {
+  await completeButton(page, exercise, label).click();
+  await expect(completedButton(page, exercise, label)).toBeVisible();
+  if (opts.skipRest !== false) await skipRest(page);
+}
+
+/** Fill and tick one set. */
+export async function logSet(page: Page, exercise: string, label: string | number, v: { weight?: string; reps?: string; rir?: string }, unit: "kg" | "lb" = "kg") {
+  await fillSet(page, exercise, label, v, unit);
+  await completeSet(page, exercise, label);
+  if (v.rir) await effortGroup(page, exercise, label).getByRole("radio", { name: v.rir, exact: true }).click();
+}
+
+/** Log the main (numbered) working sets 1..count with the same load. */
+export async function logWorkingSets(page: Page, exercise: string, count: number, weight: string, reps: string, unit: "kg" | "lb" = "kg", rir?: string) {
+  for (let i = 1; i <= count; i++) await logSet(page, exercise, i, { weight, reps, rir }, unit);
+}
+
+/** Move the pager to the next / previous exercise block. */
+export async function nextExercise(page: Page) {
+  await page.getByRole("button", { name: /^Next$/ }).click();
+}
+export async function prevExercise(page: Page) {
+  await page.getByRole("button", { name: /^Prev$/ }).click();
+}
+
+/** Open the Finish sheet and confirm. Resolves with the workout id once the summary is shown. */
+export async function finishWorkout(page: Page): Promise<string> {
+  const id = workoutIdFromUrl(page);
+  await page.locator("header").getByRole("button", { name: "Finish" }).click();
+  const dialog = page.getByRole("dialog", { name: "Finish workout?" });
+  await dialog.getByRole("button", { name: "Finish workout" }).click();
+  await page.waitForURL(new RegExp(`/workout/${id}/summary$`), { timeout: 30_000 });
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  return id;
+}
+
+/* ------------------------------------------------------------------ */
+/* Whole sessions                                                      */
+/* ------------------------------------------------------------------ */
+
+export type PlanItem = { name: string; sets: number; weight?: string; reps: string; rir?: string; unit?: "kg" | "lb"; duration?: string };
+
+/** Bring the pager to the block that holds `exercise` (sessions have at most ~8 blocks). */
+export async function goToExercise(page: Page, exercise: string) {
+  const heading = page.getByRole("heading", { level: 2, name: exercise });
+  if (await heading.isVisible().catch(() => false)) return;
+  // The pager button ("02/04") opens the exercise list; pick the block by name.
+  await page.getByRole("button", { name: /^\d{2}\/\d{2}$/ }).click();
+  const list = page.getByRole("dialog", { name: "Exercises" });
+  await list.getByRole("button").filter({ hasText: exercise }).first().click();
+  await expect(list).toBeHidden();
+  await expect(heading).toBeVisible();
+}
+
+/**
+ * Log the working sets of each planned exercise in order (warm-ups untouched), moving the
+ * clock on a little per set so timestamps stay ordered, then finish. Returns the workout id.
+ */
+export async function runSession(page: Page, clock: { advance: (s: number) => Promise<void> }, plan: PlanItem[], opts: { finish?: boolean } = {}) {
+  const id = workoutIdFromUrl(page);
+  for (const item of plan) {
+    await goToExercise(page, item.name);
+    for (let i = 1; i <= item.sets; i++) {
+      await clock.advance(90);
+      if (item.duration) {
+        await typeValue(setsList(page, item.name).getByRole("textbox", { name: `Set ${i} duration in seconds` }), item.duration);
+        await completeSet(page, item.name, i);
+      } else {
+        await logSet(page, item.name, i, { weight: item.weight, reps: item.reps, rir: item.rir }, item.unit ?? "kg");
+      }
+    }
+  }
+  if (opts.finish === false) return id;
+  await clock.advance(120);
+  await finishWorkout(page);
+  return id;
+}
+
+/* ------------------------------------------------------------------ */
+/* Database (read-only)                                                */
+/* ------------------------------------------------------------------ */
+
+export type SetRow = {
+  id: string;
+  exercise_slug: string;
+  set_type: string;
+  position: number;
+  weight_kg: number | null;
+  reps: number | null;
+  rir: number | null;
+  is_completed: number;
+  deleted_at: number | null;
+  note: string | null;
+};
+
+export async function dbWorkout(id: string) {
+  const r = await rows<{
+    id: string;
+    status: string;
+    name: string;
+    week_number: number | null;
+    day_number: number | null;
+    scheduled_date: string | null;
+    duration_sec: number | null;
+    total_sets: number | null;
+    total_volume_kg: number | null;
+    pr_count: number | null;
+    notes: string | null;
+    started_at: number;
+    completed_at: number | null;
+  }>("select id,status,name,week_number,day_number,scheduled_date,duration_sec,total_sets,total_volume_kg,pr_count,notes,started_at,completed_at from workouts where id = ?", [id]);
+  expect(r.length, `workout ${id} exists`).toBe(1);
+  return r[0];
+}
+
+/** Live (not soft-deleted) sets of a workout, joined with the exercise slug. */
+export async function dbSets(workoutId: string, exerciseSlug?: string): Promise<SetRow[]> {
+  return rows<SetRow>(
+    `select s.id, e.slug as exercise_slug, s.set_type, s.position, s.weight_kg, s.reps, s.rir, s.is_completed, s.deleted_at, s.note
+       from workout_sets s join exercises e on e.id = s.exercise_id
+      where s.workout_id = ? and s.deleted_at is null ${exerciseSlug ? "and e.slug = ?" : ""}
+      order by s.position`,
+    exerciseSlug ? [workoutId, exerciseSlug] : [workoutId],
+  );
+}
+
+export async function dbWorkoutsForUser(userId: string) {
+  return rows<{ id: string; status: string; name: string; week_number: number | null; day_number: number | null; scheduled_date: string | null; pr_count: number | null }>(
+    "select id,status,name,week_number,day_number,scheduled_date,pr_count from workouts where user_id = ? and deleted_at is null order by started_at",
+    [userId],
+  );
+}
+
+export async function dbRecords(userId: string, exerciseSlug?: string) {
+  return rows<{ kind: string; value: number; weight_kg: number | null; reps: number | null; previous_value: number | null; workout_id: string; exercise_slug: string }>(
+    `select r.kind, r.value, r.weight_kg, r.reps, r.previous_value, r.workout_id, e.slug as exercise_slug
+       from personal_records r join exercises e on e.id = r.exercise_id
+      where r.user_id = ? ${exerciseSlug ? "and e.slug = ?" : ""} order by r.achieved_at, r.kind`,
+    exerciseSlug ? [userId, exerciseSlug] : [userId],
+  );
+}
+
+export const LB = 0.45359237;
+export const near = (kg: number, lb: number) => Math.abs(kg - lb * LB) < 0.01;

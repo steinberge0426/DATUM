@@ -33,6 +33,8 @@ export async function recentExposures(
           isCompleted: workoutSets.isCompleted,
           setType: workoutSets.setType,
           targetRir: workoutSets.targetRir,
+          targetRepsMin: workoutSets.targetRepsMin,
+          targetRepsMax: workoutSets.targetRepsMax,
         })
         .from(workoutSets)
         .innerJoin(workouts, eq(workouts.id, workoutSets.workoutId))
@@ -70,6 +72,8 @@ export async function recentExposures(
       completed: r.isCompleted,
       setType: r.setType,
       targetRir: r.targetRir,
+      targetRepsMin: r.targetRepsMin,
+      targetRepsMax: r.targetRepsMax,
     });
   }
   return out;

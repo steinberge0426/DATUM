@@ -96,7 +96,8 @@ export function RestTimer({
         <div className={cn("absolute inset-y-0 left-0", over ? "bg-signal-ink/40" : "bg-chalk")} style={{ width: `${pct * 100}%`, transition: paused ? "none" : "width 250ms linear" }} />
       </div>
 
-      <div className="flex items-end justify-between gap-4 px-5 pb-3 pt-3">
+      {/* Short viewports (phone landscape, keyboard up): the figure moves into the control row so the set table stays usable. */}
+      <div className="flex items-end justify-between gap-4 px-5 pb-3 pt-3 [@media(max-height:560px)]:hidden">
         <div className="min-w-0 shrink-0">
           {/* Plain string: twMerge would drop `text-label` next to a text colour. */}
           <p className={`text-label ${over ? "text-signal-ink/70" : "text-signal"}`}>{over ? "Rest over" : paused ? "Paused" : "Rest"}</p>
@@ -112,9 +113,26 @@ export function RestTimer({
         ) : null}
       </div>
 
-      <div className={cn("grid border-t", over ? "grid-cols-1 border-signal-ink/20" : "grid-cols-[1fr_1.4fr_1fr] border-line")}>
+      <div
+        className={cn(
+          "grid border-t",
+          over
+            ? "grid-cols-1 border-signal-ink/20 [@media(max-height:560px)]:grid-cols-[auto_1fr]"
+            : "grid-cols-[1fr_1.4fr_1fr] border-line [@media(max-height:560px)]:grid-cols-[auto_1fr_1.4fr_1fr_1fr]",
+        )}
+      >
+        <p
+          aria-hidden
+          className={cn(
+            "hidden items-center gap-2 px-3 font-semicondensed text-[22px] font-black tnum [@media(max-height:560px)]:flex",
+            over ? "text-signal-ink" : paused ? "text-ink-2" : "text-ink",
+          )}
+        >
+          <span className={`text-label ${over ? "text-signal-ink/70" : "text-signal"}`}>{over ? "Rest over" : paused ? "Paused" : "Rest"}</span>
+          {over ? "GO" : fmt(remaining)}
+        </p>
         {!over ? (
-          <TimerBtn onClick={() => onAdjust(-30)} label="Subtract 30 seconds" className="border-r border-line">
+          <TimerBtn onClick={() => onAdjust(-30)} label="Subtract 30 seconds" className="border-r border-line [@media(max-height:560px)]:border-l">
             −30
           </TimerBtn>
         ) : null}
@@ -122,7 +140,7 @@ export function RestTimer({
           type="button"
           onClick={onSkip}
           className={cn(
-            "inline-flex h-14 items-center justify-center gap-2 font-semicondensed text-[18px] font-black uppercase tracking-[0.06em] transition-colors active:scale-[0.98]",
+            "inline-flex h-14 items-center justify-center gap-2 font-semicondensed text-[18px] font-black uppercase tracking-[0.06em] transition-colors active:scale-[0.98] [@media(max-height:560px)]:h-12",
             over ? "bg-signal-ink text-signal" : "bg-signal text-signal-ink shadow-cta hover:bg-signal-strong",
           )}
         >
@@ -134,18 +152,18 @@ export function RestTimer({
             +30
           </TimerBtn>
         ) : null}
+        {!over ? (
+          <button
+            type="button"
+            onClick={onTogglePause}
+            aria-label={paused ? "Resume timer" : "Pause timer"}
+            className="col-span-full flex h-12 w-full items-center justify-center gap-2 border-t border-line text-label text-ink-2 transition-colors hover:bg-surface hover:text-ink [@media(max-height:560px)]:col-span-1 [@media(max-height:560px)]:border-l [@media(max-height:560px)]:border-t-0"
+          >
+            {paused ? <Play className="size-3.5" fill="currentColor" /> : <Pause className="size-3.5" fill="currentColor" />}
+            <span className="[@media(max-height:560px)_and_(max-width:639px)]:sr-only">{paused ? "Resume" : "Pause"}</span>
+          </button>
+        ) : null}
       </div>
-      {!over ? (
-        <button
-          type="button"
-          onClick={onTogglePause}
-          aria-label={paused ? "Resume timer" : "Pause timer"}
-          className="flex h-12 w-full items-center justify-center gap-2 border-t border-line text-label text-ink-2 transition-colors hover:bg-surface hover:text-ink"
-        >
-          {paused ? <Play className="size-3.5" fill="currentColor" /> : <Pause className="size-3.5" fill="currentColor" />}
-          {paused ? "Resume" : "Pause"}
-        </button>
-      ) : null}
     </div>
   );
 }
@@ -156,7 +174,7 @@ function TimerBtn({ children, onClick, label, className }: { children: React.Rea
       type="button"
       onClick={onClick}
       aria-label={label}
-      className={cn("inline-flex h-14 items-center justify-center font-semicondensed text-[24px] font-black tnum text-ink transition-colors hover:bg-surface", className)}
+      className={cn("inline-flex h-14 items-center justify-center font-semicondensed text-[24px] font-black tnum text-ink transition-colors hover:bg-surface [@media(max-height:560px)]:h-12 [@media(max-height:560px)]:text-[18px]", className)}
     >
       {children}
     </button>

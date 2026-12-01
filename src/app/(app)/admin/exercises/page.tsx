@@ -16,7 +16,7 @@ import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = { title: "Exercise library · Admin" };
 
-const COLS = "md:grid-cols-[minmax(160px,1.8fr)_minmax(120px,1.4fr)_minmax(90px,1fr)_minmax(90px,1fr)_4rem_4.5rem_7rem]";
+const COLS = "xl:grid-cols-[minmax(160px,1.8fr)_minmax(120px,1.4fr)_minmax(90px,1fr)_minmax(90px,1fr)_4rem_4.5rem_7rem]";
 
 export default function AdminExercisesPage(props: PageProps<"/admin/exercises">) {
   return (
@@ -92,7 +92,7 @@ async function ExerciseList({ searchParams }: PageProps<"/admin/exercises">) {
         />
       ) : (
         <Card aria-label="Exercise library" className="overflow-hidden">
-          <div className={`hidden gap-3 border-b border-line px-6 py-3.5 text-label text-ink-2 md:grid ${COLS}`}>
+          <div className={`hidden gap-3 border-b border-line px-6 py-3.5 text-label text-ink-2 xl:grid ${COLS}`}>
             <span>Name</span>
             <span>Muscles</span>
             <span>Equipment</span>
@@ -110,21 +110,21 @@ async function ExerciseList({ searchParams }: PageProps<"/admin/exercises">) {
                 <li key={e.id} className="border-b border-line">
                   <Link
                     href={`/admin/exercises/${e.id}`}
-                    className={`grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-5 py-3 transition-colors hover:bg-surface-2 sm:px-6 md:py-2 ${COLS}`}
+                    className={`grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-5 py-3 transition-colors hover:bg-surface-2 sm:px-6 xl:py-2 ${COLS}`}
                   >
                     <span className="min-w-0">
                       <span className="block truncate text-[14px] font-bold tracking-[0.01em] text-ink">{e.name}</span>
-                      <span className="mt-0.5 block truncate text-[12px] font-medium text-ink-2 md:hidden">
+                      <span className="mt-0.5 block truncate text-[12px] font-medium text-ink-2 xl:hidden">
                         {equipment} · {muscles || "No muscles set"} · {tracking}
                       </span>
                     </span>
-                    <span className="justify-self-end md:order-last md:justify-self-start">
+                    <span className="justify-self-end xl:order-last xl:justify-self-start">
                       <Chip tone={e.isPublished ? "signal" : "neutral"}>{e.isPublished ? "Published" : "Unpublished"}</Chip>
                     </span>
-                    <span className="hidden truncate text-[13px] text-ink md:block">{muscles || <span className="text-ink-3">No muscles set</span>}</span>
-                    <span className="hidden truncate text-[13px] text-ink-2 md:block">{equipment}</span>
-                    <span className="hidden truncate text-[13px] text-ink-2 md:block">{tracking}</span>
-                    <span className="hidden text-right font-semicondensed text-[18px] font-extrabold tnum md:block" title="Media items">
+                    <span className="hidden truncate text-[13px] text-ink xl:block">{muscles || <span className="text-ink-3">No muscles set</span>}</span>
+                    <span className="hidden truncate text-[13px] text-ink-2 xl:block">{equipment}</span>
+                    <span className="hidden truncate text-[13px] text-ink-2 xl:block">{tracking}</span>
+                    <span className="hidden text-right font-semicondensed text-[18px] font-extrabold tnum xl:block" title="Media items">
                       <span className="sr-only">Media items: </span>
                       {e.mediaCount ? (
                         <span className="text-ink">{e.mediaCount}</span>
@@ -137,7 +137,7 @@ async function ExerciseList({ searchParams }: PageProps<"/admin/exercises">) {
                         </>
                       )}
                     </span>
-                    <span className="hidden text-right font-semicondensed text-[18px] font-extrabold tnum text-ink md:block">
+                    <span className="hidden text-right font-semicondensed text-[18px] font-extrabold tnum text-ink xl:block">
                       <span className="sr-only">Used in program slots: </span>
                       {e.programUses}
                     </span>

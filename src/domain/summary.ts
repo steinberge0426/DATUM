@@ -20,8 +20,9 @@ export function sessionTotals(sets: SummarySet[]) {
   let workSets = 0;
   let reps = 0;
   for (const s of sets) {
-    if (!s.completed) continue;
-    if (s.setType !== "warmup") workSets++;
+    // Warm-ups are excluded from every total so sets, reps and volume describe the same work.
+    if (!s.completed || s.setType === "warmup") continue;
+    workSets++;
     reps += s.reps ?? 0;
     volumeKg += setVolume(s);
   }

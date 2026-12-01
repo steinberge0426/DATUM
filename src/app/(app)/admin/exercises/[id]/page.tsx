@@ -52,7 +52,7 @@ async function EditExercise({ params }: PageProps<"/admin/exercises/[id]">) {
           ) : null}
         </div>
       </header>
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(300px,1fr)] lg:items-start">
+      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
         <Card className="p-5 sm:p-6">
           <ExerciseForm
             key={JSON.stringify([ex.name, ex.slug, ex.description, ex.notes, ex.instructions, ex.formCues, ex.commonMistakes, ex.primaryMuscles, ex.secondaryMuscles, ex.equipment, ex.movementPattern, ex.bodyRegion, ex.difficulty, ex.trackingType, ex.isPublished])}
@@ -95,7 +95,7 @@ function EditSkeleton() {
     <div aria-busy="true" aria-label="Loading exercise">
       <Skeleton className="h-3 w-48" />
       <Skeleton className="mt-4 h-11 w-80 max-w-full" />
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(300px,1fr)]">
+      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <Skeleton className="h-[40rem]" />
         <div className="grid gap-6">
           <Skeleton className="h-64" />

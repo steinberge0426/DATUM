@@ -154,10 +154,15 @@ export function WorkoutMode({ initial }: { initial: WorkoutState }) {
     (afterExId: string): string | null => {
       const b = blocks.find((bl) => bl.some((e) => e.id === afterExId));
       if (!b) return null;
+      const label = (e: WorkoutExerciseState, s: SetState) => `${e.exercise.name}${s.weightKg ? `, ${setLine(s.weightKg, s.reps, units)}` : s.reps ? `, ${s.reps} reps` : ""}`;
       for (const e of [...b, ...blocks.slice(blocks.indexOf(b) + 1).flat()]) {
         if (e.status === "skipped") continue;
-        const s = e.sets.find((x) => !x.isCompleted);
-        if (s) return `${e.exercise.name}${s.weightKg ? `, ${setLine(s.weightKg, s.reps, units)}` : s.reps ? `, ${s.reps} reps` : ""}`;
+        // Prefer the first open set after the last one logged: a lifter on working sets is not
+        // sent back to a warm-up they skipped (E-10). Earlier open sets are the fallback.
+        const lastDone = e.sets.map((x) => x.isCompleted).lastIndexOf(true);
+        const after = e.sets.slice(lastDone + 1).find((x) => !x.isCompleted);
+        const s = after ?? e.sets.find((x) => !x.isCompleted);
+        if (s) return label(e, s);
       }
       return null;
     },
@@ -407,7 +412,7 @@ export function WorkoutMode({ initial }: { initial: WorkoutState }) {
               type="button"
               onClick={() => go(active - 1)}
               disabled={active === 0}
-              className="flex h-[72px] items-center justify-center gap-1 border-r border-line text-[14px] font-extrabold uppercase tracking-[0.06em] text-ink-2 transition-colors hover:text-ink disabled:pointer-events-none disabled:text-ink-3 disabled:opacity-60"
+              className="flex h-[72px] items-center justify-center gap-1 border-r [@media(max-height:560px)]:h-14 border-line text-[14px] font-extrabold uppercase tracking-[0.06em] text-ink-2 transition-colors hover:text-ink disabled:pointer-events-none disabled:text-ink-3 disabled:opacity-60"
             >
               <ChevronLeft className="size-5" /> Prev
             </button>
@@ -415,7 +420,7 @@ export function WorkoutMode({ initial }: { initial: WorkoutState }) {
               type="button"
               onClick={() => setSheet({ kind: "list" })}
               aria-haspopup="dialog"
-              className="flex h-[72px] min-w-24 items-center justify-center gap-2 border-r border-line px-4 font-semicondensed text-[18px] font-black tnum text-ink transition-colors hover:bg-surface"
+              className="flex h-[72px] min-w-24 items-center [@media(max-height:560px)]:h-14 justify-center gap-2 border-r border-line px-4 font-semicondensed text-[18px] font-black tnum text-ink transition-colors hover:bg-surface"
             >
               <ListOrdered className="size-5 text-ink-2" />
               {pad2(active + 1)}/{pad2(blocks.length)}
@@ -424,7 +429,7 @@ export function WorkoutMode({ initial }: { initial: WorkoutState }) {
               type="button"
               onClick={() => go(active + 1)}
               disabled={active >= blocks.length - 1}
-              className="flex h-[72px] items-center justify-center gap-1 text-[14px] font-extrabold uppercase tracking-[0.06em] text-ink transition-colors hover:bg-surface disabled:pointer-events-none disabled:text-ink-3 disabled:opacity-60"
+              className="flex h-[72px] items-center justify-center gap-1 text-[14px] [@media(max-height:560px)]:h-14 font-extrabold uppercase tracking-[0.06em] text-ink transition-colors hover:bg-surface disabled:pointer-events-none disabled:text-ink-3 disabled:opacity-60"
             >
               Next <ChevronRight className="size-5" />
             </button>
@@ -611,13 +616,13 @@ function SyncIndicator({ snap, onRetry }: { snap: Snapshot; onRetry: () => void 
   if (snap.status === "saving" || snap.status === "pending") {
     return (
       <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-semibold text-ink-3" aria-live="polite">
-        <Loader2 className="size-3.5 animate-spin" /> <span className="hidden sm:inline">Saving set…</span>
+        <Loader2 className="size-3.5 animate-spin" /> <span className="sr-only sm:not-sr-only">Saving set…</span>
       </span>
     );
   }
   return (
     <span className="flex shrink-0 items-center gap-1 text-[11px] font-semibold text-ink-3" aria-live="polite">
-      <Check className="size-3.5" /> <span className="hidden sm:inline">Saved</span>
+      <Check className="size-3.5" /> <span className="sr-only sm:not-sr-only">Saved</span>
     </span>
   );
 }
@@ -665,6 +670,7 @@ function ExerciseCard({
   const nextSet = ex.sets.find((s) => !s.isCompleted);
   const skipped = ex.status === "skipped";
   let mainIndex = 0;
+  let warmupIndex = 0;
   const lastWorking = [...ex.sets].reverse().find((s) => !s.parentSetId && s.setType !== "warmup");
   const childKind = ex.technique === "drop_set" ? "drop" : ex.technique === "rest_pause" ? "rest_pause" : ex.technique === "myo_reps" ? "myo" : null;
   const [notesOpen, setNotesOpen] = useState(!!ex.notes);
@@ -764,12 +770,14 @@ function ExerciseCard({
           <ol className="border-t border-line" aria-label={`${ex.exercise.name} sets`}>
             {ex.sets.map((s) => {
               if (!s.parentSetId && s.setType !== "warmup") mainIndex++;
+              if (s.setType === "warmup") warmupIndex++;
               const showChildCta = !readOnly && childKind && s.id === lastWorking?.id && s.isCompleted && !ex.sets.some((c) => c.parentSetId === s.id);
               return (
                 <li key={s.id}>
                   <SetRow
                     set={s}
                     index={mainIndex}
+                    warmupIndex={warmupIndex}
                     tracking={ex.exercise.trackingType}
                     units={units}
                     effortScale={w.settings.effortScale}

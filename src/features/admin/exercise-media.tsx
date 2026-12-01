@@ -108,10 +108,10 @@ export function ExerciseMedia({ exerciseId, exerciseName, media }: { exerciseId:
             disabled={uploading || media.length >= 12}
             icon={uploading ? <LoaderCircle className="size-4 animate-spin" /> : <Upload className="size-4" />}
             onClick={() => file.current?.click()}
-            className="mt-3 h-auto min-h-24 w-full flex-col gap-1.5 border border-dashed border-line-strong text-[12px] tracking-[0.08em]"
+            className="mt-3 h-auto min-h-24 w-full flex-col gap-1.5 whitespace-normal border border-dashed border-line-strong text-[12px] tracking-[0.08em]"
           >
             {uploading ? "Uploading" : "Upload media"}
-            <span className="block text-[12px] font-medium normal-case tracking-normal text-ink-2">Images and GIFs up to 8 MB, MP4 or WebM video up to 40 MB. At most 12 items.</span>
+            <span className="block text-balance text-[12px] font-medium normal-case tracking-normal text-ink-2">Images and GIFs up to 8 MB, MP4 or WebM video up to 40 MB. At most 12 items.</span>
           </Button>
         </div>
       </div>

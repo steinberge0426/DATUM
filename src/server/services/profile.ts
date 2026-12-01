@@ -1,6 +1,6 @@
 /** Profile, preferences and onboarding answers. Every function is scoped by userId. */
 import "server-only";
-import { and, count, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/server/db";
 import {
   bodyMetrics,
@@ -25,6 +25,7 @@ import type { OneRmFormula } from "@/domain/one-rm";
 import { ensureUserRows, getSettings, type ResolvedSettings } from "./settings";
 import { deleteUpload } from "./uploads";
 import { currentEnrollment } from "./program-library";
+import { headlineRecords } from "./history";
 import { nowDate } from "@/server/clock";
 
 export type ProfileFields = {
@@ -42,14 +43,19 @@ export async function trainingStats(userId: string, settings: ResolvedSettings) 
       .select({ startedAt: workouts.startedAt, completedAt: workouts.completedAt, vol: workouts.totalVolumeKg })
       .from(workouts)
       .where(and(eq(workouts.userId, userId), eq(workouts.status, "completed"), isNull(workouts.deletedAt))),
-    db.select({ n: count() }).from(personalRecords).where(eq(personalRecords.userId, userId)),
+    db
+      .select({ workoutId: personalRecords.workoutId, exerciseId: personalRecords.exerciseId, kind: personalRecords.kind, previousValue: personalRecords.previousValue })
+      .from(personalRecords)
+      .where(eq(personalRecords.userId, userId)),
   ]);
   const today = todayInTz(settings.timezone, await nowDate());
   const dates = done.map((w) => dateInTz((w.completedAt ?? w.startedAt).getTime(), settings.timezone));
   return {
     totalWorkouts: done.length,
     totalVolumeKg: done.reduce((a, w) => a + (w.vol ?? 0), 0),
-    prCount: Number(prs[0]?.n ?? 0),
+    // Same rule as the progress screen and workout summaries: improvements over a previous
+    // best, headline kinds only, one per exercise per workout. Baselines are not PRs.
+    prCount: headlineRecords(prs).length,
     streakWeeks: weeklyStreak(dates, today, settings.weekStartsOn),
   };
 }

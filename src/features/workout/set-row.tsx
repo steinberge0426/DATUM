@@ -12,6 +12,8 @@ import { cn } from "@/lib/cn";
 export type SetRowProps = {
   set: SetState;
   index: number; // 1-based among main sets
+  /** 1-based among this exercise's warm-up sets, so each warm-up row has a distinct accessible name. */
+  warmupIndex?: number;
   tracking: TrackingType;
   units: UnitSystem;
   effortScale: "rir" | "rpe";
@@ -56,10 +58,15 @@ function NumberField({
 
   const commit = (raw: string) => {
     const cleaned = raw.replace(",", ".").trim();
-    if (cleaned === "") return onCommit(null);
+    if (cleaned === "") {
+      if (value != null) onCommit(null); // leaving an already-empty field is not an edit (V-10)
+      return;
+    }
     const n = Number(cleaned);
-    if (Number.isFinite(n) && n >= 0) onCommit(decimals ? Math.round(n * 100) / 100 : Math.round(n));
-    else setDraft(value == null ? "" : String(value));
+    if (Number.isFinite(n) && n >= 0) {
+      const next = decimals ? Math.round(n * 100) / 100 : Math.round(n);
+      if (next !== value) onCommit(next);
+    } else setDraft(value == null ? "" : String(value));
   };
 
   const bump = (dir: 1 | -1) => {
@@ -77,7 +84,7 @@ function NumberField({
         aria-label={`Decrease ${label}`}
         onPointerDown={(e) => e.preventDefault()}
         onClick={() => bump(-1)}
-        className="hidden w-8 shrink-0 items-center justify-center self-stretch text-ink-3 hover:text-ink sm:flex"
+        className="hidden w-11 shrink-0 items-center justify-center self-stretch text-ink-3 hover:text-ink sm:flex"
       >
         <Minus className="size-4" />
       </button>
@@ -119,18 +126,18 @@ function NumberField({
         aria-label={`Increase ${label}`}
         onPointerDown={(e) => e.preventDefault()}
         onClick={() => bump(1)}
-        className="hidden w-8 shrink-0 items-center justify-center self-stretch text-ink-3 hover:text-ink sm:flex"
+        className="hidden w-11 shrink-0 items-center justify-center self-stretch text-ink-3 hover:text-ink sm:flex"
       >
         <Plus className="size-4" />
       </button>
       {focused ? (
         // Phone: quick steppers float above the field while typing (no tiny inline buttons).
         <div className="absolute -top-12 left-1/2 z-20 flex -translate-x-1/2 rounded-xs border border-line-strong bg-surface-3 shadow-[var(--shadow-float)] sm:hidden">
-          <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => bump(-1)} className="h-11 w-14 text-[13px] font-extrabold tnum text-ink" aria-label={`Decrease ${label} by ${step}`}>
+          <button type="button" tabIndex={-1} onPointerDown={(e) => e.preventDefault()} onClick={() => bump(-1)} className="h-11 w-14 text-[13px] font-extrabold tnum text-ink" aria-label={`Decrease ${label} by ${step}`}>
             −{step}
           </button>
           <span className="w-px bg-[var(--line-strong)]" />
-          <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => bump(1)} className="h-11 w-14 text-[13px] font-extrabold tnum text-ink" aria-label={`Increase ${label} by ${step}`}>
+          <button type="button" tabIndex={-1} onPointerDown={(e) => e.preventDefault()} onClick={() => bump(1)} className="h-11 w-14 text-[13px] font-extrabold tnum text-ink" aria-label={`Increase ${label} by ${step}`}>
             +{step}
           </button>
         </div>
@@ -139,12 +146,14 @@ function NumberField({
   );
 }
 
-function SetRowImpl({ set, index, tracking, units, effortScale, isNext, isRecord, onChange, onToggleComplete, onMenu }: SetRowProps) {
+function SetRowImpl({ set, index, warmupIndex, tracking, units, effortScale, isNext, isRecord, onChange, onToggleComplete, onMenu }: SetRowProps) {
   const unit = units === "imperial" ? "lb" : "kg";
   const weightStep = units === "imperial" ? 5 : 2.5;
   const isChild = !!set.parentSetId;
   const typeShort = SET_TYPE_SHORT[set.setType] ?? "";
   const label = set.setType === "warmup" ? "W" : isChild ? typeShort || "↳" : String(index);
+  // Accessible name: "warm-up 1", "2", "drop after 2". Visible labels repeat ("W", "D"); names must not.
+  const name = set.setType === "warmup" ? `warm-up ${warmupIndex ?? ""}`.trim() : isChild ? `${(SET_TYPE_LABEL[set.setType] ?? "child").toLowerCase()} after ${index}` : label;
   const done = set.isCompleted;
   const showWeight = tracking === "weight_reps" || tracking === "bodyweight_reps";
   const showReps = tracking === "weight_reps" || tracking === "bodyweight_reps" || tracking === "reps";
@@ -173,7 +182,7 @@ function SetRowImpl({ set, index, tracking, units, effortScale, isNext, isRecord
       <button
         type="button"
         onClick={onMenu}
-        aria-label={`Set ${label} options${set.setType !== "working" ? `, ${SET_TYPE_LABEL[set.setType]}` : ""}`}
+        aria-label={`Set ${name} options${set.setType !== "working" ? `, ${SET_TYPE_LABEL[set.setType]}` : ""}`}
         className={cn(
           "flex h-14 items-center justify-start rounded-xs pl-3 font-semicondensed font-black leading-none hover:bg-surface-3",
           isChild ? "text-[16px]" : "text-[22px]",
@@ -188,7 +197,7 @@ function SetRowImpl({ set, index, tracking, units, effortScale, isNext, isRecord
           <Readout value={set.weightKg ? String(displayWeight(set.weightKg, units)) : tracking === "bodyweight_reps" ? "BW" : "—"} suffix={set.weightKg ? unit : undefined} />
         ) : (
           <NumberField
-            label={`Set ${label} weight in ${unit}`}
+            label={`Set ${name} weight in ${unit}`}
             value={displayWeight(set.weightKg, units)}
             onCommit={(v) => onChange({ weightKg: v == null ? null : toKg(v, units) })}
             step={weightStep}
@@ -200,19 +209,19 @@ function SetRowImpl({ set, index, tracking, units, effortScale, isNext, isRecord
         done ? (
           <Readout value={set.durationSec != null ? String(set.durationSec) : "—"} suffix="sec" />
         ) : (
-          <NumberField label={`Set ${label} duration in seconds`} value={set.durationSec} onCommit={(v) => onChange({ durationSec: v })} step={5} decimals={false} suffix="sec" />
+          <NumberField label={`Set ${name} duration in seconds`} value={set.durationSec} onCommit={(v) => onChange({ durationSec: v })} step={5} decimals={false} suffix="sec" />
         )
       ) : tracking === "calories" ? (
         done ? (
           <Readout value={set.calories != null ? String(set.calories) : "—"} suffix="cal" />
         ) : (
-          <NumberField label={`Set ${label} calories`} value={set.calories} onCommit={(v) => onChange({ calories: v })} step={1} decimals={false} suffix="cal" />
+          <NumberField label={`Set ${name} calories`} value={set.calories} onCommit={(v) => onChange({ calories: v })} step={1} decimals={false} suffix="cal" />
         )
       ) : (
         done ? (
           <Readout value={set.distanceM != null ? String(set.distanceM) : "—"} suffix="m" />
         ) : (
-          <NumberField label={`Set ${label} distance in metres`} value={set.distanceM} onCommit={(v) => onChange({ distanceM: v })} step={10} decimals={false} suffix="m" />
+          <NumberField label={`Set ${name} distance in metres`} value={set.distanceM} onCommit={(v) => onChange({ distanceM: v })} step={10} decimals={false} suffix="m" />
         )
       )}
 
@@ -220,7 +229,7 @@ function SetRowImpl({ set, index, tracking, units, effortScale, isNext, isRecord
         done ? (
           <Readout value={set.reps != null ? String(set.reps) : "—"} />
         ) : (
-          <NumberField label={`Set ${label} reps`} value={set.reps} onCommit={(v) => onChange({ reps: v })} step={1} decimals={false} placeholder={repsTarget} />
+          <NumberField label={`Set ${name} reps`} value={set.reps} onCommit={(v) => onChange({ reps: v })} step={1} decimals={false} placeholder={repsTarget} />
         )
       ) : (
         <span className="text-center text-[12px] font-semibold text-ink-3">{target}</span>
@@ -247,7 +256,7 @@ function SetRowImpl({ set, index, tracking, units, effortScale, isNext, isRecord
         type="button"
         onClick={onToggleComplete}
         aria-pressed={done}
-        aria-label={done ? `Set ${label} completed. Tap to undo.` : `Complete set ${label}`}
+        aria-label={done ? `Set ${name} completed. Tap to undo.` : `Complete set ${name}`}
         className={cn(
           "flex size-14 items-center justify-center justify-self-end rounded-xs transition-[background-color,color,border-color,transform] duration-150 active:scale-90",
           done ? "border border-signal bg-signal text-signal-ink" : isNext ? "border-2 border-chalk text-ink" : "border border-line text-ink-3 hover:border-line-strong hover:text-ink",
@@ -260,6 +269,7 @@ function SetRowImpl({ set, index, tracking, units, effortScale, isNext, isRecord
 
       {done && (showReps || tracking === "duration") && set.setType !== "warmup" && tracking !== "duration" ? (
         <EffortPicker
+          setName={name}
           scale={effortScale}
           rir={set.rir}
           rpe={set.rpe}
@@ -283,6 +293,7 @@ function Readout({ value, suffix }: { value: string; suffix?: string }) {
 }
 
 function EffortPicker({
+  setName,
   scale,
   rir,
   rpe,
@@ -291,6 +302,7 @@ function EffortPicker({
   note,
   onMenu,
 }: {
+  setName: string;
   scale: "rir" | "rpe";
   rir: number | null;
   rpe: number | null;
@@ -303,10 +315,10 @@ function EffortPicker({
   const current = scale === "rpe" ? rpe : rir;
   return (
     <div className="col-span-full mt-1 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line py-2 pl-3 pr-1">
-      <span className="text-label text-ink-2" id="effort-label">
+      <span className="text-label text-ink-2">
         {scale === "rpe" ? "RPE" : "Reps left"}
       </span>
-      <div role="radiogroup" aria-label={scale === "rpe" ? "Rate of perceived exertion" : "Reps in reserve"} className="flex gap-1">
+      <div role="radiogroup" aria-label={`${scale === "rpe" ? "Rate of perceived exertion" : "Reps in reserve"} for set ${setName}`} className="flex gap-1">
         {options.map((o) => (
           <button
             key={o}

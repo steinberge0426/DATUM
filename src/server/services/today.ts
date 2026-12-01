@@ -20,7 +20,7 @@ import { getSettings, type ResolvedSettings } from "./settings";
 import { currentBests, recentExposures } from "./exercise-history";
 import { dayNamesForProgram, findDay, loadDays, prescriptionFor, type LoadedDay } from "./program-content";
 import { completedSlots, getActiveWorkoutId } from "./workouts";
-import { nowDate } from "@/server/clock";
+import { now } from "@/server/clock";
 
 export type ActiveEnrollment = {
   enrollment: typeof programEnrollments.$inferSelect;
@@ -83,7 +83,8 @@ export type TodayData = {
 
 export async function getToday(userId: string): Promise<TodayData> {
   const settings = await getSettings(userId);
-  const today = todayInTz(settings.timezone, await nowDate());
+  const nowMs = await now();
+  const today = todayInTz(settings.timezone, new Date(nowMs));
   const [active, activeWorkoutId] = await Promise.all([getActiveEnrollment(userId, settings), getActiveWorkoutId(userId)]);
 
   let kind: TodayData["kind"] = "no_program";
@@ -92,6 +93,21 @@ export async function getToday(userId: string): Promise<TodayData> {
   let week: TodayData["week"] = [];
   let progress: TodayData["progress"] = null;
   let doneToday: TodayData["doneToday"] = null;
+
+  // A program finished in the last two weeks still owns the home screen: the lifter is told it
+  // is complete and asked to pick the next one, instead of looking like they never enrolled.
+  const justFinished = active
+    ? null
+    : (
+        await db
+          .select({ enrollment: programEnrollments, program: programs })
+          .from(programEnrollments)
+          .innerJoin(programs, eq(programs.id, programEnrollments.programId))
+          .where(and(eq(programEnrollments.userId, userId), eq(programEnrollments.status, "completed"), gte(programEnrollments.completedAt, new Date((await now()) - 14 * 86_400_000))))
+          .orderBy(desc(programEnrollments.completedAt))
+          .limit(1)
+      )[0] ?? null;
+  if (justFinished) kind = "program_complete";
 
   if (active) {
     const { schedule, completed, program, enrollment } = active;
@@ -181,7 +197,10 @@ export async function getToday(userId: string): Promise<TodayData> {
                     bests.get(e.exercise.id)?.est_1rm ?? null,
                   )
                 : null);
-            const last = hist[0]?.sets.filter((x) => x.completed && x.setType !== "warmup").sort((a, b) => (b.weightKg ?? 0) - (a.weightKg ?? 0))[0];
+            const last = hist
+              .find((e) => e.sets.some((x) => x.completed))
+              ?.sets.filter((x) => x.completed && x.setType !== "warmup")
+              .sort((a, b) => (b.weightKg ?? 0) - (a.weightKg ?? 0))[0];
             const previousTop = rec?.previous ?? (last ? { weightKg: last.weightKg, reps: last.reps } : null);
             return { ...e, prescription, recommendation: rec, previousTop };
           }),
@@ -192,8 +211,9 @@ export async function getToday(userId: string): Promise<TodayData> {
 
   // Progress snapshot
   const weekStart = startOfWeek(today, settings.weekStartsOn);
-  const since30 = Date.now() - 30 * 86_400_000;
-  const since7 = Date.now() - 7 * 86_400_000;
+  // Same clock as `today`, so the snapshot windows follow the simulated day in tests.
+  const since30 = nowMs - 30 * 86_400_000;
+  const since7 = nowMs - 7 * 86_400_000;
   const [allDone, bw, prs, recent] = await Promise.all([
     db
       .select({ startedAt: workouts.startedAt, completedAt: workouts.completedAt, vol: workouts.totalVolumeKg })
@@ -230,13 +250,13 @@ export async function getToday(userId: string): Promise<TodayData> {
     settings,
     today,
     activeWorkoutId,
-    enrollment: active
+    enrollment: (active ?? justFinished)
       ? {
-          id: active.enrollment.id,
-          programName: active.program.name,
-          programSlug: active.program.slug,
-          durationWeeks: active.program.durationWeeks,
-          daysPerWeek: active.program.daysPerWeek,
+          id: (active ?? justFinished)!.enrollment.id,
+          programName: (active ?? justFinished)!.program.name,
+          programSlug: (active ?? justFinished)!.program.slug,
+          durationWeeks: (active ?? justFinished)!.program.durationWeeks,
+          daysPerWeek: (active ?? justFinished)!.program.daysPerWeek,
         }
       : null,
     kind,

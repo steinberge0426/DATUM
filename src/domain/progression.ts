@@ -28,6 +28,9 @@ export type PerformedSet = {
   setType?: string;
   /** Prescribed effort for the set. Sets prescribed at RIR >= 4 are "light" (deload) work. */
   targetRir?: number | null;
+  /** The rep range the set was performed under. Success is judged against it, not today's range. */
+  targetRepsMin?: number | null;
+  targetRepsMax?: number | null;
 };
 
 export type Exposure = {
@@ -127,23 +130,34 @@ function exposureE1rm(e: Exposure, formula: OneRmFormula): number {
   );
 }
 
-/** Representative load from last time: the most common working weight (ties -> heaviest). */
+/**
+ * Representative load from last time: the most common working weight (ties -> heaviest).
+ * Returns the stored value itself: loads typed in pounds are not on a 0.01 kg grid, and
+ * rounding 27.5 lb to 12.47 kg would make the next 5 lb jump land at 32.49 -> 30 lb.
+ */
 function workingLoad(sets: PerformedSet[]): number | null {
-  const counts = new Map<number, number>();
+  const counts = new Map<number, { count: number; weightKg: number }>();
   for (const s of sets) {
     if (s.weightKg == null) continue;
-    const k = Math.round(s.weightKg * 100) / 100;
-    counts.set(k, (counts.get(k) ?? 0) + 1);
+    const k = Math.round(s.weightKg * 1000) / 1000;
+    const cur = counts.get(k);
+    if (cur) cur.count++;
+    else counts.set(k, { count: 1, weightKg: s.weightKg });
   }
   let best: number | null = null;
   let bestCount = 0;
-  for (const [w, c] of counts) {
-    if (c > bestCount || (c === bestCount && best != null && w > best)) {
-      best = w;
-      bestCount = c;
+  for (const { count, weightKg } of counts.values()) {
+    if (count > bestCount || (count === bestCount && best != null && weightKg > best)) {
+      best = weightKg;
+      bestCount = count;
     }
   }
   return best;
+}
+
+/** The load the lifter actually used, cleaned of float noise only (never moved to a plate step). */
+function sameLoad(kg: number, units: UnitSystem): number {
+  return toKg(roundDisplayWeight(fromKg(kg, units), units), units);
 }
 
 export function recommend(
@@ -155,7 +169,9 @@ export function recommend(
   const { repsMin, repsMax } = prescription;
   const targetRir = prescription.targetRir ?? 2;
   // Light (deload) sessions say nothing about capacity, so they never drive progression.
-  const history = allHistory.filter((e) => !isLightExposure(e));
+  // Neither does a session where the lift was skipped outright (no working set done):
+  // the last real exposure still decides, instead of falling back to a fresh "start".
+  const history = allHistory.filter((e) => !isLightExposure(e) && workingSets(e.sets).length > 0);
   const last = history[0];
   // Top-set + back-off days progress from the top set; back-offs are derived from it.
   const allWorking = last ? workingSets(last.sets) : [];
@@ -199,7 +215,7 @@ export function recommend(
     };
   }
 
-  const loadAtLoad = lastWorking.filter((s) => s.weightKg != null && load != null && Math.abs(s.weightKg - load) < 0.01);
+  const loadAtLoad = lastWorking.filter((s) => s.weightKg != null && load != null && Math.abs(s.weightKg - load) < 0.001);
   const sample = loadAtLoad.length ? loadAtLoad : lastWorking;
   const prescribedSets = Math.max(1, prescription.sets);
   // "Complete" means every working set that was planned last time got done. Block changes
@@ -207,13 +223,19 @@ export function recommend(
   const skippedLastTime = last.sets.some((s) => WORKING_TYPES.has(s.setType) && !s.completed && (!tops.length || s.setType === "top"));
   const completedEnough = !skippedLastTime;
 
+  // Last time's sets are judged against the range they were prescribed. The same lift can
+  // sit at 8-12 on one day and 10-15 on another: 26 x 8 on the 8-12 day is the bottom of
+  // its range, not a miss of 10. Only when the two ranges overlap; a block change to a
+  // disjoint range (3 x 5 -> 8-12) still compares against today's prescription.
+  const { judgeMin, judgeMax } = judgingRange(sample, repsMin, repsMax);
+
   // 2. Stall detection: no e1RM improvement over N exposures and the latest missed reps.
   const n = config.stallExposures;
   if (history.length >= n && load != null) {
     const window = history.slice(0, n).map((e) => exposureE1rm(e, config.formula));
     const oldest = history[n - 1] ? exposureE1rm(history[n - 1], config.formula) : 0;
     const improved = window.slice(0, n - 1).some((v) => v > oldest * 1.005);
-    const missedNow = sample.some((s) => (s.reps ?? 0) < repsMin);
+    const missedNow = sample.some((s) => (s.reps ?? 0) < judgeMin);
     if (!improved && missedNow) {
       const deloaded = load * (1 - config.deloadPercent / 100);
       return {
@@ -236,30 +258,30 @@ export function recommend(
   const stepKg = toKg(config.increment, config.units);
 
   // 3. Missed the bottom of the range
-  if (minReps < repsMin || !completedEnough) {
-    const badly = minReps <= repsMin - 2;
+  if (minReps < judgeMin || !completedEnough) {
+    const badly = minReps <= judgeMin - 2;
     if (badly) {
       return {
         action: "decrease",
         weightKg: roundToIncrement(load - stepKg, config.units, config.increment),
         reps: repsMin,
-        reason: `Reps fell to ${minReps} (target ${repsMin}–${repsMax}). Lighten slightly and own the range.`,
+        reason: `Reps fell to ${minReps} (target ${judgeMin}–${judgeMax}). Lighten slightly and own the range.`,
         previous,
       };
     }
     return {
       action: "hold",
-      weightKg: roundToIncrement(load, config.units, config.increment),
+      weightKg: sameLoad(load, config.units),
       reps: repsMin,
       reason: completedEnough
-        ? `Just under ${repsMin} reps last time. Same load, aim for ${repsMin}+ on every set.`
+        ? `Just under ${judgeMin} reps last time. Same load, aim for ${repsMin}+ on every set.`
         : `Not every set was completed last time. Repeat the load and finish all ${prescribedSets} sets.`,
       previous,
     };
   }
 
   // 4/5. Hit the top of the range on every working set
-  const allTop = sample.every((s) => (s.reps ?? 0) >= repsMax);
+  const allTop = sample.every((s) => (s.reps ?? 0) >= judgeMax);
   if (allTop) {
     const tolerance = config.style === "aggressive" ? 1 : config.style === "standard" ? 0.5 : 0;
     const effortOk = avgRir == null ? config.style !== "conservative" : avgRir >= targetRir - tolerance;
@@ -278,22 +300,37 @@ export function recommend(
     }
     return {
       action: "hold",
-      weightKg: roundToIncrement(load, config.units, config.increment),
+      weightKg: sameLoad(load, config.units),
       reps: repsMax,
       reason: `Top of the range, but harder than the ${targetRir} RIR target. Repeat and make it look easier.`,
       previous,
     };
   }
 
-  // 6. Inside the range: add reps at the same load
-  const nextReps = Math.min(repsMax, minReps + 1);
+  // 6. Inside the range: add reps at the same load (clamped into today's range)
+  const nextReps = Math.min(repsMax, Math.max(repsMin, minReps + 1));
   return {
     action: "reps",
-    weightKg: roundToIncrement(load, config.units, config.increment),
+    weightKg: sameLoad(load, config.units),
     reps: nextReps,
     reason: `Same load. Push every set to ${nextReps} reps before adding weight.`,
     previous,
   };
+}
+
+/**
+ * The rep range last time's sets should be judged against: their own prescribed range when
+ * every set carries one and it overlaps today's, otherwise today's prescription.
+ */
+function judgingRange(sample: PerformedSet[], repsMin: number, repsMax: number): { judgeMin: number; judgeMax: number } {
+  const mins = sample.map((s) => s.targetRepsMin).filter((x): x is number => x != null && x > 0);
+  const maxs = sample.map((s) => s.targetRepsMax).filter((x): x is number => x != null && x > 0);
+  if (sample.length && mins.length === sample.length && maxs.length === sample.length) {
+    const lm = Math.min(...mins);
+    const lx = Math.max(...maxs);
+    if (lm <= lx && lm <= repsMax && lx >= repsMin) return { judgeMin: lm, judgeMax: lx };
+  }
+  return { judgeMin: repsMin, judgeMax: repsMax };
 }
 
 /** Pick the configured increment for an exercise from the user's preferences. */

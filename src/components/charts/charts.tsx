@@ -292,7 +292,7 @@ export function ColumnChart({
   const band = data.length ? iw / data.length : 0;
   const bw = Math.min(24, Math.max(4, band - 6));
   const sy = (v: number) => pad.t + ih - (v / (top || 1)) * ih;
-  const labelEvery = Math.max(1, Math.ceil(data.length / Math.max(1, Math.floor(iw / 44))));
+  const labelEvery = Math.max(1, Math.ceil(data.length / Math.max(1, Math.floor(iw / 56))));
 
   const table = (
     <table className="w-full text-left">
@@ -356,7 +356,7 @@ export function ColumnChart({
                     />
                   ) : null}
                   {i % labelEvery === 0 || i === data.length - 1 ? (
-                    <text x={cx} y={height - 6} textAnchor="middle" className="fill-[var(--text-3)] text-[11px]">
+                    <text x={i === data.length - 1 && data.length > 1 ? cx + bw / 2 : cx} y={height - 6} textAnchor={i === data.length - 1 && data.length > 1 ? "end" : "middle"} className="fill-[var(--text-3)] text-[11px]">
                       {d.label}
                     </text>
                   ) : null}

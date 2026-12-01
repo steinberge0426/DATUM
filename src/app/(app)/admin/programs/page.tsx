@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Programs · Admin" };
 
 const STATUS_CHIP = { draft: "neutral", published: "signal", archived: "neutral" } as const;
 
-const COLS = "md:grid-cols-[minmax(200px,2fr)_7.5rem_5rem_5rem_6.5rem_minmax(6.5rem,1fr)_2.5rem]";
+const COLS = "xl:grid-cols-[minmax(200px,2fr)_7rem_4.5rem_4.5rem_6rem_minmax(6rem,1fr)_2.5rem]";
 
 export default function AdminProgramsPage() {
   return (
@@ -60,7 +60,7 @@ async function ProgramList() {
         />
       ) : (
         <Card aria-label="Programs" className="overflow-hidden">
-          <div className={`hidden gap-3 border-b border-line px-6 py-3.5 text-label text-ink-2 md:grid ${COLS}`}>
+          <div className={`hidden gap-3 border-b border-line px-6 py-3.5 text-label text-ink-2 xl:grid ${COLS}`}>
             <span>Name</span>
             <span>Status</span>
             <span className="text-right">Weeks</span>
@@ -74,7 +74,7 @@ async function ProgramList() {
               <li key={p.id} className="border-b border-line">
                 <Link
                   href={`/admin/programs/${p.id}`}
-                  className={`grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-5 py-3 transition-colors hover:bg-surface-2 sm:px-6 md:py-2 ${COLS}`}
+                  className={`grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-5 py-3 transition-colors hover:bg-surface-2 sm:px-6 xl:py-2 ${COLS}`}
                 >
                   <span className="flex min-w-0 items-center gap-3">
                     <span aria-hidden className="h-9 w-[3px] shrink-0 bg-surface-3" style={p.accent ? { backgroundColor: p.accent } : undefined} />
@@ -86,20 +86,20 @@ async function ProgramList() {
                       </span>
                     </span>
                   </span>
-                  <span className="justify-self-end md:justify-self-start">
+                  <span className="justify-self-end xl:justify-self-start">
                     <Chip tone={STATUS_CHIP[p.status]} className={p.status === "archived" ? "text-ink-3" : undefined}>
                       {STATUS_LABEL[p.status]}
                     </Chip>
                   </span>
-                  <span className="col-span-2 flex flex-wrap gap-x-3 text-[12px] text-ink-2 tnum md:hidden">
+                  <span className="col-span-2 flex flex-wrap gap-x-3 text-[12px] text-ink-2 tnum xl:hidden">
                     <span>{p.durationWeeks} weeks</span>
                     <span>{p.daysPerWeek} days a week</span>
                     {p.activeEnrollments ? <span>{p.activeEnrollments} following</span> : null}
                     <span className="text-ink-3">Updated {timeAgo(p.updatedAt)}</span>
                   </span>
-                  <span className="hidden text-right font-semicondensed text-[18px] font-extrabold tnum text-ink md:block">{p.durationWeeks}</span>
-                  <span className="hidden text-right font-semicondensed text-[18px] font-extrabold tnum text-ink md:block">{p.daysPerWeek}</span>
-                  <span className="hidden text-right font-semicondensed text-[18px] font-extrabold tnum md:block">
+                  <span className="hidden text-right font-semicondensed text-[18px] font-extrabold tnum text-ink xl:block">{p.durationWeeks}</span>
+                  <span className="hidden text-right font-semicondensed text-[18px] font-extrabold tnum text-ink xl:block">{p.daysPerWeek}</span>
+                  <span className="hidden text-right font-semicondensed text-[18px] font-extrabold tnum xl:block">
                     {p.activeEnrollments ? (
                       <span className="text-ink">{p.activeEnrollments}</span>
                     ) : (
@@ -111,8 +111,8 @@ async function ProgramList() {
                       </>
                     )}
                   </span>
-                  <span className="hidden text-right text-[13px] text-ink-2 md:block">{timeAgo(p.updatedAt)}</span>
-                  <span className="hidden size-10 items-center justify-center text-ink-2 md:inline-flex" aria-hidden>
+                  <span className="hidden text-right text-[13px] text-ink-2 xl:block">{timeAgo(p.updatedAt)}</span>
+                  <span className="hidden size-10 items-center justify-center text-ink-2 xl:inline-flex" aria-hidden>
                     <ChevronRight className="size-4" strokeWidth={2.4} />
                   </span>
                 </Link>

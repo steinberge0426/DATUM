@@ -32,7 +32,7 @@ async function Recommendations() {
       <header>
         <p className="text-label text-ink-2">Your answers are saved</p>
         <h1 className="mt-2.5 text-display text-[56px] text-ink sm:text-[64px]">
-          <span className="block">Your best</span>
+          <span className="block">Your best </span>
           <span className="block">match</span>
         </h1>
         <p className="mt-3.5 max-w-[34ch] text-sm leading-relaxed text-ink-2">

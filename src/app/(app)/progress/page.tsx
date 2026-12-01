@@ -105,7 +105,7 @@ async function Progress({ searchParams }: { searchParams: PageProps<"/progress">
             <NavSelect
               label="Lift"
               hideLabel
-              className="w-44"
+              className="w-full max-w-xs sm:w-72"
               value={lift.slug}
               options={lifts.map((l) => ({ value: l.slug, label: l.name, href: `/progress?exercise=${encodeURIComponent(l.slug)}` }))}
             />

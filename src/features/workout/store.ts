@@ -87,7 +87,10 @@ export class WorkoutStore {
       // Unsynced local edits win; server-only additions (e.g. exercises added on another device) are kept.
       const deleted = new Set(local.outbox.flatMap((o) => (o.type === "set.delete" ? [o.setId] : [])));
       const deletedEx = new Set(local.outbox.flatMap((o) => (o.type === "exercise.delete" ? [o.workoutExerciseId] : [])));
-      const merged = mergeLocal(server, local.workout, deleted, deletedEx);
+      // Sets with an op still queued are newer than anything the server holds for them,
+      // whatever the two clocks say (server-created rows carry a server timestamp).
+      const pending = new Set(local.outbox.flatMap((o) => (o.type === "set.upsert" ? [o.set.id] : [])));
+      const merged = mergeLocal(server, local.workout, deleted, deletedEx, pending);
       return { ...base, workout: merged, outbox: local.outbox, status: "pending", activeIndex: local.activeIndex ?? 0, rest: local.rest };
     }
     return { ...base, activeIndex: local.activeIndex ?? 0, rest: local.rest };
@@ -359,7 +362,7 @@ function insertAfterParent(sets: SetState[], set: SetState): SetState[] {
 }
 
 /** Prefer local exercise/set state where it exists; keep anything only the server knows. */
-function mergeLocal(server: WorkoutState, local: WorkoutState, deletedSets: Set<string>, deletedExercises: Set<string>): WorkoutState {
+function mergeLocal(server: WorkoutState, local: WorkoutState, deletedSets: Set<string>, deletedExercises: Set<string>, pendingSets: Set<string>): WorkoutState {
   const exercises = server.exercises.filter((se) => !deletedExercises.has(se.id)).map((se) => {
     const le = local.exercises.find((e) => e.id === se.id);
     if (!le) return se;
@@ -368,7 +371,7 @@ function mergeLocal(server: WorkoutState, local: WorkoutState, deletedSets: Set<
       .map((id) => {
         const a = se.sets.find((s) => s.id === id);
         const b = le.sets.find((s) => s.id === id);
-        if (a && b) return b.clientUpdatedAt >= a.clientUpdatedAt ? b : a;
+        if (a && b) return pendingSets.has(id) || b.clientUpdatedAt >= a.clientUpdatedAt ? b : a;
         return b ?? a!;
       })
       .sort((x, y) => x.position - y.position);

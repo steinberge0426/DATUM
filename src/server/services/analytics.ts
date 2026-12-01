@@ -15,7 +15,7 @@ import { recentMonths, recentWeekStarts, sumByMonth, sumByWeek } from "@/domain/
 import { getSettings, type ResolvedSettings } from "./settings";
 import { getActiveEnrollment } from "./today";
 import { exerciseLog, headlineRecords } from "./history";
-import { nowDate } from "@/server/clock";
+import { now, nowDate } from "@/server/clock";
 
 const completedBy = (userId: string) =>
   and(eq(workouts.userId, userId), eq(workouts.status, "completed"), isNull(workouts.deletedAt));
@@ -274,7 +274,7 @@ export async function recordsOverview(userId: string, opts: { exerciseId?: strin
       workoutId: r.workoutId,
     }));
 
-  const since90 = Date.now() - 90 * 86_400_000;
+  const since90 = (await now()) - 90 * 86_400_000;
   const allHeadline = headlineRecords(rows.map((r) => r.pr));
   return {
     perExercise,

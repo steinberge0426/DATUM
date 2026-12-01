@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/server/auth/dal";
-import { destroyAllSessions, destroyCurrentSession } from "@/server/auth/session";
+import { destroyAllSessions, destroyCurrentSession, destroyOtherSessions } from "@/server/auth/session";
 import { PASSWORD_MAX, PASSWORD_MIN } from "@/server/auth/password";
 import { rateLimit } from "@/server/rate-limit";
 import { AuthError, changePassword } from "@/server/services/auth-service";
@@ -87,7 +87,9 @@ export async function changePasswordAction(_: SettingsResult, form: FormData): P
     if (e instanceof AuthError) return { fieldErrors: { current: [e.message] } };
     throw e;
   }
-  return { ok: true, message: "Password changed." };
+  // A new password invalidates every other device; this session stays signed in.
+  await destroyOtherSessions(user.id);
+  return { ok: true, message: "Password changed. Other devices were signed out." };
 }
 
 export async function signOutEverywhereAction() {
