@@ -97,9 +97,12 @@ export function RestTimer({
   }, [over, paused, sound, next]);
 
   return (
-    <div role="timer" aria-live="off" aria-label={`Rest timer, ${fmt(remaining)} remaining${paused ? ", paused" : ""}`} className="relative overflow-hidden border-b border-glass-line animate-[var(--animate-rise)]">
-      {/* The field drains with the rest: wide at the start, a glimmer at the end. */}
-      <PlasmaBlob blur={30} style={{ left: -40, bottom: -70, top: "auto", height: 190, width: 120 + 310 * (over ? 0 : left), transition: paused ? "none" : "width 900ms linear" }} />
+    <div role="timer" aria-live="off" aria-label={`Rest timer, ${fmt(remaining)} remaining${paused ? ", paused" : ""}`} className="relative border-b border-glass-line animate-[var(--animate-rise)]">
+      {/* The field drains with the rest: wide at the start, a glimmer at the end. It lives in its own
+          clipped layer so the band itself never gains scrollable overflow. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        <PlasmaBlob blur={30} style={{ left: -40, bottom: -70, top: "auto", height: 190, width: 120 + 310 * (over ? 0 : left), transition: paused ? "none" : "width 900ms linear" }} />
+      </div>
 
       <div className="relative flex items-center justify-between gap-3 px-5 py-3 [@media(max-height:560px)]:py-1.5 [@media(max-height:320px)]:py-1">
         <div className="flex shrink-0 flex-col [@media(max-height:320px)]:flex-row [@media(max-height:320px)]:items-baseline [@media(max-height:320px)]:gap-2">

@@ -96,8 +96,8 @@ test("two full weeks: scheduling, carry-over, weekly stats and streak", async ({
     await page.goto("/history");
     await expect(page.getByText("First Barbell, week 2 of 12.")).toBeVisible();
     await expect(page.getByRole("region", { name: "Workouts" }).getByRole("link", { name: /Day (A|B) — Squat & / })).toHaveCount(6);
-    await expect(page.getByRole("link", { name: /Friday, January 16/ })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Monday, January 5/ })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Workouts" }).getByRole("link", { name: /Friday, January 16/ })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Workouts" }).getByRole("link", { name: /Monday, January 5/ })).toBeVisible();
     await page.goto("/programs/first-barbell");
     await expect(page.getByRole("link", { name: /^Week 1, .*3 of 3 done/ })).toBeVisible();
     await expect(page.getByRole("link", { name: /^Week 2, .*this week, 3 of 3 done/ })).toBeVisible();
