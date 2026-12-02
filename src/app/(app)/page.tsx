@@ -419,6 +419,9 @@ function ProgramSection({ data }: { data: TodayData }) {
   const p = data.progress!;
   const e = data.enrollment!;
   const cells: SessionCell[] = data.cells;
+  // The week the grid outlines is the one holding the next workout (a finished week rolls the
+  // outline, its label and the emitter forward together); the sentence keeps the calendar week.
+  const gridWeek = data.day?.weekNumber ?? p.currentWeek;
   return (
     <section aria-labelledby="program-label">
       <SectionHeading
@@ -439,9 +442,9 @@ function ProgramSection({ data }: { data: TodayData }) {
         weeks={e.durationWeeks}
         perWeek={e.daysPerWeek}
         cells={cells}
-        currentWeek={p.currentWeek}
+        currentWeek={gridWeek}
         emitter
-        label={`Program grid: ${e.durationWeeks} weeks of ${e.daysPerWeek} workouts, ${p.completed} done, week ${p.currentWeek} in progress`}
+        label={`Program grid: ${e.durationWeeks} weeks of ${e.daysPerWeek} workouts, ${p.completed} done, week ${gridWeek} in progress`}
       />
     </section>
   );

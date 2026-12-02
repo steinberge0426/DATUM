@@ -85,7 +85,7 @@ test("two full weeks: scheduling, carry-over, weekly stats and streak", async ({
     await expect(week.getByRole("listitem", { name: /Wednesday: Day A — Squat & Bench, Done/ })).toBeVisible();
     await expect(week.getByRole("listitem", { name: /Friday: Day B — Squat & Press, Done/ })).toBeVisible();
     await expect(page.getByText(/Next up is/)).toContainText(/Day A — Squat & Bench\s*Monday/);
-    await expect(page.getByRole("img", { name: "Program grid: 12 weeks of 3 workouts, 6 done, week 2 in progress" })).toBeVisible();
+    await expect(page.getByRole("img", { name: "Program grid: 12 weeks of 3 workouts, 6 done, week 3 in progress" })).toBeVisible();
   });
 
   await test.step("progress and history agree", async () => {
