@@ -29,7 +29,7 @@ export function LeaveProgramButton({ enrollmentId, programName }: { enrollmentId
 
   return (
     <>
-      <Button variant="quiet" className="w-full sm:w-auto" onClick={() => setOpen(true)} icon={<LogOut className="size-4" aria-hidden />}>
+      <Button variant="quiet" className="-ml-1 h-11 px-1 normal-case tracking-normal text-hint hover:bg-transparent" onClick={() => setOpen(true)} icon={<LogOut className="size-4" aria-hidden />}>
         Leave program
       </Button>
       <Sheet

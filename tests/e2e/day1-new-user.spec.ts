@@ -71,11 +71,11 @@ test("register, confirm email, onboard, pick a program and see today's session",
     await page.getByRole("link", { name: /First Barbell/ }).click();
     await expect(page).toHaveURL(/\/programs\/first-barbell$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("First Barbell");
-    await expect(page.locator("main dl").first()).toContainText(/Length\s*12\s*weeks\s*Frequency\s*3\s*\/ week\s*Level\s*Beginner/);
+    await expect(page.getByText(/^12 weeks, 3 days a week\. For beginners who want to get stronger\.$/)).toBeVisible();
   });
 
   await test.step("read the week 1 schedule", async () => {
-    await page.getByRole("link", { name: /^Week 01/ }).click();
+    await page.getByRole("link", { name: /^Week 1,/ }).click();
     await expect(page).toHaveURL(/week=1/);
     const week = page.locator("#week-1");
     await expect(week.getByRole("heading", { level: 3, name: "Day A — Squat & Bench" }).first()).toBeVisible();

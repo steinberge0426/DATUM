@@ -9,7 +9,8 @@
 import { test, expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { demoCredentials, rows, signIn, userIdByEmail } from "./helpers";
+import { demoCredentials, rows, signIn, signUp, uniqueEmail, userIdByEmail } from "./helpers";
+import { onboard } from "./flows";
 
 const OUT = path.resolve(process.cwd(), "test-results/visual");
 /* The demo's open workout is discovered from the database in beforeAll (the seed assigns random ids). */
@@ -18,7 +19,8 @@ let summaryWorkoutId = "";
 /* The design boards are drawn for Tuesday 1 December 2026 (a session-due day); pin the clock so
  * captures show the same state as the boards. */
 const VISUAL_NOW = "2026-12-01T10:00:00Z";
-const BASE_HOST = new URL(process.env.E2E_BASE_URL ?? "http://localhost:3000").hostname;
+const BASE_URL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
+const BASE_HOST = new URL(BASE_URL).hostname;
 
 async function pinClock(ctx: BrowserContext) {
   await ctx.addCookies([{ name: "datum_test_now", value: String(Date.parse(VISUAL_NOW)), domain: BASE_HOST, path: "/" }]);
@@ -38,7 +40,9 @@ const VIEWPORTS = [
 const PHONE_WIDTHS = new Set([375, 390, 430]);
 const isPhone = (w: number) => w < 768;
 
-type Role = "demo" | "admin" | "anon";
+/* "newcomer" is a throwaway account that has answered onboarding but started nothing: the
+ * onboarding and recommendation screens as a new lifter sees them. */
+type Role = "demo" | "admin" | "anon" | "newcomer";
 type PageSpec = { name: string; url: string; role: Role; expectPath?: RegExp };
 
 /* Colours we accept as "on token": the brief's list, status colours, chart series and the
@@ -59,6 +63,7 @@ const TOKEN_HEX = new Set(
 
 let demoState: string;
 let adminState: string;
+let newcomerState: string;
 let programSlug = "foundation-strength";
 let historyDetail = "/history";
 let adminProgramId: string | null = null;
@@ -78,7 +83,7 @@ test.describe("visual capture", () => {
 
     // Demo sign-in, then discover links we need.
     const demo = demoCredentials();
-    const dctx = await browser.newContext({ baseURL: "http://localhost:3000", colorScheme: "dark", viewport: { width: 1440, height: 900 } });
+    const dctx = await browser.newContext({ baseURL: BASE_URL, colorScheme: "dark", viewport: { width: 1440, height: 900 } });
     await pinClock(dctx);
     const dpage = await dctx.newPage();
     await signIn(dpage, demo.email, demo.password);
@@ -112,7 +117,7 @@ test.describe("visual capture", () => {
     const adminEmail = process.env.ADMIN_EMAIL;
     const adminPassword = process.env.ADMIN_PASSWORD;
     expect(adminEmail && adminPassword, "ADMIN_EMAIL / ADMIN_PASSWORD in .env.local").toBeTruthy();
-    const actx = await browser.newContext({ baseURL: "http://localhost:3000", colorScheme: "dark", viewport: { width: 1440, height: 900 } });
+    const actx = await browser.newContext({ baseURL: BASE_URL, colorScheme: "dark", viewport: { width: 1440, height: 900 } });
     const apage = await actx.newPage();
     await signIn(apage, adminEmail!, adminPassword!);
     await apage.goto("/admin/programs");
@@ -132,6 +137,16 @@ test.describe("visual capture", () => {
     adminState = path.join(OUT, "state-admin.json");
     await actx.storageState({ path: adminState });
     await actx.close();
+
+    // A new lifter: registered and onboarded (get stronger, intermediate, 4 days, commercial gym), nothing started.
+    const nctx = await browser.newContext({ baseURL: BASE_URL, colorScheme: "dark", viewport: { width: 390, height: 844 } });
+    await pinClock(nctx);
+    const npage = await nctx.newPage();
+    await signUp(npage, { email: uniqueEmail("qa+visual"), name: "Jordan Reyes" });
+    await onboard(npage, { goal: /get stronger/i, level: /intermediate/i, days: 4, location: /commercial gym/i, units: "imperial" });
+    newcomerState = path.join(OUT, "state-newcomer.json");
+    await nctx.storageState({ path: newcomerState });
+    await nctx.close();
 
     runLog.push({ programSlug, historyDetail, adminProgramId, adminExerciseId });
   });
@@ -325,6 +340,8 @@ function pageSpecs(): PageSpec[] {
     { name: "workout-open", url: `/workout/${openWorkoutId}`, role: "demo" },
     { name: "summary", url: `/workout/${summaryWorkoutId}/summary`, role: "demo" },
     { name: "programs", url: "/programs", role: "demo" },
+    { name: "onboarding", url: "/onboarding", role: "newcomer" },
+    { name: "recommendations", url: "/onboarding/recommendations", role: "newcomer" },
     { name: "program-detail", url: `/programs/${programSlug}`, role: "demo" },
     { name: "exercises", url: "/exercises", role: "demo" },
     { name: "exercise-bench", url: "/exercises/barbell-bench-press", role: "demo" },
@@ -358,7 +375,7 @@ function pageSpecs(): PageSpec[] {
 function ctxOptions(vp: { width: number; height: number }) {
   const mobile = isPhone(vp.width);
   return {
-    baseURL: "http://localhost:3000",
+    baseURL: BASE_URL,
     colorScheme: "dark" as const,
     viewport: { width: vp.width, height: vp.height },
     deviceScaleFactor: mobile ? 2 : 1,
@@ -374,6 +391,7 @@ async function openContexts(browser: Browser, vp: { width: number; height: numbe
     demo: await browser.newContext({ ...base, storageState: demoState }),
     admin: await browser.newContext({ ...base, storageState: adminState }),
     anon: await browser.newContext(base),
+    newcomer: await browser.newContext({ ...base, storageState: newcomerState }),
   };
   await Promise.all(Object.values(contexts).map(pinClock));
   return contexts;
@@ -400,7 +418,7 @@ function attachCollectors(page: Page) {
   });
   page.on("pageerror", (e) => errors.push(`pageerror: ${e.message.slice(0, 300)}`));
   page.on("response", (r) => {
-    if (r.status() >= 400 && !/_next\/webpack-hmr|\/favicon/.test(r.url())) failed.push({ url: r.url().replace("http://localhost:3000", ""), status: r.status() });
+    if (r.status() >= 400 && !/_next\/webpack-hmr|\/favicon/.test(r.url())) failed.push({ url: r.url().replace(BASE_URL, ""), status: r.status() });
   });
   return { errors: () => errors.slice(), failed: () => failed.slice() };
 }

@@ -6,6 +6,15 @@ export const LOCATION_LABEL: Record<string, string> = {
   minimal: "Minimal equipment",
 };
 
+/** One-word goal, the way the library's filter chips and rows tag a plan. Falls back to the full label. */
+export const GOAL_SHORT: Record<string, string> = {
+  get_stronger: "Strength",
+  build_muscle: "Muscle",
+  lose_fat: "Fat loss",
+  general_fitness: "Fitness",
+  athletic: "Athletic",
+};
+
 export const GOAL_OPTIONS = Object.entries(GOAL_LABEL).map(([value, label]) => ({ value, label }));
 export const LEVEL_OPTIONS = Object.entries(LEVEL_LABEL).map(([value, label]) => ({ value, label }));
 export const DAY_OPTIONS = [2, 3, 4, 5, 6].map((d) => ({ value: String(d), label: `${d} days` }));
@@ -36,6 +45,20 @@ export function phaseBlocks(weeks: { weekNumber: number; name: string | null; is
   return out;
 }
 
+/** "Learn the lifts, 4 weeks; Build, 4 weeks; Grind, 4 weeks" — the phase line read aloud. */
+export function phaseSentence(blocks: { label: string; span: number }[]): string {
+  return blocks.map((b) => `${b.label}, ${b.span === 1 ? "1 week" : `${b.span} weeks`}`).join("; ");
+}
+
+/**
+ * Whether a block's name fits inside its share of a 322 px phase line: three weeks of twelve, or a
+ * short word over at least 26 px. Blocks that do not fit stay unnamed (Easy is always short enough).
+ */
+export function phaseLabelFits(block: { label: string; span: number; easy: boolean }, totalWeeks: number): boolean {
+  if (block.easy) return true;
+  return (block.span * 12) / totalWeeks >= 3 || (block.label.length <= 4 && (block.span * 322) / totalWeeks >= 26);
+}
+
 /** "For intermediates who want to get stronger." */
 export function forLine(goal: string | null | undefined, level: string | null | undefined): string {
   const who = level === "beginner" ? "beginners" : level === "advanced" ? "advanced lifters" : "intermediates";
@@ -50,6 +73,47 @@ const GOAL_VERB: Record<string, string> = {
   general_fitness: "get fit",
   athletic: "train for sport",
 };
+
+/** A day's name mid-sentence: "Lower Power" → "lower power", "Full Body A" → "full body A", "Squat & Bench" → "squat and bench". */
+export function dayWords(name: string): string {
+  return name
+    .replace(/\s*&\s*/g, " and ")
+    .trim()
+    .split(/\s+/)
+    .map((w) => (/^[A-Z]$/.test(w) ? w : w.toLowerCase()))
+    .join(" ");
+}
+
+/**
+ * "12 weeks, 3 days a week, two days you alternate: day A, day B." / "8 weeks, 4 days a week: lower
+ * power, upper power, hinge and conditioning, upper volume." The one fact line under a library row.
+ */
+export function daysLine(weeks: number, daysPerWeek: number, dayNames: string[]): string {
+  const lead = `${weeks} weeks, ${daysPerWeek} ${daysPerWeek === 1 ? "day" : "days"} a week`;
+  // "Day A, Day B, Day A" is two days you alternate, not three.
+  const unique = dayNames.filter((n, i) => dayNames.indexOf(n) === i);
+  if (!unique.length) return `${lead}.`;
+  const alternate = unique.length === 2 && unique.length < daysPerWeek;
+  return `${lead}${alternate ? ", two days you alternate: " : ": "}${unique.map(dayWords).join(", ")}.`;
+}
+
+/** "Lower A, the squat day." from "Lower A — Squat"; a day without a focus is just its name. */
+export function nextUpWords(dayName: string): string {
+  const [name, ...rest] = dayName.split(" — ");
+  const focus = rest.join(" — ").trim();
+  return focus ? `${name.trim()}, the ${dayWords(focus)} day.` : `${name.trim()}.`;
+}
+
+/** "Monday, Tuesday, Thursday and Friday" from a list of names. */
+export function listWords(items: string[]): string {
+  if (items.length <= 1) return items.join("");
+  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+/** "Four workouts a week" — small counts as words, the way the recommendation card reads them. */
+export function countWord(n: number): string {
+  return ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven"][n] ?? String(n);
+}
 
 /** One 24-unit line icon per goal (1.8 stroke, round caps), as drawn on the Programs board. */
 export const GOAL_ICON: Record<string, { label: string; d: string }> = {
