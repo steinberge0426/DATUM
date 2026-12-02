@@ -236,7 +236,7 @@ export function LineChart({
         ) : null}
         {geo && hx != null ? (
           <div
-            className="pointer-events-none absolute top-0 z-10 min-w-28 -translate-x-1/2 rounded-sm border border-line-strong bg-surface-3 px-2.5 py-1.5 text-xs shadow-[var(--shadow-float)]"
+            className="pointer-events-none absolute top-0 z-10 min-w-28 -translate-x-1/2 rounded-sm border border-line-strong bg-surface-3 px-2.5 py-1.5 text-xs shadow-float"
             style={{ left: Math.min(Math.max(geo.sx(hx), 60), width - 60) }}
           >
             <p className="text-ink-3">{xFormat(hx)}</p>
@@ -367,7 +367,7 @@ export function ColumnChart({
         ) : null}
         {hover != null && data[hover] ? (
           <div
-            className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-sm border border-line-strong bg-surface-3 px-2.5 py-1.5 text-xs shadow-[var(--shadow-float)]"
+            className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-sm border border-line-strong bg-surface-3 px-2.5 py-1.5 text-xs shadow-float"
             style={{ left: Math.min(Math.max(pad.l + band * hover + band / 2, 50), width - 50) }}
           >
             <p className="text-ink-3">{data[hover].sub ?? data[hover].label}</p>
@@ -402,8 +402,8 @@ export function BarList({
       {data.map((d) => (
         <li key={d.key} className="grid grid-cols-[6.5rem_1fr_3.5rem] items-center gap-3 text-sm">
           <span className="truncate text-ink-2">{d.label}</span>
-          <span className="h-3 overflow-hidden rounded-r-[4px] bg-surface-3" aria-hidden>
-            <span className="block h-full rounded-r-[4px] bg-signal" style={{ width: `${(d.value / max) * 100}%` }} />
+          <span className="h-3 overflow-hidden rounded-r-bar bg-surface-3" aria-hidden>
+            <span className="block h-full rounded-r-bar bg-signal" style={{ width: `${(d.value / max) * 100}%` }} />
           </span>
           <span className="text-right font-medium text-ink tnum">{valueFormat(d.value)}</span>
         </li>

@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 /* ---------- Surfaces ---------- */
 
 export function Card({ className, as: Tag = "section", ...rest }: ComponentProps<"section"> & { as?: "section" | "div" | "article" | "li" }) {
-  return <Tag className={cn("rounded-xs border border-line bg-surface shadow-[var(--shadow-raise)]", className)} {...(rest as object)} />;
+  return <Tag className={cn("rounded-xs border border-line bg-surface shadow-raise", className)} {...(rest as object)} />;
 }
 
 export function CardHeader({ title, action, sub, className }: { title: ReactNode; action?: ReactNode; sub?: ReactNode; className?: string }) {
@@ -104,8 +104,8 @@ export function Chip({ children, tone = "neutral", className }: { children: Reac
 export function ProgressBar({ value, max = 100, label, className, tone = "signal" }: { value: number; max?: number; label: string; className?: string; tone?: "signal" | "chalk" }) {
   const pct = Math.max(0, Math.min(100, (value / Math.max(max, 1)) * 100));
   return (
-    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.round(value)} className={cn("h-[3px] w-full overflow-hidden bg-surface-3", className)}>
-      <div className={cn("h-full transition-[width] duration-500 ease-[var(--ease-snap)]", tone === "signal" ? "bg-signal" : "bg-chalk")} style={{ width: `${pct}%` }} />
+    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.round(value)} className={cn("h-[3px] w-full overflow-hidden rounded-bar bg-surface-3", className)}>
+      <div className={cn("h-full rounded-bar transition-[width] duration-500 ease-[var(--ease-snap)]", tone === "signal" ? "bg-signal" : "bg-chalk")} style={{ width: `${pct}%` }} />
     </div>
   );
 }

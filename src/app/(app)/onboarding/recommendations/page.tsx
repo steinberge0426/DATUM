@@ -54,7 +54,7 @@ async function Recommendations() {
         />
       ) : (
         <>
-          <Card className="mt-6 overflow-hidden border-signal shadow-[var(--shadow-float)]">
+          <Card className="mt-6 overflow-hidden border-signal shadow-float">
             <PhotoPanel label={GOAL_LABEL[top.program.goal] ?? top.program.goal}>
               <div className="p-5 sm:p-6">
                 <span className="inline-flex h-6 items-center rounded-xs bg-signal px-2 text-[10px] font-extrabold uppercase tracking-[0.1em] text-signal-ink">Top pick</span>

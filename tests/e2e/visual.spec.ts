@@ -9,10 +9,19 @@
 import { test, expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { demoCredentials, signIn } from "./helpers";
+import { demoCredentials, rows, signIn, userIdByEmail } from "./helpers";
 
 const OUT = path.resolve(process.cwd(), "test-results/visual");
-const OPEN_WORKOUT_ID = "c1f2fb6a-dcc8-497d-b06a-480e1d65b43c";
+/* The demo's open workout is discovered from the database in beforeAll (the seed assigns random ids). */
+let openWorkoutId = "c1f2fb6a-dcc8-497d-b06a-480e1d65b43c";
+/* The design boards are drawn for Tuesday 1 December 2026 (a session-due day); pin the clock so
+ * captures show the same state as the boards. */
+const VISUAL_NOW = "2026-12-01T10:00:00Z";
+const BASE_HOST = new URL(process.env.E2E_BASE_URL ?? "http://localhost:3000").hostname;
+
+async function pinClock(ctx: BrowserContext) {
+  await ctx.addCookies([{ name: "datum_test_now", value: String(Date.parse(VISUAL_NOW)), domain: BASE_HOST, path: "/" }]);
+}
 
 const VIEWPORTS = [
   { width: 375, height: 812 },
@@ -40,6 +49,8 @@ const TOKEN_HEX = new Set(
     "#8fcf9c", "#e3a25b", "#e5736b",
     "#d95926", "#199e70", "#c98500", "#d55181",
     "#000000", "#ffffff",
+    // Plasma-glow additions: the sunk / faint / easy greys, the white-hot core, the pulse peak, the macros.
+    "#0f0f0f", "#1f1f1f", "#222222", "#2a2a2a", "#5a5a5a", "#dce8ff", "#8fb1ff", "#1b2a6b", "#8fd3a5", "#e8c547",
   ].map((s) => s.toLowerCase()),
 );
 
@@ -67,8 +78,14 @@ test.describe("visual capture", () => {
     // Demo sign-in, then discover links we need.
     const demo = demoCredentials();
     const dctx = await browser.newContext({ baseURL: "http://localhost:3000", colorScheme: "dark", viewport: { width: 1440, height: 900 } });
+    await pinClock(dctx);
     const dpage = await dctx.newPage();
     await signIn(dpage, demo.email, demo.password);
+    const demoId = await userIdByEmail(demo.email).catch(() => null);
+    if (demoId) {
+      const open = await rows<{ id: string }>("select id from workouts where user_id = ? and status = 'in_progress' order by started_at desc limit 1", [demoId]).catch(() => []);
+      if (open[0]?.id) openWorkoutId = open[0].id;
+    }
     await dpage.goto("/");
     const progHref = await dpage
       .locator('a[href^="/programs/"]')
@@ -206,7 +223,7 @@ test.describe("visual capture", () => {
       await expect(moreDialog).toHaveCount(0);
 
       // 2. Workout: substitute sheet (opened, measured, closed without choosing).
-      await page.goto(`/workout/${OPEN_WORKOUT_ID}`, { waitUntil: "load" });
+      await page.goto(`/workout/${openWorkoutId}`, { waitUntil: "load" });
       await settle(page);
       const headingBefore = await page.locator("article h2").first().textContent();
       const substitute = page.getByRole("button", { name: /^substitute /i }).first();
@@ -261,7 +278,7 @@ test.describe("visual capture", () => {
       await page.route("**/*", (route) => (route.request().method() === "GET" ? route.continue() : route.abort()));
       for (const [name, url, maxTabs] of [
         ["home", "/", 12],
-        ["workout", `/workout/${OPEN_WORKOUT_ID}`, 6],
+        ["workout", `/workout/${openWorkoutId}`, 6],
       ] as const) {
         await page.goto(url, { waitUntil: "load" });
         await settle(page);
@@ -302,7 +319,7 @@ function pageSpecs(): PageSpec[] {
   const specs: PageSpec[] = [
     { name: "home", url: "/", role: "demo" },
     { name: "workout-picker", url: "/workout", role: "demo" },
-    { name: "workout-open", url: `/workout/${OPEN_WORKOUT_ID}`, role: "demo" },
+    { name: "workout-open", url: `/workout/${openWorkoutId}`, role: "demo" },
     { name: "programs", url: "/programs", role: "demo" },
     { name: "program-detail", url: `/programs/${programSlug}`, role: "demo" },
     { name: "exercises", url: "/exercises", role: "demo" },
@@ -347,11 +364,13 @@ function ctxOptions(vp: { width: number; height: number }) {
 
 async function openContexts(browser: Browser, vp: { width: number; height: number }): Promise<Record<Role, BrowserContext>> {
   const base = ctxOptions(vp);
-  return {
+  const contexts = {
     demo: await browser.newContext({ ...base, storageState: demoState }),
     admin: await browser.newContext({ ...base, storageState: adminState }),
     anon: await browser.newContext(base),
   };
+  await Promise.all(Object.values(contexts).map(pinClock));
+  return contexts;
 }
 
 async function settle(page: Page) {
@@ -484,14 +503,17 @@ async function measure(page: Page, phone: boolean) {
         note("background-color", cs.backgroundColor);
         if (parseFloat(cs.borderTopWidth) > 0) note("border-color", cs.borderTopColor);
         if (parseFloat(cs.borderLeftWidth) > 0) note("border-color", cs.borderLeftColor);
-        if (cs.backgroundImage && cs.backgroundImage.includes("gradient")) gradients.push({ el: describe(el), image: cs.backgroundImage.slice(0, 120) });
+        // Plasma fields are the one sanctioned gradient (a blurred radial blob under an emitter).
+        if (cs.backgroundImage && cs.backgroundImage.includes("gradient") && !el.hasAttribute("data-plasma")) gradients.push({ el: describe(el), image: cs.backgroundImage.slice(0, 120) });
         const maxR = Math.max(
           ...[cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomLeftRadius, cs.borderBottomRightRadius].map((v) => {
             if (v.endsWith("%")) return parseFloat(v) >= 50 ? 999 : 0;
             return parseFloat(v) || 0;
           }),
         );
-        if (maxR > 6 && (parseFloat(cs.borderTopWidth) > 0 || cs.backgroundColor !== "rgba(0, 0, 0, 0)" || cs.boxShadow !== "none")) {
+        // On-token radii: 14 px for every rectangle, 1–2 px for thin bars (4 and 6 remain until the old scale is retired).
+        const onTokenRadius = [0, 1, 2, 4, 6, 14].includes(maxR);
+        if (!onTokenRadius && (parseFloat(cs.borderTopWidth) > 0 || cs.backgroundColor !== "rgba(0, 0, 0, 0)" || cs.boxShadow !== "none")) {
           radii.push({ el: describe(el), radius: `${cs.borderTopLeftRadius} (${Math.round(r.width)}x${Math.round(r.height)})` });
         }
       }

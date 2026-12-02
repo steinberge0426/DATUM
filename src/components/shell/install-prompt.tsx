@@ -41,7 +41,7 @@ export function InstallPrompt() {
 
   return (
     <div className="mx-auto mt-4 flex w-full max-w-6xl items-center gap-3 px-4 sm:px-6 lg:px-10">
-      <div className="flex w-full items-center gap-3 rounded-xs border border-line bg-surface px-4 py-3 shadow-[var(--shadow-raise)]">
+      <div className="flex w-full items-center gap-3 rounded-xs border border-line bg-surface px-4 py-3 shadow-raise">
         <Download className="size-5 shrink-0 text-signal" aria-hidden />
         <p className="min-w-0 flex-1 text-sm text-ink-2">
           {ios ? (

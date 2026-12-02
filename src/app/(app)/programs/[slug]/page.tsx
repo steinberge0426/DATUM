@@ -53,7 +53,7 @@ async function Detail({ params, searchParams }: { params: PageProps<"/programs/[
     <div className="animate-[var(--animate-rise)]">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start">
         <div className="min-w-0 space-y-8">
-          <header className="-mx-5 border-b border-line sm:mx-0 sm:rounded-xs sm:border sm:bg-surface sm:shadow-[var(--shadow-raise)]">
+          <header className="-mx-5 border-b border-line sm:mx-0 sm:rounded-xs sm:border sm:bg-surface sm:shadow-raise">
             <PhotoPanel label="Loaded bar in a rack, low angle" className="h-[260px]">
               <Link href="/programs" className="absolute left-2 top-3 inline-flex h-11 items-center gap-1.5 rounded-xs px-3 text-[12px] font-extrabold uppercase tracking-[0.06em] text-ink hover:text-signal-soft">
                 <ArrowLeft className="size-4" aria-hidden /> Programs

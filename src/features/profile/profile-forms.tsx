@@ -81,7 +81,7 @@ export function AvatarEditor({ name, avatarUrl }: { name: string; avatarUrl: str
 
   return (
     <div className="flex shrink-0 flex-col items-start gap-3">
-      <div className="relative size-[88px] shrink-0 overflow-hidden rounded-xs border border-line-strong bg-surface-3 shadow-[var(--shadow-raise)]">
+      <div className="relative size-[88px] shrink-0 overflow-hidden rounded-xs border border-line-strong bg-surface-3 shadow-raise">
         {src ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={src} alt="" className={cn("size-full object-cover", working && "opacity-60")} />

@@ -80,8 +80,8 @@ export function RadioList<T extends string>({
             className="group flex min-h-11 cursor-pointer items-start gap-3 rounded-xs border border-line bg-surface-2 px-3.5 py-3 transition-colors hover:border-line-strong has-[:checked]:border-signal has-[:checked]:bg-signal/8 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-signal"
           >
             <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="peer sr-only" />
-            <span aria-hidden className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-xs border border-line-strong bg-app peer-checked:border-signal peer-checked:bg-signal">
-              <span className="size-2 rounded-xs bg-signal-ink opacity-0 group-has-[:checked]:opacity-100" />
+            <span aria-hidden className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-bar border border-line-strong bg-app peer-checked:border-signal peer-checked:bg-signal">
+              <span className="size-2 rounded-bar bg-signal-ink opacity-0 group-has-[:checked]:opacity-100" />
             </span>
             <span className="min-w-0">
               <span className="block text-[15px] font-bold text-ink">{o.title}</span>

@@ -137,7 +137,7 @@ function QuickLink({ href, title, body }: { href: string; title: string; body: s
     <li>
       <Link
         href={href}
-        className="flex items-center justify-between gap-4 rounded-xs border border-line bg-surface px-6 py-5 shadow-[var(--shadow-raise)] transition-colors hover:border-line-strong"
+        className="flex items-center justify-between gap-4 rounded-xs border border-line bg-surface px-6 py-5 shadow-raise transition-colors hover:border-line-strong"
       >
         <span className="min-w-0">
           <span className="block font-condensed text-[24px] font-black uppercase leading-none text-ink">{title}</span>

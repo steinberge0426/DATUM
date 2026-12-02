@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Design canvas sources and render tools (git-ignored; plain Node scripts, not app code).
+    ".design-plasma/**",
+    ".design-canvas/**",
   ]),
 ]);
 

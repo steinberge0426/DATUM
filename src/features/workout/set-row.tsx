@@ -132,7 +132,7 @@ function NumberField({
       </button>
       {focused ? (
         // Phone: quick steppers float above the field while typing (no tiny inline buttons).
-        <div className="absolute -top-12 left-1/2 z-20 flex -translate-x-1/2 rounded-xs border border-line-strong bg-surface-3 shadow-[var(--shadow-float)] sm:hidden">
+        <div className="absolute -top-12 left-1/2 z-20 flex -translate-x-1/2 rounded-xs border border-line-strong bg-surface-3 shadow-float sm:hidden">
           <button type="button" tabIndex={-1} onPointerDown={(e) => e.preventDefault()} onClick={() => bump(-1)} className="h-11 w-14 text-[13px] font-extrabold tnum text-ink" aria-label={`Decrease ${label} by ${step}`}>
             −{step}
           </button>

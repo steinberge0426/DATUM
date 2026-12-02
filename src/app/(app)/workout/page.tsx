@@ -32,7 +32,7 @@ async function Body() {
       </header>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:items-start">
         {t.day && t.enrollment ? (
-          <Card className="border-signal p-5 shadow-[var(--shadow-float)] sm:p-6">
+          <Card className="border-signal p-5 shadow-float sm:p-6">
             <p className="text-label text-signal">Planned · {relativeDay(t.day.date, t.today)}</p>
             <h2 className="mt-2.5 break-words text-display text-[52px] text-ink">
               {t.day.name.split(" — ").map((part, i) => (

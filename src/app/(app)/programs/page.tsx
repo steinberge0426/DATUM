@@ -64,7 +64,7 @@ async function Library({ searchParams }: { searchParams: PageProps<"/programs">[
       <ProgramFilters current={values} />
       <div className="min-w-0">
         {current && !filtered ? (
-          <Link href={`/programs/${current.slug}`} className="group mb-7 block rounded-xs border border-line shadow-[var(--shadow-float)]">
+          <Link href={`/programs/${current.slug}`} className="group mb-7 block rounded-xs border border-line shadow-float">
             <PhotoPanel label="Lifter walking out a squat">
               <div className="flex min-h-[300px] flex-col justify-between p-5">
                 <span className="inline-flex h-6 items-center self-start rounded-xs bg-signal px-2 text-[10px] font-extrabold uppercase tracking-[0.1em] text-signal-ink">Current</span>

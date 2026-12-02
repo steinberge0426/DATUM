@@ -47,7 +47,7 @@ export function Sheet({
       }}
       aria-labelledby="sheet-title"
       className={cn(
-        "m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-hidden rounded-t-lg border border-line bg-surface p-0 text-ink shadow-[var(--shadow-float)] backdrop:bg-black/70",
+        "m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-hidden rounded-t-lg border border-line bg-surface p-0 text-ink shadow-float backdrop:bg-black/70",
         "sm:m-auto sm:rounded-xs",
         size === "lg" ? "sm:max-w-2xl" : "sm:max-w-lg",
         "open:animate-[var(--animate-rise)]",

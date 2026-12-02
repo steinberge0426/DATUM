@@ -210,7 +210,7 @@ export function OnboardingFlow({ initial, firstName }: { initial: OnboardingInit
                   onClick={() => pickAndNext(setDays, d)}
                   className={cn(
                     "flex h-[104px] flex-col items-center justify-center gap-2 rounded-xs border transition-colors",
-                    days === d ? "border-chalk bg-chalk text-iron-950 shadow-[var(--shadow-raise)]" : "border-line bg-surface text-ink hover:border-line-strong",
+                    days === d ? "border-chalk bg-chalk text-iron-950 shadow-raise" : "border-line bg-surface text-ink hover:border-line-strong",
                   )}
                 >
                   <span className="font-tight text-[48px] font-black leading-[0.9] tnum">{d}</span>
@@ -249,7 +249,7 @@ export function OnboardingFlow({ initial, firstName }: { initial: OnboardingInit
                         on ? "border-chalk bg-chalk text-iron-950" : "border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink",
                       )}
                     >
-                      <span aria-hidden className={cn("grid size-5 shrink-0 place-items-center rounded-xs border", on ? "border-iron-950 bg-iron-950 text-chalk" : "border-line-strong")}>
+                      <span aria-hidden className={cn("grid size-5 shrink-0 place-items-center rounded-bar border", on ? "border-iron-950 bg-iron-950 text-chalk" : "border-line-strong")}>
                         {on ? <Check className="size-3.5" strokeWidth={3.5} /> : null}
                       </span>
                       {EQUIPMENT_LABEL[e]}
@@ -372,14 +372,14 @@ function Options<T extends string>({
             onClick={() => onPick(o.value)}
             className={cn(
               "flex min-h-16 w-full items-center gap-4 rounded-xs border px-4 py-3.5 text-left transition-colors",
-              on ? "border-chalk bg-chalk text-iron-950 shadow-[var(--shadow-raise)]" : "border-line bg-surface text-ink hover:border-line-strong",
+              on ? "border-chalk bg-chalk text-iron-950 shadow-raise" : "border-line bg-surface text-ink hover:border-line-strong",
             )}
           >
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-extrabold">{o.title}</span>
               <span className={cn("mt-0.5 block text-sm", on ? "text-iron-600" : "text-ink-2")}>{o.body}</span>
             </span>
-            <span aria-hidden className={cn("grid size-6 shrink-0 place-items-center rounded-xs border", on ? "border-iron-950 bg-iron-950 text-chalk" : "border-line-strong")}>
+            <span aria-hidden className={cn("grid size-6 shrink-0 place-items-center rounded-bar border", on ? "border-iron-950 bg-iron-950 text-chalk" : "border-line-strong")}>
               {on ? <Check className="size-4" strokeWidth={3.5} /> : null}
             </span>
           </button>

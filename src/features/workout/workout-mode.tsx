@@ -294,7 +294,7 @@ export function WorkoutMode({ initial }: { initial: WorkoutState }) {
 
       <div className="mx-auto max-w-3xl px-5 pt-6">
         {snap.status === "offline" ? (
-          <div role="note" className="mb-6 rounded-xs border border-line bg-surface px-4.5 py-4 shadow-[var(--shadow-raise)]">
+          <div role="note" className="mb-6 rounded-xs border border-line bg-surface px-4.5 py-4 shadow-raise">
             <p className="text-[13px] font-extrabold uppercase tracking-[0.06em] text-ink">No signal. Keep lifting.</p>
             <p className="mt-2 text-[13px] leading-relaxed text-ink-2">Every set is saved on this device and syncs on its own when you are back online. Closing the app will not lose anything.</p>
           </div>
@@ -376,7 +376,7 @@ export function WorkoutMode({ initial }: { initial: WorkoutState }) {
           <button
             type="button"
             onClick={() => go(active + 1)}
-            className="mt-7 flex w-full items-center justify-between gap-4 rounded-xs border border-line bg-surface px-5 py-4 text-left shadow-[var(--shadow-raise)] transition-colors hover:border-line-strong"
+            className="mt-7 flex w-full items-center justify-between gap-4 rounded-xs border border-line bg-surface px-5 py-4 text-left shadow-raise transition-colors hover:border-line-strong"
           >
             <span className="min-w-0">
               <span className="text-label block text-signal">Up next</span>
@@ -697,7 +697,7 @@ function ExerciseCard({
     <article
       data-exercise-id={ex.id}
       aria-labelledby={`ex-${ex.id}`}
-      className={cn("scroll-mt-20", label && "rounded-xs border bg-surface p-5 shadow-[var(--shadow-raise)]", label && (current ? "border-line-strong" : "border-line"), skipped && "opacity-60")}
+      className={cn("scroll-mt-20", label && "rounded-xs border bg-surface p-5 shadow-raise", label && (current ? "border-line-strong" : "border-line"), skipped && "opacity-60")}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 pt-2">
@@ -1254,7 +1254,7 @@ function FinishSheet({ snap, doneSets, totalSets, onClose, onFinish, onDiscard }
 
 function PrCelebration({ c, onClose }: { c: Celebration; onClose: () => void }) {
   return (
-    <div role="status" className="relative mb-6 rounded-xs border border-line bg-surface px-5 pb-5 pt-5 shadow-[var(--shadow-raise)] animate-[var(--animate-rise)]">
+    <div role="status" className="relative mb-6 rounded-xs border border-line bg-surface px-5 pb-5 pt-5 shadow-raise animate-[var(--animate-rise)]">
       <div aria-hidden className="absolute inset-x-0 top-0 h-[3px] bg-signal" />
       <p className="text-[12px] font-extrabold uppercase tracking-[0.14em] text-signal">New personal record</p>
       <p className="mt-3 text-[14px] font-extrabold uppercase tracking-[0.06em] text-ink">{c.exercise}</p>

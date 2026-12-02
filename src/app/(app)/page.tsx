@@ -131,7 +131,7 @@ function TodayCard({ data }: { data: TodayData }) {
 
   if (data.kind === "no_program" || !data.enrollment) {
     return (
-      <Card className="-mx-5 overflow-hidden border-x-0 shadow-[var(--shadow-float)] sm:mx-0 sm:border-x">
+      <Card className="-mx-5 overflow-hidden border-x-0 shadow-float sm:mx-0 sm:border-x">
         <PhotoPanel label="Empty rack, lights on" className="pt-[140px]">
           <div className="px-5 pb-5 sm:px-8 sm:pb-8">
             <p className="text-label text-signal">No program yet</p>
@@ -276,7 +276,7 @@ function TodayCard({ data }: { data: TodayData }) {
 
   /* A session today (or a make-up): the poster hero, with the exercise table beside it from tablet widths up. */
   return (
-    <Card className="-mx-5 overflow-hidden border-x-0 shadow-[var(--shadow-float)] sm:mx-0 sm:border-x md:grid md:grid-cols-2 md:[&>*]:min-w-0">
+    <Card className="-mx-5 overflow-hidden border-x-0 shadow-float sm:mx-0 sm:border-x md:grid md:grid-cols-2 md:[&>*]:min-w-0">
       <div className="md:border-r md:border-line">
         <PhotoPanel label="Chalked hands on a knurled bar" className="h-[220px] md:h-[200px] xl:h-[260px]" />
         <div className="relative -mt-16 px-5 pb-6 sm:px-8 md:-mt-20">

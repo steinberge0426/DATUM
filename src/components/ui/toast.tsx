@@ -38,7 +38,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={t.id}
             role={t.tone === "bad" ? "alert" : "status"}
             className={cn(
-              "pointer-events-auto flex w-full max-w-sm animate-[var(--animate-rise)] items-start gap-3 rounded-xs border border-line bg-surface-2 px-4 py-3 shadow-[var(--shadow-float)]",
+              "pointer-events-auto flex w-full max-w-sm animate-[var(--animate-rise)] items-start gap-3 rounded-xs border border-line bg-surface-2 px-4 py-3 shadow-float",
               t.tone === "bad" && "border-bad/40",
               t.tone === "ok" && "border-ok/30",
               t.tone === "signal" && "border-signal/40",

@@ -83,7 +83,7 @@ async function Summary({ params }: { params: Promise<{ id: string }> }) {
 
       {headline ? (
         <section className="mt-8" aria-labelledby="pr-heading">
-          <div className="relative rounded-xs border border-line bg-surface px-5 pb-6 pt-5 shadow-[var(--shadow-raise)]">
+          <div className="relative rounded-xs border border-line bg-surface px-5 pb-6 pt-5 shadow-raise">
             <div aria-hidden className="absolute inset-x-0 top-0 h-[3px] bg-signal" />
             <h2 id="pr-heading" className="text-[12px] font-extrabold uppercase tracking-[0.14em] text-signal">
               New PR
@@ -149,7 +149,7 @@ async function Summary({ params }: { params: Promise<{ id: string }> }) {
 
       <section className="mt-8">
         <h2 className="text-label mb-3 text-ink-2">Share card</h2>
-        <div className="mx-auto aspect-[4/5] max-w-sm rounded-xs border border-line bg-surface-2 p-7 shadow-[var(--shadow-raise)]">
+        <div className="mx-auto aspect-[4/5] max-w-sm rounded-xs border border-line bg-surface-2 p-7 shadow-raise">
           <div className="flex h-full flex-col justify-between">
             <Logo />
             <div>

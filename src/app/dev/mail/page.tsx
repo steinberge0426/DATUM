@@ -14,7 +14,7 @@ async function Mail() {
     <ul className="space-y-4">
       {mails.length === 0 ? <li className="text-sm text-ink-2">No mail yet.</li> : null}
       {mails.map((m) => (
-        <li key={m.id} className="rounded-xs border border-line bg-surface p-5 shadow-[var(--shadow-raise)]">
+        <li key={m.id} className="rounded-xs border border-line bg-surface p-5 shadow-raise">
           <p className="text-label text-ink-3">
             To {m.to} — {m.createdAt.toLocaleString()}
           </p>
