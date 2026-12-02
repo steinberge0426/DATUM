@@ -174,7 +174,8 @@ test.describe("credentials", () => {
     await probe.page.getByLabel("Email").fill(base.toUpperCase());
     await probe.page.getByLabel("Password", { exact: true }).fill(PASSWORD);
     await probe.page.getByRole("button", { name: /create account/i }).click();
-    await expect(probe.page.getByText(/already exists/i)).toBeVisible();
+    // Since X-8 the page answers "check your inbox" instead of naming the clash; the row count is the proof.
+    await expect(feedback(probe.page)).toHaveText(/check your inbox/i);
     expect(await rows("select id from users where lower(email) = ?", [base.toLowerCase()])).toHaveLength(1);
     await probe.ctx.close();
   });

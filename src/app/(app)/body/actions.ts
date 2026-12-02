@@ -6,12 +6,15 @@ import { requireUser } from "@/server/auth/dal";
 import { getSettings } from "@/server/services/settings";
 import { addProgressPhoto, BodyError, deleteBodyMetric, deleteProgressPhoto, logBodyMetrics, MEASUREMENTS } from "@/server/services/body";
 import { todayInTz } from "@/domain/dates";
+import { isISODate } from "@/domain/nutrition";
 import { CM_PER_IN, toKg } from "@/domain/units";
 import { nowDate } from "@/server/clock";
 
 export type BodyFormState = { error?: string; fieldErrors?: Record<string, string[] | undefined>; ok?: boolean; savedAt?: number } | undefined;
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a valid date.");
+// A real calendar day: a date input can be retyped to send "2026-02-31", which would be stored as a
+// day that never exists (X-15).
+const isoDate = z.string().refine(isISODate, "Enter a valid date.");
 
 /** "" -> undefined, "81,5" -> 81.5, junk -> NaN (rejected by the schema). */
 function num(v: FormDataEntryValue | null): number | undefined {
