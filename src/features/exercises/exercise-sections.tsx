@@ -1,9 +1,30 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 export type ExercisePanel = { key: string; label: string; content: ReactNode };
+
+/*
+ * The open panel is the URL hash (`#history`), not component state: a deep link lands on it, and a
+ * re-mount (React swapping the streamed tree after hydration) cannot drop the lifter back to HOW TO.
+ * `replaceState` keeps the history clean and never scrolls (no element carries the bare key as id).
+ */
+const listeners = new Set<() => void>();
+function subscribe(cb: () => void) {
+  listeners.add(cb);
+  window.addEventListener("hashchange", cb);
+  return () => {
+    listeners.delete(cb);
+    window.removeEventListener("hashchange", cb);
+  };
+}
+const readHash = () => window.location.hash.slice(1);
+const noHash = () => "";
+function writeHash(key: string) {
+  window.history.replaceState(window.history.state, "", `#${key}`);
+  listeners.forEach((l) => l());
+}
 
 /**
  * HOW TO / HISTORY / RECORDS: on a phone one panel shows at a time behind three pressed buttons
@@ -11,7 +32,15 @@ export type ExercisePanel = { key: string; label: string; content: ReactNode };
  * the record-keeping on the right. Panels are server-rendered and passed in whole.
  */
 export function ExerciseSections({ panels, className }: { panels: ExercisePanel[]; className?: string }) {
-  const [active, setActive] = useState(panels[0]?.key);
+  const hash = useSyncExternalStore(subscribe, readHash, noHash);
+  // Until the component hydrates a press does nothing, so the buttons are disabled in the server HTML
+  // (a tap then waits instead of being lost; Playwright's click waits the same way).
+  const ready = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
+  const active = panels.some((p) => p.key === hash) ? hash : panels[0]?.key;
   return (
     <div className={className}>
       <div role="group" aria-label="Exercise sections" className="grid grid-cols-3 overflow-hidden rounded-soft border border-line lg:hidden">
@@ -23,7 +52,8 @@ export function ExerciseSections({ panels, className }: { panels: ExercisePanel[
               type="button"
               aria-pressed={on}
               aria-controls={`exercise-${p.key}`}
-              onClick={() => setActive(p.key)}
+              disabled={!ready}
+              onClick={() => writeHash(p.key)}
               className={cn("h-11 text-[12px] font-extrabold uppercase tracking-[0.08em] transition-colors", i > 0 && "border-l border-line", on ? "bg-chalk text-iron-950" : "bg-transparent text-ink-2 hover:text-ink")}
             >
               {p.label}

@@ -248,7 +248,7 @@ async function Progress({ searchParams }: { searchParams: PageProps<"/progress">
               id="body-title"
               title="Bodyweight"
               hint={
-                <Link href="/body" className="hover:text-ink">
+                <Link href="/body" className="-my-3.5 inline-flex items-center py-3.5 hover:text-ink">
                   Log a weigh-in
                 </Link>
               }
@@ -351,7 +351,7 @@ async function Progress({ searchParams }: { searchParams: PageProps<"/progress">
                 <>
                   {" "}
                   {workoutsDone(program.completed, program.total)}, week {program.currentWeek} of {program.durationWeeks} in{" "}
-                  <Link href={`/programs/${program.slug}`} className="font-bold text-ink hover:text-signal-strong">
+                  <Link href={`/programs/${program.slug}`} className="-my-3 inline-block py-3 font-bold text-ink hover:text-signal-strong">
                     {program.name}
                   </Link>
                   .
@@ -360,7 +360,7 @@ async function Progress({ searchParams }: { searchParams: PageProps<"/progress">
                 <>
                   {" "}
                   Not following a program.{" "}
-                  <Link href="/programs" className="font-bold text-ink hover:text-signal-strong">
+                  <Link href="/programs" className="-my-3 inline-block py-3 font-bold text-ink hover:text-signal-strong">
                     Browse programs
                   </Link>
                   .
