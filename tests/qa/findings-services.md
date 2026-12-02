@@ -475,6 +475,28 @@ Run: `npx vitest run tests/integration/qa-cat-*.test.ts tests/integration/qa-eng
 - **Evidence:** `qa-cat-conjugate.test.ts > works up to a top single …` (delta kind "weight", value > 0 on the heavy day).
 - **Status:** Open — design (compare with the latest session whose rep target overlaps, as the engine now does: S-31).
 
+## S-41 — A substitute logged in a different measure kept the original's targets: a stone swapped for a sandbag carry asked for 8 reps
+- **Severity:** Medium (the events day's curated swaps — stone → sandbag carry, sled → bike, yoke → farmer's handles — are the ones a strongman lifter without the implement reaches for; the swapped sets could not be logged as prescribed)
+- **Location:** `src/server/services/workouts.ts` (`substituteExercise`, `inferPrescription`, `getWorkoutState`)
+- **Steps:** Strongman Base, Saturday events day: swap Atlas Stone for Sandbag Carry before logging a set.
+- **Expected:** the pending sets carry a metres target (20 m, the same default as a carry added by hand) and no reps or load; the program row still names the stone.
+- **Actual:** every set kept `targetRepsMin/Max` 8 and no `distanceM`; the card's prescription came from the stone's program rows (the substituted row still read the program's prescription), and the recommendation was the stone's.
+- **Evidence (red run):** `qa-substitutions.test.ts > swaps within and across tracking types …` against the pre-fix `workouts.ts` (113cf83): `expected [ [ null, 8, 8, 8, null ], …(2) ] to deeply equal [ Array(3) ]`.
+- **Root cause:** substitution rewrote the exercise and load only; the targets were assumed to fit any substitute.
+- **Fix:** when the substitute's tracking type differs, the pending sets are re-targeted with the defaults an added exercise gets (distance → 20 m, duration → 45 s, calories → 30 s interval, reps → 8–12) and load cleared; same-tracking swaps keep the prescribed sets (yoke 15 m → farmer's 15 m, log triples → press triples). A substituted row reads its prescription from its own sets (`inferPrescription` now also reports `durationSec` / `distanceM`) and gets no program-based recommendation. The "done today" rule was moved into `sessionDoneToday` / `todayKindFor` so the Programs page agrees with home (S-34).
+- **Status:** Fixed, retested (program rows untouched; history, exercise log and records attach to the lift done; next week shows the originals with the right "previous").
+
+## S-42 — "Previous" interleaved two blocks of the same lift done in one session
+- **Severity:** Low (only when one exercise appears twice in a session — a substitute plus the day's own block of it, or a lift added twice — but then "previous" and the history sheet read 15, 20, 15, 20, 15, 20 instead of 15, 15, 15, 20, 20, 20)
+- **Location:** `src/server/services/exercise-history.ts` (`recentExposures`, `exerciseSessions`)
+- **Steps:** Strongman events day: swap Yoke Walk for Farmer's Carry (3 × 15 m) and log the day's own Farmer's Carry (3 × 20 m); next week open Farmer's Carry.
+- **Expected:** previous sets in the order they were done: 15, 15, 15, 20, 20, 20.
+- **Actual:** `[15, 20, 15, 20, 15, 20]`.
+- **Evidence (red run):** `qa-substitutions.test.ts`: `expected [ 15, 20, 15, 20, 15, 20 ] to deeply equal [ 15, 15, 15, 20, 20, 20 ]`.
+- **Root cause:** both queries ordered by the workout's start, then by the set's position *within its block*, so two blocks' set 1s came first.
+- **Fix:** join the workout exercise and order by block position before set position.
+- **Status:** Fixed, retested. The same change carries `distanceM` and `calories` on `exerciseSessions` sets, the service half of E-15 (the history sheet now prints "15 m" / "30 cal").
+
 ### Re-triage of the open round-1 items
 - S-20: **Fixed, retested** in round 2 (severity raised to Medium: four programs load every set from the e1RM, so a mistyped set inflated every future load and the edit did not correct it). `applyOps` rebuilds the touched lifts' records after `set.upsert`, `set.delete` and `exercise.delete` on a completed workout and refreshes the PR counts, with no new activity or notification; `qa-engine-edges.test.ts > S-20`.
 - S-21: **Fixed, retested** at the service boundary (`applyOps` refuses the op with `reason: "invalid"` and a message; valid edges 0 / 1000 kg / 1000 reps / RIR 10 still land); the route's zod bounds and the client message are hand-offs (S-38).
@@ -484,10 +506,10 @@ Run: `npx vitest run tests/integration/qa-cat-*.test.ts tests/integration/qa-eng
 - S-25: Open, fresh evidence: on Texas Method Friday the workout's "Previous" is Wednesday's light squats while the hero and the engine show the last heavy session (`qa-cat-texas-method.test.ts > Wednesday's light squats …`); the catalogue runner accepts either. One rule for "previous" (latest session, or the one the engine judged) is a product decision.
 
 ### Summary
-- **Test cases executed:** 948 (whole suite, final run) — **948 passed, 0 failed**; `npm run typecheck` and `npm run lint` clean. 717 are new: 693 across the ten catalogue files (14–84 generated day tests per program plus 3–5 program checks each), 6 engine-edge, 9 barcode-service, 7 scheduling, 2 seed-content cases; six round-1 expectations in five tests were updated to the fixed behaviour (S-21 clamping, S-31 block change ×3, S-32 rescale, S-34 done-today).
+- **Test cases executed:** 952 (whole suite, final run after the substitution work: `qa-substitutions.test.ts`, 4 cases) — **952 passed, 0 failed**; `npm run typecheck` and `npm run lint` clean. 717 are new: 693 across the ten catalogue files (14–84 generated day tests per program plus 3–5 program checks each), 6 engine-edge, 9 barcode-service, 7 scheduling, 2 seed-content cases; six round-1 expectations in five tests were updated to the fixed behaviour (S-21 clamping, S-31 block change ×3, S-32 rescale, S-34 done-today).
 - **Programs simulated:** First Barbell 28 days, Texas Method 49, 5/3/1 84, Sheiko Block 84, Conjugate 84 (imperial), Push Pull Legs 56, Olympia Split 56, Blood and Guts 56, Strongman Base 84, Contest Cut 35 — 616 simulated days, 353 sessions, every day asserting home (kind, day, exercises, set count, cells, week strip, next up, hero, streak, 7-day volume, workouts done), the engine (set shapes and targets per exercise, percentage loads against the oracle's e1RM, "previous"), the summary (sets, reps, volume, program flags, `restTomorrow`, `next` and its headline, lift deltas) and, at the end, history, analytics, records and the integrity sweep.
-- **Bugs found:** 14 entries S-27 … S-40 — **10 fixed and retested** (S-27 … S-36), **4 open** (S-37, S-38 other track; S-39, S-40 design); of the round-1 open items S-20, S-21 and S-22 are fixed and retested, S-23 / S-25 stay open, S-24 noted.
-- **Files changed (fixes):** `src/domain/progression.ts`, `src/server/services/workouts.ts`, `src/server/services/today.ts`, `src/server/services/exercise-history.ts`, `src/server/services/nutrition.ts`, `src/lib/workout-types.ts` (additive fields), `scripts/seed-data/programs.ts` (5/3/1 training weight, Texas Friday, PPL notes). No schema, route or UI change.
+- **Bugs found:** 16 entries S-27 … S-42 — **12 fixed and retested** (S-27 … S-36, S-41, S-42), **4 open** (S-37, S-38 other track; S-39, S-40 design); of the round-1 open items S-20, S-21 and S-22 are fixed and retested, S-23 / S-25 stay open, S-24 noted.
+- **Files changed (fixes):** `src/domain/progression.ts`, `src/server/services/workouts.ts`, `src/server/services/today.ts`, `src/server/services/exercise-history.ts`, `src/server/services/nutrition.ts`, `src/lib/workout-types.ts` (additive fields), `scripts/seed-data/programs.ts` (5/3/1 training weight, Texas Friday, PPL notes); after the pause, `src/server/services/program-library.ts` and one formatter in `src/features/workout/sheets/history-sheet.tsx` (S-41, S-42, E-15). No schema or route change.
 
 ### Not tested (out of scope or blocked)
 - The route and action layers for sync (zod bounds), the rate limiter's buckets (process-global, in `src/app/(app)/nutrition/actions.ts`) beyond the service's miss-only `beforeFetch`, and any rendering (S-30 / S-37 / S-38 are hand-offs).

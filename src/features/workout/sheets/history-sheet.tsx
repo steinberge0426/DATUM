@@ -24,7 +24,7 @@ export function HistorySheet({ ex, units, onClose }: { ex: WorkoutExerciseState;
                 <p className="mt-1.5 font-condensed text-[20px] font-bold text-ink tnum">
                   {s.sets
                     .filter((x) => x.setType !== "warmup")
-                    .map((x) => (x.durationSec && !x.reps ? `${x.durationSec}s` : setLine(x.weightKg, x.reps, units)))
+                    .map((x) => measuredLine(x) ?? setLine(x.weightKg, x.reps, units))
                     .join("  ·  ")}
                 </p>
               </li>
@@ -38,4 +38,13 @@ export function HistorySheet({ ex, units, onClose }: { ex: WorkoutExerciseState;
       )}
     </Sheet>
   );
+}
+
+/** A carry, hold or interval reads in its own measure (E-15): metres, seconds or calories, not "—". */
+function measuredLine(x: ExerciseSession["sets"][number]): string | null {
+  if (x.reps) return null;
+  if (x.distanceM) return `${x.distanceM} m`;
+  if (x.calories) return `${x.calories} cal`;
+  if (x.durationSec) return `${x.durationSec}s`;
+  return null;
 }

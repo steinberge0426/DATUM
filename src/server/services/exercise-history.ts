@@ -2,7 +2,7 @@
 import "server-only";
 import { and, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { personalRecords, workoutSets, workouts } from "@/server/db/schema";
+import { personalRecords, workoutExercises, workoutSets, workouts } from "@/server/db/schema";
 import type { Exposure } from "@/domain/progression";
 import type { Bests, RecordKind } from "@/domain/records";
 
@@ -41,6 +41,7 @@ export async function recentExposures(
         })
         .from(workoutSets)
         .innerJoin(workouts, eq(workouts.id, workoutSets.workoutId))
+        .innerJoin(workoutExercises, eq(workoutExercises.id, workoutSets.workoutExerciseId))
         .where(
           and(
             eq(workoutSets.userId, userId),
@@ -52,7 +53,9 @@ export async function recentExposures(
             excludeWorkoutId ? ne(workouts.id, excludeWorkoutId) : undefined,
           ),
         )
-        .orderBy(desc(workouts.startedAt), workoutSets.position)
+        // Block order before set order: a lift done twice in one session (a substitute plus its own
+        // block) lists the first block's sets, then the second's, not interleaved by position.
+        .orderBy(desc(workouts.startedAt), workoutExercises.position, workoutSets.position)
         .limit(perExercise * 16),
     ),
   );
@@ -110,7 +113,7 @@ export type ExerciseSession = {
   workoutId: string;
   workoutName: string;
   date: number;
-  sets: { weightKg: number | null; reps: number | null; rir: number | null; setType: string; durationSec: number | null; estOneRmKg: number | null }[];
+  sets: { weightKg: number | null; reps: number | null; rir: number | null; setType: string; durationSec: number | null; distanceM: number | null; calories: number | null; estOneRmKg: number | null }[];
   bestE1rmKg: number | null;
   topWeightKg: number | null;
   topReps: number | null;
@@ -130,12 +133,15 @@ export async function exerciseSessions(userId: string, exerciseId: string, limit
       rir: workoutSets.rir,
       setType: workoutSets.setType,
       durationSec: workoutSets.durationSec,
+      distanceM: workoutSets.distanceM,
+      calories: workoutSets.calories,
       est: workoutSets.estOneRmKg,
       vol: workoutSets.volumeKg,
       position: workoutSets.position,
     })
     .from(workoutSets)
     .innerJoin(workouts, eq(workouts.id, workoutSets.workoutId))
+    .innerJoin(workoutExercises, eq(workoutExercises.id, workoutSets.workoutExerciseId))
     .where(
       and(
         eq(workoutSets.userId, userId),
@@ -147,7 +153,7 @@ export async function exerciseSessions(userId: string, exerciseId: string, limit
         isNull(workouts.deletedAt),
       ),
     )
-    .orderBy(desc(workouts.startedAt), workoutSets.position);
+    .orderBy(desc(workouts.startedAt), workoutExercises.position, workoutSets.position);
   const map = new Map<string, ExerciseSession>();
   for (const r of rows) {
     let s = map.get(r.workoutId);
@@ -156,7 +162,7 @@ export async function exerciseSessions(userId: string, exerciseId: string, limit
       s = { workoutId: r.workoutId, workoutName: r.workoutName, date: r.startedAt.getTime(), sets: [], bestE1rmKg: null, topWeightKg: null, topReps: null, volumeKg: 0, totalReps: 0 };
       map.set(r.workoutId, s);
     }
-    s.sets.push({ weightKg: r.weightKg, reps: r.reps, rir: r.rir, setType: r.setType, durationSec: r.durationSec, estOneRmKg: r.est });
+    s.sets.push({ weightKg: r.weightKg, reps: r.reps, rir: r.rir, setType: r.setType, durationSec: r.durationSec, distanceM: r.distanceM, calories: r.calories, estOneRmKg: r.est });
     if (r.setType !== "warmup") {
       s.volumeKg += r.vol ?? 0;
       s.totalReps += r.reps ?? 0;

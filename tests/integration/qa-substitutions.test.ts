@@ -113,7 +113,10 @@ describe("substitutions on the events day", () => {
     expect(await E.exerciseSessions(user.id, exId.get("atlas-stone")!)).toHaveLength(0);
     expect((await E.exerciseSessions(user.id, exId.get("overhead-press")!))[0].sets.filter((s) => s.setType !== "warmup")).toHaveLength(4);
     const carries = await H.exerciseLog(user.id, exId.get("sandbag-carry")!, "epley");
-    expect(carries[0].totalDistanceM).toBe(25 * stone.sets.length + 30 * 2); // the swapped stone sets at 25 m plus the day's own two 30 m carries
+    // acceptAll logs every sandbag-carry row at 25 m: the swapped stone sets and the day's own carry sets.
+    expect(carries[0].totalDistanceM).toBe(25 * (stone.sets.length + fresh.exercises[4].sets.length));
+    // E-15: the per-session history carries the metres, so the history sheet can print them.
+    expect((await E.exerciseSessions(user.id, exId.get("sandbag-carry")!))[0].sets.every((s) => s.distanceM === 25)).toBe(true);
     const prs = await env.db.select().from(S.personalRecords).where(and(eq(S.personalRecords.userId, user.id), eq(S.personalRecords.workoutId, workoutId)));
     expect(new Set(prs.map((p) => p.exerciseId))).toEqual(new Set([exId.get("overhead-press")!]));
 
