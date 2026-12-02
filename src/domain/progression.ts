@@ -357,13 +357,17 @@ export function recommend(
     if (effortOk) {
       const veryEasy = avgRir != null && avgRir >= targetRir + 2 && config.style !== "conservative";
       const jumps = veryEasy ? 2 : 1;
+      const next = roundToIncrement(load + stepKg * jumps, config.units, config.increment);
+      // Say what the load actually moves: from an off-grid start (27.5 lb + 5 -> 35) it is not the increment (S-22).
+      const added = roundDisplayWeight(fromKg(next, config.units) - fromKg(load, config.units), config.units);
+      const unit = config.units === "imperial" ? "lb" : "kg";
       return {
         action: "increase",
-        weightKg: roundToIncrement(load + stepKg * jumps, config.units, config.increment),
+        weightKg: next,
         reps: repsMin === repsMax ? repsMax : repsMin,
         reason: veryEasy
-          ? `All sets at ${repsMax} with reps to spare. Add ${jumps * config.increment} ${config.units === "imperial" ? "lb" : "kg"}.`
-          : `All sets hit ${repsMax}. Add ${config.increment} ${config.units === "imperial" ? "lb" : "kg"}${repsMin === repsMax ? "" : ` and work back up from ${repsMin}`}.`,
+          ? `All sets at ${repsMax} with reps to spare. Add ${added} ${unit}.`
+          : `All sets hit ${repsMax}. Add ${added} ${unit}${repsMin === repsMax ? "" : ` and work back up from ${repsMin}`}.`,
         previous,
       };
     }

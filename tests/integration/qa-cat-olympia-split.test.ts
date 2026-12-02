@@ -26,7 +26,7 @@ describe("Olympia Split: five days, FST-7 finishers", () => {
     expect(chest(8).sets).toHaveLength(3);
     expect(chest(8).sets.every((s) => s.targetRir === 3)).toBe(true);
     // 55 x 12 x 7 at RIR 1 tops the range at target effort: +2 kg (machine accessory) lands on the 2 kg grid at 58
-    // (the reason still says "Add 2 kg": S-22), back to 8; then a rep a week.
+    // and the reason says so ("Add 3 kg", S-22), back to 8; then a rep a week.
     expect(run.recs["pec-deck"].map((r) => [r.action, r.weightKg, r.reps])).toEqual([
       ["start", null, 12],
       ["increase", 58, 8],
@@ -37,6 +37,7 @@ describe("Olympia Split: five days, FST-7 finishers", () => {
       ["increase", 60, 8],
       ["reps", 60, 9],
     ]);
+    expect(run.recs["pec-deck"][1].reason).toBe("All sets hit 12. Add 3 kg and work back up from 8.");
   });
 
   it("the arms day has two finishers on two muscles and the week-5 effort change reaches every lift", () => {
