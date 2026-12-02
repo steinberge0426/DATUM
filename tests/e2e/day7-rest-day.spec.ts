@@ -46,7 +46,7 @@ test("rest day home, bodyweight log / edit / delete, meal log / edit / delete", 
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Day A — Squat & Bench");
     await page.goto("/history");
     await expect(page.getByRole("link", { name: /Day A — Squat & Bench/ }).first()).toBeVisible();
-    await expect(page.getByRole("link", { name: /Monday, January 5.*Day A — Squat & Bench/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Day A — Squat & Bench, Monday, January 5/ })).toBeVisible();
   });
 
   await test.step("bodyweight: log, edit (same day), delete", async () => {

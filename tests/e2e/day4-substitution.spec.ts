@@ -84,11 +84,17 @@ test("swap barbell bench for dumbbell bench for one session", async ({ page, clo
   });
 
   await test.step("previous performance attaches to the right exercise", async () => {
+    const openHistory = async () => {
+      const sections = page.getByRole("group", { name: "Exercise sections" });
+      if (await sections.isVisible()) await sections.getByRole("button", { name: "History" }).click();
+    };
     await page.goto("/exercises/dumbbell-bench-press");
-    await expect(page.locator("dl").first()).toContainText(/Sessions\s*01/);
+    await expect(page.getByText(/1 workout since/)).toBeVisible();
+    await openHistory();
     await expect(page.getByText("20 × 8 · 20 × 8 · 20 × 8")).toBeVisible();
     await page.goto("/exercises/barbell-bench-press");
-    await expect(page.locator("dl").first()).toContainText(/Sessions\s*01/);
+    await expect(page.getByText(/1 workout since/)).toBeVisible();
+    await openHistory();
     await expect(page.getByText("40 × 5 · 40 × 5 · 40 × 5")).toBeVisible();
 
     // The next A day recommends from the barbell session, not the dumbbell one.

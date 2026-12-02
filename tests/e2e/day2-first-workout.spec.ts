@@ -234,7 +234,7 @@ test("log the first session end to end (imperial) and see it everywhere", async 
     await page.goto("/history");
     const item = page.getByRole("link", { name: /Day A — Squat & Bench/ }).first();
     await expect(item).toBeVisible();
-    await expect(item).toContainText("01.05");
+    await expect(item).toHaveAccessibleName(/Monday, January 5\./);
     await expect(item).toContainText(/52/);
     await expect(item).toContainText(/5,145/);
     await item.click();
@@ -245,9 +245,11 @@ test("log the first session end to end (imperial) and see it everywhere", async 
 
     await page.goto("/exercises/back-squat");
     // e1RM (Epley) for 135 × 6 = 135 × 1.2 = 162 lb.
-    await expect(page.locator("dl").first()).toContainText(/Current e1RM\s*162\s*lb/);
-    await expect(page.locator("dl").first()).toContainText(/Heaviest set\s*135×6/);
-    await expect(page.locator("dl").first()).toContainText(/Sessions\s*01/);
+    await expect(page.locator("dl").first()).toContainText(/Estimated 1-rep max\s*162\s*lb/i);
+    await expect(page.locator("dl").first()).toContainText(/Heaviest set\s*135 lb × 6 reps/i);
+    await expect(page.getByText(/1 workout since/)).toBeVisible();
+    const sections = page.getByRole("group", { name: "Exercise sections" });
+    if (await sections.isVisible()) await sections.getByRole("button", { name: "History" }).click();
     await expect(page.getByText("135 × 6 · 135 × 6 · 135 × 5")).toBeVisible();
 
     await page.goto("/");

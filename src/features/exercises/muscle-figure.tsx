@@ -18,7 +18,9 @@ const STROKE = "#0A0A0A";
 const PRIMARY_FILL = "#3D7EFF";
 const HATCH_STRIPE = "#6A6A6A";
 const LEGEND_TEXT = "#9A9A9A";
-const GLOW = { filter: "drop-shadow(0 0 4px rgb(61 126 255 / var(--glow-a)))" } as const;
+const GLOW = {
+  filter: "drop-shadow(0 0 4px rgb(61 126 255 / var(--glow-a)))",
+} as const;
 
 /**
  * App muscle group -> polygon keys in FRONT / BACK. Lossy where the source has no shape:
@@ -101,9 +103,11 @@ export type MuscleFigureProps = {
   className?: string;
   /** Accessible description; defaults to a plain-words summary of the highlighted muscles. */
   label?: string;
+  /** Hide from assistive tech when a parent carries the description (the front/back pair as one image). */
+  decorative?: boolean;
 };
 
-export function MuscleFigure({ primary, secondary = [], view, size = 120, className, label }: MuscleFigureProps) {
+export function MuscleFigure({ primary, secondary = [], view, size = 120, className, label, decorative = false }: MuscleFigureProps) {
   const hatchId = useSvgId("muscle-hatch");
   const data = view === "front" ? FRONT : BACK;
   const primaryKeys = polygonKeys(primary);
@@ -117,15 +121,7 @@ export function MuscleFigure({ primary, secondary = [], view, size = 120, classN
     const tier = primaryKeys.has(key) ? lit : secondaryKeys.has(key) ? hatched : base;
     polygons.forEach((points, i) => {
       tier.push(
-        <polygon
-          key={`${key}-${i}`}
-          points={points}
-          fill={tier === lit ? PRIMARY_FILL : tier === hatched ? `url(#${hatchId})` : BASE_FILL}
-          stroke={STROKE}
-          strokeWidth={0.6}
-          strokeLinejoin="round"
-          style={tier === lit ? GLOW : undefined}
-        />,
+        <polygon key={`${key}-${i}`} points={points} fill={tier === lit ? PRIMARY_FILL : tier === hatched ? `url(#${hatchId})` : BASE_FILL} stroke={STROKE} strokeWidth={0.6} strokeLinejoin="round" style={tier === lit ? GLOW : undefined} />,
       );
     });
   }
@@ -135,8 +131,9 @@ export function MuscleFigure({ primary, secondary = [], view, size = 120, classN
       viewBox={VIEW_BOX}
       width={size}
       height={size * 2}
-      role="img"
-      aria-label={label ?? describeFigure(view, primary, secondary)}
+      role={decorative ? undefined : "img"}
+      aria-hidden={decorative ? true : undefined}
+      aria-label={decorative ? undefined : (label ?? describeFigure(view, primary, secondary))}
       className={className}
       style={{ overflow: "visible" }}
     >
@@ -179,17 +176,39 @@ export type MuscleFigurePairProps = {
   /** Width of each figure in px. */
   size?: number;
   className?: string;
+  /** One `role="img"` for the pair ("Muscle diagram, front and back. Primary: …") with the figures decorative. */
+  grouped?: boolean;
+  /** FRONT / BACK under each figure. */
+  captions?: boolean;
 };
 
+/** "Muscle diagram, front and back. Primary: Chest. Secondary: Front delts, Triceps." */
+export function describePair(primary: readonly MuscleGroup[], secondary: readonly MuscleGroup[] = []): string {
+  const parts = ["Muscle diagram, front and back."];
+  if (primary.length) parts.push(`Primary: ${names(primary)}.`);
+  if (secondary.length) parts.push(`Secondary: ${names(secondary)}.`);
+  if (!primary.length && !secondary.length) parts.push("No muscles highlighted.");
+  return parts.join(" ");
+}
+
 /** Front and back figures side by side with one shared legend. */
-export function MuscleFigurePair({ primary, secondary = [], size = 120, className }: MuscleFigurePairProps) {
+export function MuscleFigurePair({ primary, secondary = [], size = 120, className, grouped = false, captions = false }: MuscleFigurePairProps) {
+  const views: FigureView[] = ["front", "back"];
   return (
     <div className={className}>
-      <div className="flex items-start justify-center gap-6">
-        <MuscleFigure view="front" primary={primary} secondary={secondary} size={size} />
-        <MuscleFigure view="back" primary={primary} secondary={secondary} size={size} />
+      <div className="flex items-start justify-center gap-9" role={grouped ? "img" : undefined} aria-label={grouped ? describePair(primary, secondary) : undefined}>
+        {views.map((view) => (
+          <div key={view}>
+            <MuscleFigure view={view} primary={primary} secondary={secondary} size={size} decorative={grouped} className="block" />
+            {captions ? (
+              <span aria-hidden className="mt-2 block text-center text-label" style={{ color: LEGEND_TEXT }}>
+                {view}
+              </span>
+            ) : null}
+          </div>
+        ))}
       </div>
-      <div className="mt-3">
+      <div className="mt-3" aria-hidden={grouped ? true : undefined}>
         <Legend />
       </div>
     </div>

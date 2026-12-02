@@ -41,13 +41,7 @@ type RowProps = {
 export function SoftRow({ as: Tag = "li", state = "quiet", cols, interactive, className, style, children, ...rest }: RowProps & { state?: SoftRowState }) {
   return (
     <Tag
-      className={cn(
-        "relative min-h-[50px] rounded-soft border px-3.5 py-3 text-left",
-        cols ? "grid items-center gap-x-3.5" : "block",
-        SOFT[state],
-        interactive && "transition-colors hover:border-line-strong",
-        className,
-      )}
+      className={cn("relative min-h-[50px] rounded-soft border px-3.5 py-3 text-left", cols ? "grid items-center gap-x-3.5" : "block", SOFT[state], interactive && "transition-colors hover:border-line-strong", className)}
       style={cols ? { ...style, gridTemplateColumns: cols } : style}
       {...rest}
     >
@@ -64,13 +58,7 @@ export function SoftRow({ as: Tag = "li", state = "quiet", cols, interactive, cl
 export function HotRow({ as: Tag = "li", state = "later", cols, interactive, className, style, children, ...rest }: RowProps & { state?: HotRowState }) {
   return (
     <Tag
-      className={cn(
-        "relative min-h-[50px] rounded-soft border px-3.5 py-3 text-left",
-        cols ? "grid items-center gap-x-3.5" : "block",
-        HOT[state],
-        interactive && "transition-colors",
-        className,
-      )}
+      className={cn("relative min-h-[50px] rounded-soft border px-3.5 py-3 text-left", cols ? "grid items-center gap-x-3.5" : "block", HOT[state], interactive && "transition-colors", className)}
       style={cols ? { ...style, gridTemplateColumns: cols } : style}
       {...rest}
     >
@@ -99,6 +87,7 @@ export function Pill({
   grow,
   lit,
   className,
+  valueClassName,
 }: {
   tone?: "hot" | "soft";
   label: ReactNode;
@@ -110,25 +99,17 @@ export function Pill({
   grow?: number;
   lit?: boolean;
   className?: string;
+  /** Overrides the value's type (a soft pill carrying a chalk figure, a lit delta). */
+  valueClassName?: string;
 }) {
   const hot = tone === "hot";
   return (
     <div
-      className={cn(
-        "flex min-w-0 flex-1 flex-col items-center justify-center rounded-soft border px-4 pt-3 pb-3.5 text-center",
-        hot ? "border-hot-line bg-hot shadow-hot" : "border-line bg-surface-2",
-        className,
-      )}
+      className={cn("flex min-w-0 flex-1 flex-col items-center justify-center rounded-soft border px-4 pt-3 pb-3.5 text-center", hot ? "border-hot-line bg-hot shadow-hot" : "border-line bg-surface-2", className)}
       style={grow ? { flexGrow: grow } : undefined}
     >
       <dt className={cn("text-label", hot ? "text-signal-strong" : "text-ink-2")}>{label}</dt>
-      <dd
-        className={cn(
-          "mt-1.5 whitespace-nowrap",
-          hot ? cn("text-figure", size === "lg" ? "text-[40px]" : "text-[30px]") : "text-[22px] font-extrabold leading-none text-ink-2 font-semicondensed tnum",
-          lit && "text-lit",
-        )}
-      >
+      <dd className={cn("mt-1.5 whitespace-nowrap", hot ? cn("text-figure", size === "lg" ? "text-[40px]" : "text-[30px]") : "text-[22px] font-extrabold leading-none text-ink-2 font-semicondensed tnum", lit && "text-lit", valueClassName)}>
         {value}
         {unit ? <span className="text-[12px] font-semibold text-ink-2 font-expanded"> {unit}</span> : null}
         {tail ? <span className="text-[12px] font-semibold text-ink-2"> {tail}</span> : null}
