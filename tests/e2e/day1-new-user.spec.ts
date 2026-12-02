@@ -20,12 +20,11 @@ test("register, confirm email, onboard, pick a program and see today's session",
     await expect(page.getByRole("heading", { level: 1 })).toContainText(/training for, Mia/i);
   });
 
-  await test.step("the verification mail is in the dev mailbox and its link confirms the address", async () => {
-    await page.goto("/dev/mail");
-    const mail = page.getByRole("listitem").filter({ hasText: `To ${email}` }).filter({ hasText: /Confirm your email for DATUM/ }).first();
-    await expect(mail).toBeVisible();
-    const text = await mail.innerText();
-    const link = /https?:\/\/\S+\/verify-email\?token=[^\s]+/.exec(text)?.[0];
+  await test.step("the verification mail is in the outbox and its link confirms the address", async () => {
+    // The dev mailbox page is admins-only since X-10 (it lists live tokens), so read the outbox table.
+    const [sent] = await rows<{ text: string }>('select text from mail_outbox where "to" = ? and subject like ? order by created_at desc, rowid desc limit 1', [email.toLowerCase(), "Confirm your email%"]);
+    expect(sent, "verification mail in the outbox").toBeTruthy();
+    const link = /https?:\/\/\S+\/verify-email\?token=[^\s]+/.exec(sent.text)?.[0];
     expect(link, "verification link present in mail body").toBeTruthy();
     await page.goto(link!.replace(/^https?:\/\/[^/]+/, ""));
     await expect(page.getByRole("status")).toHaveText(/your email is confirmed/i);

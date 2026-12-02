@@ -22,7 +22,8 @@ for (const f of files) {
     const sevRaw = field("Severity");
     const sev = order.find((o) => sevRaw.toLowerCase().startsWith(o.toLowerCase())) ?? (sevRaw ? sevRaw.split(/[ (]/)[0] : "Info");
     const statusRaw = field("Status");
-    const status = /fixed/i.test(statusRaw) && /not retested/i.test(statusRaw) ? "Fixed, not retested" : /fixed/i.test(statusRaw) && !/partially/i.test(statusRaw) ? "Fixed, retested" : /partially/i.test(statusRaw) ? "Partially fixed" : /blocked/i.test(statusRaw) ? "Blocked" : /open|recommend|document|design/i.test(statusRaw) ? "Open" : statusRaw || "Open";
+    // "Obsolete" = overtaken by a later change (the plasma redesign, the catalogue swap) and re-verified gone.
+    const status = /obsolete|overtaken|no longer/i.test(statusRaw) ? "Obsolete" : /fixed/i.test(statusRaw) && /not retested/i.test(statusRaw) ? "Fixed, not retested" : /fixed/i.test(statusRaw) && !/partially/i.test(statusRaw) ? "Fixed, retested" : /partially/i.test(statusRaw) ? "Partially fixed" : /blocked/i.test(statusRaw) ? "Blocked" : /open|recommend|document|design/i.test(statusRaw) ? "Open" : statusRaw || "Open";
     rows.push({ id: m[1], title: m[2].replace(/`/g, ""), sev, location: field("Location").replace(/`/g, "").slice(0, 90), status, file: f });
   }
 }

@@ -296,11 +296,16 @@ test("security headers on pages and API; dev mailbox and cron route behaviour", 
   expect(apiRes.headers()["cache-control"]).toBe("no-store");
   expect(apiRes.headers()["x-content-type-options"]).toBe("nosniff");
 
-  // /dev/mail: NODE_ENV-gated (404 in production, src/app/dev/mail/page.tsx); in dev it is public and lists tokens
+  // /dev/mail lists live reset / verification tokens: 404 in production, and outside production the proxy
+  // sends anonymous visitors to /login and the page itself 404s for a signed-in non-admin (X-10).
   const anon = await U.ctx.browser()!.newContext();
-  const mail = await anon.request.get(`${ORIGIN}/dev/mail`);
-  expect([200, 404]).toContain(mail.status());
-  test.info().annotations.push({ type: "note", description: `/dev/mail unauthenticated status in this environment: ${mail.status()}` });
+  const mail = await anon.request.get(`${ORIGIN}/dev/mail`, { maxRedirects: 0 });
+  expect([302, 303, 307, 308, 404]).toContain(mail.status());
+  // A plain user gets the not-found UI streamed into the shell (HTTP 200, like the admin pages): no mail may render.
+  const mailAsUser = await U.page.request.get(`${ORIGIN}/dev/mail`, { maxRedirects: 0 });
+  const mailBody = await mailAsUser.text();
+  expect(mailBody).not.toMatch(/token=/);
+  expect(mailBody).not.toMatch(/>To /);
   // cron: without CRON_SECRET the route is disabled (404); with it, a missing/wrong bearer is 401
   const cron = await anon.request.get(`${ORIGIN}/api/cron/reminders`);
   expect([401, 404]).toContain(cron.status());
