@@ -34,16 +34,16 @@ test("two full weeks: scheduling, carry-over, weekly stats and streak", async ({
     await test.step(`${d.date}: ${d.name}`, async () => {
       await clock.set(`${d.date}T09:00:00Z`);
       await page.goto("/");
-      await expect(page.getByText("Today's session")).toBeVisible();
-      await expect(page.getByText(`Week 0${d.week} / Day 0${d.day}`)).toBeVisible();
+      await expect(page.getByRole("region", { name: "Today", exact: true })).toBeVisible();
+      await expect(page.getByText(new RegExp(`Week ${d.week} of 12, day ${d.day}\\.`))).toBeVisible();
       const region = page.getByRole("region", { name: "Exercises today" });
       await expect(region.getByRole("link", { name: d.second })).toBeVisible();
       await expect(region.getByRole("link", { name: d.second === BENCH ? OHP : BENCH })).toHaveCount(0);
-      const squatRow = region.getByRole("listitem").filter({ hasText: SQUAT });
+      const squatRow = region.getByRole("row").filter({ hasText: SQUAT });
       if (d.week === 1 && d.day === 1) await expect(squatRow).toContainText("Find your load");
       else {
-        await expect(squatRow).toContainText(`Last ${Number(d.squat) - 5} × 5`);
-        await expect(squatRow).toContainText(`${d.squat} × 5`);
+        await expect(page.getByRole("region", { name: "Today", exact: true })).toContainText(`${Number(d.squat) - 5} kg × 5`);
+        await expect(squatRow).toContainText(`${d.squat} kg × 5`);
       }
       const id = await startTodaysWorkout(page, SQUAT);
       ids.push(id);
@@ -56,7 +56,7 @@ test("two full weeks: scheduling, carry-over, weekly stats and streak", async ({
         { name: SQUAT, sets: 3, weight: d.squat, reps: "5", rir: "2" },
         { name: d.second, sets: 3, weight: d.second === BENCH ? "40" : "30", reps: "5", rir: "2" },
       ]);
-      await expect(page.getByText(`Week ${d.week}, day ${d.day} done.`).or(page.getByText(`Week ${d.week} complete.`))).toBeVisible();
+      await expect(page.getByText(new RegExp(`week ${d.week}, day ${d.day} done`))).toBeVisible();
     });
   }
 
@@ -77,19 +77,15 @@ test("two full weeks: scheduling, carry-over, weekly stats and streak", async ({
   await test.step("dashboard after Friday 16 Jan: week 2 of 12, 3 / 3 sessions, two-week streak", async () => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/done for today/i);
-    await expect(page.getByText("3 / 3 sessions")).toBeVisible();
-    await expect(page.getByText("6 of 36 sessions — week 2 of 12")).toBeVisible();
-    await expect(page.getByText("17%")).toBeVisible();
-    await expect(page.getByText(/Streak\s*02\s*weeks/)).toBeVisible();
-    await expect(page.getByText(/Workouts\s*6\s*Completed/)).toBeVisible();
-    await expect(page.getByText(/This week\s*3\/3/)).toBeVisible();
+    await expect(page.getByText("3 of 3 workouts done")).toBeVisible();
+    await expect(page.getByText(/6 of 36 workouts done\. You are in week 2 of 12\./)).toBeVisible();
+    await expect(page.getByText(/Weeks in a row\s*2/)).toBeVisible();
     const week = page.getByRole("list", { name: "This week" });
     await expect(week.getByRole("listitem", { name: /Monday: Day B — Squat & Press, Done/ })).toBeVisible();
     await expect(week.getByRole("listitem", { name: /Wednesday: Day A — Squat & Bench, Done/ })).toBeVisible();
     await expect(week.getByRole("listitem", { name: /Friday: Day B — Squat & Press, Done/ })).toBeVisible();
     await expect(page.getByText(/Next up is/)).toContainText(/Day A — Squat & Bench\s*Monday/);
-    await expect(page.getByRole("img", { name: "Week 1: 3 of 3 done" })).toBeVisible();
-    await expect(page.getByRole("img", { name: "Week 2: 3 of 3 done" })).toBeVisible();
+    await expect(page.getByRole("img", { name: "Program grid: 12 weeks of 3 workouts, 6 done, week 2 in progress" })).toBeVisible();
   });
 
   await test.step("progress and history agree", async () => {
@@ -111,9 +107,9 @@ test("two full weeks: scheduling, carry-over, weekly stats and streak", async ({
   await test.step("Mon 19 Jan: week 3 day 1 is next and the squat carries 90 kg", async () => {
     await clock.set("2026-01-19T09:00:00Z");
     await page.goto("/");
-    await expect(page.getByText("Week 03 / Day 01")).toBeVisible();
-    const squatRow = page.getByRole("region", { name: "Exercises today" }).getByRole("listitem").filter({ hasText: SQUAT });
-    await expect(squatRow).toContainText("Last 85 × 5");
-    await expect(squatRow).toContainText("90 × 5");
+    await expect(page.getByText(/Week 3 of 12, day 1./)).toBeVisible();
+    await expect(page.getByRole("region", { name: "Today", exact: true })).toContainText(/Last time\s*85 kg × 5/);
+    const squatRow = page.getByRole("region", { name: "Exercises today" }).getByRole("row").filter({ hasText: SQUAT });
+    await expect(squatRow).toContainText("90 kg × 5");
   });
 });

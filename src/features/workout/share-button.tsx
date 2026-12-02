@@ -9,10 +9,10 @@ export function ShareButton({ text }: { text: string }) {
   const toast = useToast();
   return (
     <Button
-      variant="secondary"
+      variant="quiet"
       size="lg"
-      className="w-full"
-      icon={<Share2 className="size-4" />}
+      className="w-full tracking-[0.06em]"
+      icon={<Share2 className="size-4" strokeWidth={1.8} />}
       onClick={async () => {
         try {
           if (navigator.share) {

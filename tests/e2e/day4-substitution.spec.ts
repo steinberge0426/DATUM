@@ -94,9 +94,8 @@ test("swap barbell bench for dumbbell bench for one session", async ({ page, clo
     // The next A day recommends from the barbell session, not the dumbbell one.
     await clock.set("2026-01-14T09:00:00Z");
     await page.goto("/");
-    const benchRow = page.getByRole("region", { name: "Exercises today" }).getByRole("listitem").filter({ hasText: BENCH });
-    await expect(benchRow).toContainText("Last 40 × 5");
-    await expect(benchRow).toContainText("42.5 × 5");
+    const benchRow = page.getByRole("region", { name: "Exercises today" }).getByRole("row").filter({ hasText: BENCH });
+    await expect(benchRow).toContainText("42.5 kg × 5");
     await startTodaysWorkout(page, SQUAT);
     await goToExercise(page, BENCH);
     await expect(exerciseCard(page, BENCH).locator("dl").first()).toContainText(/Previous\s*40 × 5\s*Target\s*42\.5 × 5/);

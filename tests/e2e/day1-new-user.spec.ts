@@ -100,13 +100,13 @@ test("register, confirm email, onboard, pick a program and see today's session",
   const expectDashboard = async () => {
     const main = page.locator("main");
     await expect(main.getByText("Monday", { exact: false }).first()).toBeVisible();
-    await expect(main.getByText("Today's session")).toBeVisible();
+    await expect(main.getByRole("region", { name: "Today", exact: true })).toBeVisible();
     await expect(main.getByRole("heading", { level: 1 })).toHaveText(/Day A\s*Squat & Bench/);
-    await expect(main.getByText("Week 01 / Day 01")).toBeVisible();
+    await expect(main.getByText(/Week 1 of 12, day 1\./)).toBeVisible();
     await expect(main.getByRole("list", { name: "This week" }).getByRole("listitem", { name: /Monday: Day A — Squat & Bench, Today/ })).toBeVisible();
     await expect(main.getByRole("list", { name: "This week" }).getByRole("listitem", { name: /Wednesday: Day B — Squat & Press, Next/ })).toBeVisible();
     await expect(main.getByRole("region", { name: "Exercises today" }).getByRole("link", { name: "Back Squat" })).toBeVisible();
-    await expect(main.getByText("0 of 36 sessions — week 1 of 12")).toBeVisible();
+    await expect(main.getByText(/0 of 36 workouts done\. You are in week 1 of 12\./)).toBeVisible();
     await expect(main.getByRole("button", { name: "Start workout" })).toBeVisible();
   };
 

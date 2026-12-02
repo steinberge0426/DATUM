@@ -4,24 +4,40 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { requireUser } from "@/server/auth/dal";
 import { getCompletionSummary, WorkoutError } from "@/server/services/workouts";
-import { formatMinutes, formatVolume, formatWeight, formatWeightValue, weightUnit, fromKg } from "@/domain/units";
+import type { CompletionSummary } from "@/lib/workout-types";
+import { formatVolume, formatWeightValue, weightUnit, type UnitSystem } from "@/domain/units";
 import { relativeDay } from "@/lib/format";
 import { todayInTz } from "@/domain/dates";
 import { getSettings } from "@/server/services/settings";
 import { ButtonLink } from "@/components/ui/button";
-import { Skeleton, Stat, StatCell, StatGrid } from "@/components/ui/primitives";
+import { Card, Chip, Eyebrow, SectionHeading, Skeleton, Stat, StatCell, StatRow } from "@/components/ui/primitives";
+import { Pill, PillRow, RowList, SoftRow } from "@/components/ui/rows";
+import { Cell, DataTable, TableRow, type Column } from "@/components/ui/data-table";
+import { PlasmaBlob } from "@/components/ui/plasma";
 import { ShareButton } from "@/features/workout/share-button";
-import { Logo } from "@/components/shell/logo";
 import { nowDate } from "@/server/clock";
+import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = { title: "Workout complete" };
 
-const pad2 = (n: number) => String(n).padStart(2, "0");
+/*
+ * The summary, as the board draws it: what was done in one line, the record (if any) as the lit
+ * card, the next workout, three totals and the top set per lift under column heads, then DONE.
+ */
+
+type Record_ = CompletionSummary["records"][number];
+const SMALL = "text-[14px] font-semibold text-ink-2 font-expanded [text-shadow:none]";
+
+const LIFT_COLS: readonly Column[] = [
+  { key: "lift", head: "Lift", align: "left" },
+  { key: "top", head: "Top set", track: "88px" },
+  { key: "change", head: "Change", track: "60px" },
+];
 
 async function Summary({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await requireUser();
-  let s;
+  let s: CompletionSummary;
   try {
     s = await getCompletionSummary(user.id, id);
   } catch (e) {
@@ -30,169 +46,256 @@ async function Summary({ params }: { params: Promise<{ id: string }> }) {
   }
   const settings = await getSettings(user.id);
   const today = todayInTz(settings.timezone, await nowDate());
-  const unit = weightUnit(s.units);
-  const volume = Math.round(fromKg(s.volumeKg, s.units));
-  const shareText = [
-    s.name.toUpperCase(),
-    s.muscleGroups.join(" / "),
-    `${Math.round(s.durationSec / 60)} min`,
-    `${s.sets} sets`,
-    `${volume.toLocaleString("en-US")} ${unit}`,
-    s.records.length ? `${s.records.length} PR${s.records.length === 1 ? "" : "s"}` : null,
-  ]
-    .filter(Boolean)
-    .join("\n");
-  const completedOn = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "2-digit", day: "2-digit" }).format(s.completedAt).replace(",", "").replace("/", ".");
-
-  /** "285 × 8" / "12 reps" — the figure that made the record. */
-  const recordLine = (r: (typeof s.records)[number]) =>
-    r.kind === "max_reps" ? `${r.reps} reps` : r.weightKg ? `${formatWeight(r.weightKg, s.units).replace(` ${unit}`, "")} × ${r.reps}` : `${r.reps}`;
-  /** "was 354 lb · +7" */
-  const recordWas = (r: (typeof s.records)[number]) => {
-    if (r.previousValue == null) return null;
-    const diff = r.value - r.previousValue;
-    return r.kind === "max_reps" ? `was ${r.previousValue} · +${diff}` : `was ${formatWeight(r.previousValue, s.units)} · +${formatWeightValue(diff, s.units)}`;
-  };
+  const units = s.units;
+  const unit = weightUnit(units);
+  const minutes = Math.round(s.durationSec / 60);
+  const lifted = formatVolume(s.volumeKg, units).split(" ")[0];
+  const completedOn = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: settings.timezone }).format(s.completedAt);
   const [headline, ...moreRecords] = s.records;
+  const p = s.program;
+  const eyebrow = p ? (p.programCompleted ? `${p.name} complete` : p.weekNumber != null && p.dayNumber != null ? `${p.name}, week ${p.weekNumber}, day ${p.dayNumber} done` : `${p.name} workout done`) : "Workout done";
+
+  const shareText = [s.name.toUpperCase(), `${minutes} min`, `${s.sets} sets`, `${lifted} ${unit}`, s.records.length ? `${s.records.length} new record${s.records.length === 1 ? "" : "s"}` : null].filter(Boolean).join("\n");
 
   return (
     <div className="mx-auto max-w-3xl px-5 pb-12 pt-[max(env(safe-area-inset-top),3.5rem)]">
-      <div className="animate-[var(--animate-rise)]">
-        <p className="text-[13px] font-extrabold uppercase tracking-[0.14em] text-signal">Training complete</p>
-        <h1 className="text-display mt-3.5 text-[64px] [overflow-wrap:anywhere] sm:text-[80px]">{s.name}</h1>
-        <p className="mt-4 text-[13px] font-bold uppercase tracking-[0.06em] text-ink-2">
-          {s.muscleGroups.length ? `${s.muscleGroups.join(" / ")} — ` : ""}
-          {completedOn}
+      <section className="animate-[var(--animate-rise)]">
+        <Eyebrow>{eyebrow}</Eyebrow>
+        <h1 className="mt-3.5 text-display text-[64px] text-ink [overflow-wrap:anywhere]">
+          <DisplayName name={s.name} />
+        </h1>
+        <p className="mt-3 border-b border-line-faint pb-5 text-[13px] leading-[1.45] text-iron-200">
+          {completedOn}. {minutes} minutes, {s.sets} sets, {lifted} {unit}.
         </p>
-      </div>
-
-      <StatGrid cols={4} className="mt-7">
-        <StatCell className="py-4.5">
-          <Stat size="lg" label="Duration" value={String(Math.round(s.durationSec / 60))} unit="MIN" />
-        </StatCell>
-        <StatCell className="py-4.5">
-          <Stat size="lg" label="Sets" value={String(s.sets)} />
-        </StatCell>
-        <StatCell className="py-4.5">
-          <Stat size="lg" label="Volume" value={volume.toLocaleString("en-US")} unit={unit.toUpperCase()} />
-        </StatCell>
-        <StatCell className="py-4.5">
-          <Stat size="lg" label="Records" value={pad2(s.records.length)} unit={s.records.length ? "PR" : undefined} tone={s.records.length > 0 ? "accent" : "ink"} />
-        </StatCell>
-      </StatGrid>
-
-      {headline ? (
-        <section className="mt-8" aria-labelledby="pr-heading">
-          <div className="relative rounded-soft border border-line bg-surface px-5 pb-6 pt-5 shadow-raise">
-            <div aria-hidden className="absolute inset-x-0 top-0 h-[3px] bg-signal" />
-            <h2 id="pr-heading" className="text-[12px] font-extrabold uppercase tracking-[0.14em] text-signal">
-              New PR
-            </h2>
-            <Link href={`/exercises/${headline.exerciseSlug}`} className="mt-3 block text-[14px] font-extrabold uppercase tracking-[0.06em] text-ink hover:text-signal-soft">
-              {headline.exerciseName}
-            </Link>
-            <p className="text-display mt-1.5 text-[64px] tnum sm:text-[84px]">{recordLine(headline)}</p>
-            <div className="mt-4 flex items-end justify-between gap-4 border-t border-line pt-3.5">
-              <div>
-                <p className="text-label text-ink-2">{headline.kind === "est_1rm" ? "Est. 1RM" : headline.label}</p>
-                {headline.kind === "est_1rm" ? <p className="mt-1.5 font-condensed text-[40px] font-black leading-[0.9] tnum">{formatWeight(headline.value, s.units)}</p> : null}
-              </div>
-              {recordWas(headline) ? <p className="text-[13px] font-semibold text-ink-2">{recordWas(headline)}</p> : null}
-            </div>
-          </div>
-          {moreRecords.map((r) => (
-            <div key={r.exerciseId + r.kind} className="mt-2 flex items-center justify-between gap-4 rounded-soft border border-line px-5 py-3.5">
-              <span className="min-w-0">
-                <Link href={`/exercises/${r.exerciseSlug}`} className="block truncate text-[13px] font-extrabold uppercase tracking-[0.06em] text-ink hover:text-signal-soft">
-                  {r.exerciseName}
-                </Link>
-                <span className="mt-1 block text-[12px] text-ink-2">
-                  {r.label}
-                  {r.kind === "est_1rm" ? ` ${formatWeight(r.value, s.units)}` : ""}
-                  {recordWas(r) ? ` · ${recordWas(r)}` : ""}
-                </span>
-              </span>
-              <span className="shrink-0 font-semicondensed text-[22px] font-black leading-none tnum">
-                {recordLine(r)} <span className="text-label text-signal">PR</span>
-              </span>
-            </div>
-          ))}
-        </section>
-      ) : null}
-
-      {s.program ? (
-        <section className="mt-8 border-t border-line pt-4.5">
-          <p className="text-label text-ink-2">{s.program.name}</p>
-          <p className="mt-2 text-[15px] font-extrabold">
-            {s.program.programCompleted
-              ? "Program complete. Every session is done."
-              : s.program.weekCompleted
-                ? `Week ${s.program.weekNumber} complete.`
-                : `Week ${s.program.weekNumber}, day ${s.program.dayNumber} done.`}
-          </p>
-          {s.next ? (
-            <div className="mt-5 flex items-end justify-between gap-4">
-              <div className="min-w-0">
-                <p className="text-label text-ink-2">Next session</p>
-                <p className="text-display mt-2 text-[40px] [overflow-wrap:anywhere]">{s.next.name}</p>
-              </div>
-              <p className="shrink-0 text-right text-[13px] font-bold uppercase tracking-[0.06em]">
-                {relativeDay(s.next.date, today)}
-                <span className="mt-1 block font-semibold text-ink-2 tnum">
-                  Week {pad2(s.next.weekNumber)} / Day {pad2(s.next.dayNumber)}
-                </span>
-              </p>
-            </div>
-          ) : null}
-        </section>
-      ) : null}
-
-      <section className="mt-8">
-        <h2 className="text-label mb-3 text-ink-2">Share card</h2>
-        <div className="mx-auto aspect-[4/5] max-w-sm rounded-soft border border-line bg-surface-2 p-7 shadow-raise">
-          <div className="flex h-full flex-col justify-between">
-            <Logo />
-            <div>
-              <p className="text-display text-[48px] [overflow-wrap:anywhere]">{s.name}</p>
-              <dl className="mt-6 grid grid-cols-2 gap-y-4">
-                <ShareStat label="Time" value={formatMinutes(s.durationSec)} />
-                <ShareStat label="Sets" value={String(s.sets)} />
-                <ShareStat label="Volume" value={formatVolume(s.volumeKg, s.units)} />
-                <ShareStat label="Records" value={String(s.records.length)} />
-              </dl>
-            </div>
-            <p className="text-label text-ink-3">{new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" }).format(s.completedAt)}</p>
-          </div>
-        </div>
-        <div className="mx-auto mt-3 max-w-sm">
-          <ShareButton text={shareText} />
-        </div>
       </section>
 
-      <div className="mt-8 grid gap-2.5">
-        <ButtonLink href="/" variant="primary" size="xl">
-          Finish
+      {headline ? <RecordCard r={headline} units={units} /> : null}
+
+      {moreRecords.length ? (
+        <RowList className="mt-2" aria-label="More records">
+          {moreRecords.map((r) => (
+            <SoftRow key={r.exerciseId + r.kind} className="flex items-center justify-between gap-3.5">
+              <span className="min-w-0">
+                <Link href={`/exercises/${r.exerciseSlug}`} className="block truncate text-[14px] font-bold text-ink hover:text-signal-strong">
+                  {r.exerciseName}
+                </Link>
+                <span className="mt-0.5 block text-meta text-ink-2">
+                  {pillLabel(r)} {pillValue(r, units)}
+                  {wasLine(r, units) ? `, ${wasLine(r, units)!.toLowerCase()}` : ""}
+                </span>
+              </span>
+              <span className="flex shrink-0 items-center gap-2 whitespace-nowrap font-semicondensed text-[18px] font-black text-ink tnum">
+                {recordFigure(r, units)}
+                <Chip tone="signal">Record</Chip>
+              </span>
+            </SoftRow>
+          ))}
+        </RowList>
+      ) : null}
+
+      {s.next || p?.programCompleted ? (
+        <section aria-labelledby="next-heading" className="mt-[26px] border-t border-line pt-[18px]">
+          <h2 id="next-heading" className="text-heading text-ink">
+            Next workout
+          </h2>
+          {s.next ? (
+            <>
+              <div className="mt-2.5 flex items-end justify-between gap-3.5">
+                <p className="min-w-0 text-display text-[44px] text-ink [overflow-wrap:anywhere]">
+                  <DisplayName name={s.next.name} />
+                </p>
+                <p className="shrink-0 text-right text-[13px] leading-[1.5] text-iron-200">
+                  {relativeDay(s.next.date, today)}
+                  <br />
+                  <span className="text-ink-2">
+                    Week {s.next.weekNumber}, day {s.next.dayNumber}
+                  </span>
+                </p>
+              </div>
+              {s.next.headline || s.restTomorrow ? (
+                <p className="mt-3 text-[13px] leading-[1.5] text-ink-2">
+                  {s.next.headline ? `${s.next.headline.exerciseName} target moves to ${formatWeightValue(s.next.headline.weightKg, units)} ${unit} × ${s.next.headline.reps} reps.` : null}
+                  {s.next.headline && s.restTomorrow ? <br /> : null}
+                  {s.restTomorrow ? "Rest day tomorrow." : null}
+                </p>
+              ) : null}
+            </>
+          ) : (
+            <p className="mt-2.5 text-[13px] leading-[1.5] text-ink-2">Program complete. Every workout is done. Choose what comes next from Programs.</p>
+          )}
+        </section>
+      ) : null}
+
+      <section aria-label="Workout totals" className="mt-[26px]">
+        <StatRow>
+          <StatCell>
+            <Stat size="sm" label="Duration" value={String(minutes)} unit="MIN" />
+          </StatCell>
+          <StatCell grow={0.8}>
+            <Stat size="sm" label="Sets" value={String(s.sets)} />
+          </StatCell>
+          <StatCell grow={1.3}>
+            <Stat size="sm" label="Lifted" value={lifted} unit={unit.toUpperCase()} />
+          </StatCell>
+        </StatRow>
+      </section>
+
+      {s.lifts.length ? (
+        <section aria-labelledby="lifts-heading" className="mt-[22px]">
+          <SectionHeading id="lifts-heading" title="Top set per lift" rule={false} className="mb-3" />
+          <DataTable columns={LIFT_COLS} label="Top set per lift">
+            {s.lifts.map((l) => {
+              const d = deltaWords(l.delta, units);
+              return (
+                <TableRow key={l.slug} columns={LIFT_COLS} className="py-[11px]">
+                  <Cell column={LIFT_COLS[0]} className="truncate text-[14px] font-bold text-ink">
+                    <Link href={`/exercises/${l.slug}`} className="hover:text-signal-strong">
+                      {l.name}
+                    </Link>
+                  </Cell>
+                  <Cell column={LIFT_COLS[1]} className="whitespace-nowrap font-semicondensed text-[18px] font-black text-ink tnum">
+                    {l.topWeightKg ? `${formatWeightValue(l.topWeightKg, units)} ${unit} × ${l.topReps}` : l.topReps ? `${l.topReps} reps` : "—"}
+                  </Cell>
+                  <Cell column={LIFT_COLS[2]} className={cn("whitespace-nowrap text-[12px] font-bold tnum", d.up ? "text-signal-strong" : "text-ink-2")}>
+                    {d.text}
+                  </Cell>
+                </TableRow>
+              );
+            })}
+          </DataTable>
+        </section>
+      ) : null}
+
+      <div className="mt-[26px] flex flex-col gap-2">
+        <ButtonLink href="/" variant="primary" size="xl" className="w-full">
+          Done
         </ButtonLink>
-        <div className="grid gap-2.5 sm:grid-cols-2">
-          <ButtonLink href={s.records[0] ? `/exercises/${s.records[0].exerciseSlug}` : "/progress"} variant="secondary" size="lg">
-            {s.records[0] ? "See the new record" : "View progress"}
+        <div className="grid grid-cols-2 gap-2">
+          <ButtonLink href={headline ? `/exercises/${headline.exerciseSlug}` : "/progress"} variant="secondary" size="lg" className="px-3 tracking-[0.06em]">
+            {headline ? "See the record" : "View progress"}
           </ButtonLink>
-          <ButtonLink href={`/history/${s.workoutId}`} variant="secondary" size="lg">
+          <ButtonLink href={`/history/${s.workoutId}`} variant="secondary" size="lg" className="px-3 tracking-[0.06em]">
             Review every set
           </ButtonLink>
         </div>
+        <ShareButton text={shareText} />
       </div>
     </div>
   );
 }
 
-function ShareStat({ label, value }: { label: string; value: string }) {
+/** "Upper A — Bench" stacks as two display lines. */
+function DisplayName({ name }: { name: string }) {
   return (
-    <div>
-      <dt className="text-label text-ink-3">{label}</dt>
-      <dd className="mt-1 font-condensed text-[28px] font-black leading-none tnum">{value}</dd>
-    </div>
+    <>
+      {name.split(" — ").map((p, i) => (
+        <span key={i} className="block">
+          {p}
+        </span>
+      ))}
+    </>
   );
+}
+
+/** The one lit card on the screen: the headline record, its estimate and what it was before. */
+function RecordCard({ r, units }: { r: Record_; units: UnitSystem }) {
+  const was = wasLine(r, units);
+  const gain = gainLine(r, units);
+  return (
+    <Card tone="hot" aria-labelledby="record-heading" className="relative isolate mt-[22px] overflow-hidden [transform:translateZ(0)]">
+      <div aria-hidden className="absolute inset-x-0 top-0 h-[3px] bg-signal shadow-halo" />
+      <PlasmaBlob style={{ left: -30, top: 10, width: 280, height: 200 }} />
+      <div className="relative px-5 pb-[18px] pt-5">
+        <h2 id="record-heading" className="text-label tracking-[0.12em] text-signal-strong">
+          New record
+        </h2>
+        <Link href={`/exercises/${r.exerciseSlug}`} className="mt-2.5 block text-[14px] font-extrabold tracking-[0.04em] text-ink hover:text-signal-strong">
+          {r.exerciseName}
+        </Link>
+        <p className="mt-1 whitespace-nowrap text-display text-[84px] text-ink text-lit tnum">{recordFigure(r, units, true)}</p>
+        <PillRow className="mt-4">
+          <Pill tone="hot" size="md" grow={1.2} label={pillLabel(r)} value={pillValueNode(r, units)} />
+          {was ? (
+            <Pill
+              label={<span className="sr-only">Before</span>}
+              value={
+                <span className="block text-[13px] font-semibold leading-[1.4] text-iron-200 font-expanded">
+                  {was}
+                  <br />
+                  <span className="text-signal-strong">{gain}</span>
+                </span>
+              }
+            />
+          ) : null}
+        </PillRow>
+      </div>
+    </Card>
+  );
+}
+
+/** "280 lb × 8 reps" / "12 reps" — the set that made the record. */
+function recordFigure(r: Record_, units: UnitSystem, big = false) {
+  const unit = weightUnit(units);
+  const small = big ? SMALL : "text-[11px] font-semibold text-ink-2 font-expanded";
+  if (r.kind === "max_reps" || !r.weightKg)
+    return (
+      <>
+        {r.reps} <span className={small}>reps</span>
+      </>
+    );
+  return (
+    <>
+      {formatWeightValue(r.weightKg, units)} <span className={small}>{unit}</span> × {r.reps} <span className={small}>reps</span>
+    </>
+  );
+}
+
+function pillLabel(r: Record_) {
+  return r.kind === "est_1rm" ? "Estimated 1-rep max" : r.kind === "max_weight" ? "Heaviest" : r.kind === "max_reps" ? "Most reps" : r.label;
+}
+
+function pillValue(r: Record_, units: UnitSystem) {
+  return r.kind === "max_reps" ? `${r.value} reps` : `${formatWeightValue(r.value, units)} ${weightUnit(units)}`;
+}
+
+function pillValueNode(r: Record_, units: UnitSystem) {
+  if (r.kind === "max_reps")
+    return (
+      <>
+        {r.value} <span className="text-[12px] font-semibold text-ink-2 font-expanded">reps</span>
+      </>
+    );
+  return (
+    <>
+      {formatWeightValue(r.value, units)} <span className="text-[12px] font-semibold text-ink-2 font-expanded">{weightUnit(units)}</span>
+    </>
+  );
+}
+
+/** "Was 348 lb" */
+function wasLine(r: Record_, units: UnitSystem) {
+  if (r.previousValue == null) return null;
+  return r.kind === "max_reps" ? `Was ${r.previousValue} reps` : `Was ${formatWeightValue(r.previousValue, units)} ${weightUnit(units)}`;
+}
+
+/** "+7 lb" */
+function gainLine(r: Record_, units: UnitSystem) {
+  if (r.previousValue == null) return null;
+  const diff = r.value - r.previousValue;
+  return r.kind === "max_reps" ? `+${diff} ${diff === 1 ? "rep" : "reps"}` : `+${formatWeightValue(diff, units)} ${weightUnit(units)}`;
+}
+
+/** "+5 lb" / "+1 rep" / "Held" / "First" for the CHANGE column. */
+function deltaWords(d: CompletionSummary["lifts"][number]["delta"], units: UnitSystem): { text: string; up: boolean } {
+  if (d.kind === "weight") {
+    const v = formatWeightValue(Math.abs(d.value), units);
+    return { text: `${d.value < 0 ? "−" : "+"}${v} ${weightUnit(units)}`, up: d.value > 0 };
+  }
+  if (d.kind === "reps") {
+    const n = Math.abs(d.value);
+    return { text: `${d.value < 0 ? "−" : "+"}${n} ${n === 1 ? "rep" : "reps"}`, up: d.value > 0 };
+  }
+  return { text: d.kind === "first" ? "First" : "Held", up: false };
 }
 
 export default function SummaryPage({ params }: PageProps<"/workout/[id]/summary">) {

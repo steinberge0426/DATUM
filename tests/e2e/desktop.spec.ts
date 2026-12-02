@@ -127,7 +127,7 @@ test("sidebar, two-column dashboard, charts, program pages and training mode at 
 
       await test.step("training mode is readable", async () => {
         await page.goto("/");
-        await page.getByRole("button", { name: "Start next session early" }).click();
+        await page.getByRole("button", { name: "Start next workout early" }).click();
         await page.waitForURL(/\/workout\/[0-9a-f-]{36}$/);
         const card = page.getByRole("article", { name: "Back Squat" });
         await expect(card).toBeVisible();

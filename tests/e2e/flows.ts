@@ -79,7 +79,7 @@ export async function startTodaysWorkout(page: Page, firstExercise?: string): Pr
   await page.goto("/");
   await page
     .locator("main")
-    .getByRole("button", { name: /^(Start workout|Start make-up session|Start next session early|Start .* today|Train .* today instead)$/ })
+    .getByRole("button", { name: /^(Start workout|Start make-up workout|Start next workout early|Start .* today|Train .* today instead)$/ })
     .first()
     .click();
   await page.waitForURL(WORKOUT_URL, { timeout: 20_000 });

@@ -187,16 +187,15 @@ test("log the first session end to end (imperial) and see it everywhere", async 
     await clock.set("2026-01-05T09:52:00Z");
     await skipRest(page);
     await finishWorkout(page);
-    await expect(page.getByText("Training complete")).toBeVisible();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Day A — Squat & Bench");
-    const stats = page.locator("dl").first();
-    await expect(stats).toContainText(/Duration\s*52\s*MIN/);
-    await expect(stats).toContainText(/Sets\s*11/);
-    await expect(stats).toContainText(/Volume\s*5,145\s*LB/);
-    await expect(stats).toContainText(/Records\s*00/);
-    await expect(page.getByText("Week 1, day 1 done.")).toBeVisible();
-    await expect(page.getByText("Next session")).toBeVisible();
-    await expect(page.getByText("Day B — Squat & Press")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Day A\s*Squat & Bench/);
+    const totals = page.getByRole("region", { name: "Workout totals" });
+    await expect(totals).toContainText(/Duration\s*52\s*MIN/);
+    await expect(totals).toContainText(/Sets\s*11/);
+    await expect(totals).toContainText(/Lifted\s*5,145\s*LB/);
+    await expect(page.getByRole("region", { name: "New record" })).toHaveCount(0);
+    await expect(page.getByText(/week 1, day 1 done/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Next workout" })).toBeVisible();
+    await expect(page.getByText(/Day B\s*Squat & Press/).first()).toBeVisible();
     await expect(page.getByText("Wednesday")).toBeVisible();
     // Reloading the summary is idempotent.
     await page.reload();
@@ -254,11 +253,8 @@ test("log the first session end to end (imperial) and see it everywhere", async 
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/done for today/i);
     await expect(page.getByText(/Next up is/)).toContainText("Day B — Squat & Press");
     await expect(page.getByRole("list", { name: "This week" }).getByRole("listitem", { name: /Monday: Day A — Squat & Bench, Done/ })).toBeVisible();
-    await expect(page.getByText("1 / 3 sessions")).toBeVisible();
-    await expect(page.getByRole("link", { name: /Workouts 1 Completed/ })).toBeVisible();
-    await expect(page.getByText("1 of 36 sessions — week 1 of 12")).toBeVisible();
-    await expect(page.getByText("3%")).toBeVisible();
-    await expect(page.getByRole("link", { name: /Completed Day A — Squat & Bench/ })).toBeVisible();
+    await expect(page.getByText("1 of 3 workouts done")).toBeVisible();
+    await expect(page.getByText(/1 of 36 workouts done\. You are in week 1 of 12\./)).toBeVisible();
 
     await page.goto("/programs/first-barbell");
     await expect(page.getByText("Current program")).toBeVisible();

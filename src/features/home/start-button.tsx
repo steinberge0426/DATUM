@@ -3,13 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Play } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, type ButtonVariant } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { apiFetch } from "@/lib/api-client";
 
 type Props =
-  | { kind: "program"; enrollmentId: string; weekNumber: number; dayNumber: number; label?: string; size?: "lg" | "xl"; variant?: "primary" | "secondary"; className?: string }
-  | { kind: "empty"; name?: string; label?: string; size?: "lg" | "xl"; variant?: "primary" | "secondary"; className?: string };
+  | { kind: "program"; enrollmentId: string; weekNumber: number; dayNumber: number; label?: string; size?: "lg" | "xl"; variant?: ButtonVariant; className?: string }
+  | { kind: "empty"; name?: string; label?: string; size?: "lg" | "xl"; variant?: ButtonVariant; className?: string };
 
 export function StartWorkoutButton(props: Props) {
   const router = useRouter();
@@ -39,7 +39,7 @@ export function StartWorkoutButton(props: Props) {
       onClick={start}
       disabled={pending}
       className={props.className}
-      icon={<Play className="size-5" fill="currentColor" strokeWidth={0} />}
+      icon={(props.variant ?? "primary") === "primary" ? <Play className="size-4" fill="currentColor" strokeWidth={0} /> : undefined}
     >
       {pending ? "Loading workout…" : props.label ?? "Start workout"}
     </Button>

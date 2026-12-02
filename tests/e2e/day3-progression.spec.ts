@@ -46,11 +46,13 @@ test("loads go up only after a clean session; a missed set is never bumped the f
   await test.step("Wed 7 Jan, Day B: squat shows last time and +5 kg; the press has no history", async () => {
     await clock.set("2026-01-07T09:00:00Z");
     await page.goto("/");
-    await expect(page.getByText("Week 01 / Day 02")).toBeVisible();
-    const row = page.getByRole("region", { name: "Exercises today" }).getByRole("listitem").filter({ hasText: SQUAT });
-    await expect(row).toContainText("Last 60 × 5");
-    await expect(row).toContainText("65 × 5");
-    const ohpRow = page.getByRole("region", { name: "Exercises today" }).getByRole("listitem").filter({ hasText: OHP });
+    await expect(page.getByText(/Week 1 of 12, day 2\./)).toBeVisible();
+    // The lead lift's last top set sits in the hero pill; the table carries today's targets.
+    const hero = page.getByRole("region", { name: "Today", exact: true });
+    await expect(hero).toContainText(/Last time\s*60 kg × 5/);
+    const row = page.getByRole("region", { name: "Exercises today" }).getByRole("row").filter({ hasText: SQUAT });
+    await expect(row).toContainText("65 kg × 5");
+    const ohpRow = page.getByRole("region", { name: "Exercises today" }).getByRole("row").filter({ hasText: OHP });
     await expect(ohpRow).toContainText("Find your load");
 
     await startTodaysWorkout(page, SQUAT);
@@ -120,14 +122,13 @@ test("loads go up only after a clean session; a missed set is never bumped the f
   await test.step("Wed 14 Jan, Day A: squat and bench go up again, the row does not", async () => {
     await clock.set("2026-01-14T09:00:00Z");
     await page.goto("/");
-    await expect(page.getByText("Week 02 / Day 02")).toBeVisible();
+    await expect(page.getByText(/Week 2 of 12, day 2\./)).toBeVisible();
     const region = page.getByRole("region", { name: "Exercises today" });
-    await expect(region.getByRole("listitem").filter({ hasText: SQUAT })).toContainText("75 × 5");
-    await expect(region.getByRole("listitem").filter({ hasText: BENCH })).toContainText("47.5 × 5");
-    const rowRow = region.getByRole("listitem").filter({ hasText: ROW });
-    await expect(rowRow).toContainText("Last 42.5 × 5");
-    await expect(rowRow).not.toContainText("45 × 5");
-    await expect(rowRow).toContainText("40 × 5");
+    await expect(region.getByRole("row").filter({ hasText: SQUAT })).toContainText("75 kg × 5");
+    await expect(region.getByRole("row").filter({ hasText: BENCH })).toContainText("47.5 kg × 5");
+    const rowRow = region.getByRole("row").filter({ hasText: ROW });
+    await expect(rowRow).not.toContainText("45 kg × 5");
+    await expect(rowRow).toContainText("40 kg × 5");
 
     await startTodaysWorkout(page, SQUAT);
     expect(await targetOf(page, SQUAT)).toEqual({ previous: "70 × 5", target: "75 × 5" });

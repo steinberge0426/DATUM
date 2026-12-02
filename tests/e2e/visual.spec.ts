@@ -14,6 +14,7 @@ import { demoCredentials, rows, signIn, userIdByEmail } from "./helpers";
 const OUT = path.resolve(process.cwd(), "test-results/visual");
 /* The demo's open workout is discovered from the database in beforeAll (the seed assigns random ids). */
 let openWorkoutId = "c1f2fb6a-dcc8-497d-b06a-480e1d65b43c";
+let summaryWorkoutId = "";
 /* The design boards are drawn for Tuesday 1 December 2026 (a session-due day); pin the clock so
  * captures show the same state as the boards. */
 const VISUAL_NOW = "2026-12-01T10:00:00Z";
@@ -85,6 +86,8 @@ test.describe("visual capture", () => {
     if (demoId) {
       const open = await rows<{ id: string }>("select id from workouts where user_id = ? and status = 'in_progress' order by started_at desc limit 1", [demoId]).catch(() => []);
       if (open[0]?.id) openWorkoutId = open[0].id;
+      const done = await rows<{ id: string }>("select id from workouts where user_id = ? and status = 'completed' order by completed_at desc limit 1", [demoId]).catch(() => []);
+      if (done[0]?.id) summaryWorkoutId = done[0].id;
     }
     await dpage.goto("/");
     const progHref = await dpage
@@ -320,6 +323,7 @@ function pageSpecs(): PageSpec[] {
     { name: "home", url: "/", role: "demo" },
     { name: "workout-picker", url: "/workout", role: "demo" },
     { name: "workout-open", url: `/workout/${openWorkoutId}`, role: "demo" },
+    { name: "summary", url: `/workout/${summaryWorkoutId}/summary`, role: "demo" },
     { name: "programs", url: "/programs", role: "demo" },
     { name: "program-detail", url: `/programs/${programSlug}`, role: "demo" },
     { name: "exercises", url: "/exercises", role: "demo" },
@@ -346,7 +350,9 @@ function pageSpecs(): PageSpec[] {
   ];
   if (adminProgramId) specs.push({ name: "admin-program-builder", url: `/admin/programs/${adminProgramId}`, role: "admin" });
   if (adminExerciseId) specs.push({ name: "admin-exercise-detail", url: `/admin/exercises/${adminExerciseId}`, role: "admin" });
-  return specs;
+  // VISUAL_PAGES=home,login narrows a run to the pages being worked on.
+  const only = process.env.VISUAL_PAGES?.split(",").map((s) => s.trim()).filter(Boolean);
+  return only?.length ? specs.filter((s) => only.includes(s.name)) : specs;
 }
 
 function ctxOptions(vp: { width: number; height: number }) {

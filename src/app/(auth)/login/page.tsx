@@ -14,29 +14,29 @@ async function LoginWithNext({ searchParams }: { searchParams: Promise<{ next?: 
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <div className="flex flex-1 flex-col lg:justify-center">
+    <div className="flex flex-1 flex-col">
       <Suspense>
         <RedirectIfSignedIn />
       </Suspense>
-      <header>
-        <h1 className="text-display text-[56px] text-ink">Sign in</h1>
+      <header className="border-b border-line-faint pb-[22px]">
+        <h1 className="text-display text-[64px] text-ink">Sign in</h1>
       </header>
-      <div className="mt-7 pb-8">
+      <div className="mt-6">
         <Suspense fallback={<LoginForm />}>
           <LoginWithNext searchParams={searchParams as Promise<{ next?: string }>} />
         </Suspense>
       </div>
       {process.env.NODE_ENV !== "production" ? (
-        <p className="mb-8 mt-6 rounded-soft border border-dashed border-line-strong px-3.5 py-3 text-[12px] leading-relaxed text-ink-3">
-          Development: demo and admin credentials are in <code>.env.local</code> (DEMO_EMAIL / DEMO_PASSWORD) after running <code>npm run db:seed</code>.
+        <p className="mt-6 text-meta text-ink-3">
+          Development: demo and admin credentials are in <code>.env.local</code> (DEMO_EMAIL / DEMO_PASSWORD) after <code>npm run db:seed</code>.
         </p>
       ) : null}
-      <div className="mt-auto flex items-center justify-between gap-4 border-t border-line pt-[20px] lg:mt-10">
-        <span className="text-[13px] text-ink-2">New to DATUM?</span>
-        <ButtonLink href="/signup" variant="secondary" className="border-chalk hover:border-chalk">
+      <footer className="mt-auto flex items-center justify-between gap-4 border-t border-line pt-5 lg:mt-10">
+        <span className="text-[13px] text-iron-200">New to DATUM?</span>
+        <ButtonLink href="/signup" variant="chalk" size="lg" className="tracking-[0.06em]">
           Create account
         </ButtonLink>
-      </div>
+      </footer>
     </div>
   );
 }

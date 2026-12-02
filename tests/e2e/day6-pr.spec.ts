@@ -27,7 +27,7 @@ test("beating a stored best is a PR everywhere, exactly once", async ({ page, cl
       { name: BENCH, sets: 3, weight: "40", reps: "5", rir: "2" },
     ]);
     expect((await dbWorkout(id)).pr_count).toBe(0);
-    await expect(page.locator("dl").first()).toContainText(/Records\s*00/);
+    await expect(page.getByRole("region", { name: "New record" })).toHaveCount(0);
     const baseline = await dbRecords(userId, "barbell-bench-press");
     expect(baseline.every((r) => r.previous_value == null)).toBe(true);
     // Baseline e1RM for 40 × 5 = 46.67 kg.
@@ -58,12 +58,12 @@ test("beating a stored best is a PR everywhere, exactly once", async ({ page, cl
   });
 
   await test.step("the summary headlines the PR with the Epley e1RM", async () => {
-    await expect(page.locator("dl").first()).toContainText(/Records\s*01\s*PR/);
-    const pr = page.getByRole("region", { name: "New PR" });
+    const pr = page.getByRole("region", { name: "New record" });
+    await expect(pr).toBeVisible();
     await expect(pr.getByRole("link", { name: BENCH })).toBeVisible();
-    await expect(pr).toContainText("50 × 6");
-    await expect(pr).toContainText(/Est\. 1RM\s*60 kg/);
-    await expect(pr).toContainText("was 46.75 kg · +13.25");
+    await expect(pr).toContainText("50 kg × 6 reps");
+    await expect(pr).toContainText(/Estimated 1-rep max\s*60 kg/);
+    await expect(pr).toContainText(/Was 46\.75 kg\s*\+13\.25 kg/);
     const w = await dbWorkout(fridayId);
     expect(w.pr_count).toBe(1);
     const records = await dbRecords(userId, "barbell-bench-press");
@@ -79,7 +79,6 @@ test("beating a stored best is a PR everywhere, exactly once", async ({ page, cl
   await test.step("reloading the summary and re-finishing do not duplicate the record", async () => {
     const before = (await dbRecords(userId)).length;
     await page.reload();
-    await expect(page.locator("dl").first()).toContainText(/Records\s*01/);
     await page.goto(`/workout/${fridayId}`);
     await expect(page).toHaveURL(/\/summary$/);
     // Same-origin fetch from the page, the way the app itself calls it.
@@ -133,9 +132,8 @@ test("dashboard PR and volume tiles follow the app clock", async ({ page, clock 
   await startTodaysWorkout(page, SQUAT);
   await runSession(page, clock, [{ name: BENCH, sets: 1, weight: "50", reps: "6", rir: "1" }]);
   await page.goto("/");
-  await expect(page.getByRole("link", { name: /PRs \/ 30 days 1/ })).toBeVisible();
   // Monday's 3 × 40 × 5 (600 kg) is still inside the 7-day window on Friday, plus Friday's 50 × 6.
-  await expect(page.getByText(/Volume \/ 7 days\s*900\s*kg/)).toBeVisible();
+  await expect(page.getByText(/Lifted, 7 days\s*900\s*KG/)).toBeVisible();
   await page.goto("/progress/records");
   await expect(page.locator("dl").first()).toContainText(/Last 90 d\s*1/);
 });

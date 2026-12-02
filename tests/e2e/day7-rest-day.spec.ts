@@ -29,19 +29,19 @@ test("rest day home, bodyweight log / edit / delete, meal log / edit / delete", 
     await expect(page.getByText("Rest day", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/recover today/i);
     await expect(page.getByText(/Next up is/)).toContainText(/Day B — Squat & Press\s*tomorrow/);
-    await expect(page.getByText("Next session · Tomorrow")).toBeVisible();
+    await expect(page.getByText("Next workout tomorrow")).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: /Day B\s*Squat & Press/ })).toBeVisible();
-    await expect(page.getByText("Week 01 / Day 02")).toBeVisible();
+    await expect(page.getByText(/Week 1 of 12, day 2\./)).toBeVisible();
     await expect(page.locator("main").getByRole("button", { name: "Start workout" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Train Day B today instead" })).toBeVisible();
     const week = page.getByRole("list", { name: "This week" });
     await expect(week.getByRole("listitem", { name: /Monday: Day A — Squat & Bench, Done/ })).toBeVisible();
     await expect(week.getByRole("listitem", { name: /Tuesday: Rest day, Rest/ })).toBeVisible();
     await expect(week.getByRole("listitem", { name: /Wednesday: Day B — Squat & Press, Next/ })).toBeVisible();
-    await expect(page.getByText("1 / 3 sessions")).toBeVisible();
-    await expect(page.getByText("1 of 36 sessions — week 1 of 12")).toBeVisible();
-    await expect(page.getByText(/This week\s*1\/3/)).toBeVisible();
-    await page.getByRole("link", { name: /Completed Day A — Squat & Bench/ }).click();
+    await expect(page.getByText("1 of 3 workouts done")).toBeVisible();
+    await expect(page.getByText(/1 of 36 workouts done\. You are in week 1 of 12\./)).toBeVisible();
+    // Recent activity is a wide-screen column; phones reach yesterday's workout through History.
+    await page.goto(`/history/${mondayId}`);
     await expect(page).toHaveURL(new RegExp(`/history/${mondayId}$`));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Day A — Squat & Bench");
     await page.goto("/history");

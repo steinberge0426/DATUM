@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Field, FormError, Input } from "@/components/ui/form";
+import { PlasmaBlob } from "@/components/ui/plasma";
 import {
   forgotPasswordAction,
   loginAction,
@@ -30,7 +31,7 @@ export function LoginForm({ next }: { next?: string }) {
   const [state, action, pending] = useActionState(loginAction, undefined);
   useClearUserCache();
   return (
-    <form action={action} className="flex flex-col gap-[18px]" noValidate>
+    <form action={action} className="flex flex-col gap-5" noValidate>
       <input type="hidden" name="next" value={next ?? "/"} />
       <FormError message={state?.error} />
       <Field label="Email" htmlFor="email" error={fe(state, "email")}>
@@ -41,13 +42,17 @@ export function LoginForm({ next }: { next?: string }) {
           <Input id="password" name="password" type="password" autoComplete="current-password" required aria-invalid={!!fe(state, "password")} className="relative z-10 h-14" />
         </Field>
         {/* Sits in the label row; the input above is raised so it wins any overlap. */}
-        <Link href="/forgot-password" className="absolute -right-2 -top-[15px] inline-flex h-11 items-center px-2 text-[11px] font-bold uppercase tracking-[0.06em] text-ink-2 hover:text-ink">
+        <Link href="/forgot-password" className="absolute -right-2 -top-3.5 inline-flex h-11 items-center px-2 text-[12px] font-bold text-ink-2 hover:text-ink">
           Forgot?
         </Link>
       </div>
-      <Button type="submit" variant="primary" size="xl" className="mt-1.5 w-full" disabled={pending}>
-        {pending ? "Signing in…" : "Sign in"}
-      </Button>
+      {/* The one blue thing on the screen emits the light: a field drifts under the button. */}
+      <div className="relative mt-2">
+        <PlasmaBlob style={{ left: 40, top: -50, width: 270, height: 170 }} />
+        <Button type="submit" variant="primary" size="xl" className="relative w-full" disabled={pending}>
+          {pending ? "Signing in…" : "Sign in"}
+        </Button>
+      </div>
     </form>
   );
 }
@@ -61,7 +66,7 @@ export function SignupForm() {
     setTz(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
   }, []);
   return (
-    <form action={action} className="flex flex-col gap-[18px]" noValidate>
+    <form action={action} className="flex flex-col gap-5" noValidate>
       <input type="hidden" name="timezone" value={tz} />
       <FormError message={state?.error} />
       <Field label="Name" htmlFor="name" error={fe(state, "name")}>
@@ -73,7 +78,7 @@ export function SignupForm() {
       <Field label="Password" htmlFor="password" error={fe(state, "password")} hint="At least 8 characters. Stored hashed, never in plain text.">
         <Input id="password" name="password" type="password" autoComplete="new-password" required minLength={8} aria-invalid={!!fe(state, "password")} className="h-14" />
       </Field>
-      <Button type="submit" variant="primary" size="xl" className="mt-1.5 w-full" disabled={pending}>
+      <Button type="submit" variant="primary" size="xl" className="mt-2 w-full" disabled={pending}>
         {pending ? "Creating account…" : "Create account"}
       </Button>
     </form>
@@ -90,7 +95,7 @@ export function ForgotForm() {
     );
   }
   return (
-    <form action={action} className="flex flex-col gap-[18px]" noValidate>
+    <form action={action} className="flex flex-col gap-5" noValidate>
       <FormError message={state?.error} />
       <Field label="Email" htmlFor="email" error={fe(state, "email")}>
         <Input id="email" name="email" type="email" autoComplete="email" required aria-invalid={!!fe(state, "email")} className="h-14" />
@@ -117,7 +122,7 @@ export function ResetForm({ token }: { token: string }) {
     );
   }
   return (
-    <form action={action} className="flex flex-col gap-[18px]" noValidate>
+    <form action={action} className="flex flex-col gap-5" noValidate>
       <input type="hidden" name="token" value={token} />
       <FormError message={state?.error ?? fe(state, "token")} />
       <Field label="New password" htmlFor="password" error={fe(state, "password")}>
