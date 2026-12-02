@@ -17,7 +17,9 @@ const eslintConfig = defineConfig([
     ".design-canvas/**",
     // Session worktrees live under .claude/ (their .next builds are not app code).
     ".claude/**",
-  ]),
+    // Playwright output (git-ignored): the HTML report ships minified bundles.
+    "test-results/**",
+  ]),
 ]);
 
 export default eslintConfig;
