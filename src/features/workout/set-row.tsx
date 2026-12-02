@@ -24,9 +24,14 @@ export type SetRowProps = {
   onMenu: () => void;
 };
 
-/* The set table: SET / WEIGHT / REPS / RIR / LOG. Child rows (drops, myo, rest-pause) indent and narrow the number column. */
-const COLS = "grid-cols-[52px_minmax(0,1fr)_minmax(0,1fr)_56px_64px]";
-const CHILD_COLS = "grid-cols-[32px_minmax(0,1fr)_minmax(0,1fr)_56px_64px]";
+/*
+ * The set table: SET / WEIGHT / REPS / RIR / LOG. One template drives the head row (in the
+ * exercise card) and every set row, so heads and figures share their columns. Child rows (drops,
+ * myo, rest-pause) indent and narrow the number column.
+ */
+export const SET_COLS = "grid-cols-[52px_minmax(0,1fr)_minmax(0,1fr)_56px_64px]";
+export const CHILD_COLS = "grid-cols-[32px_minmax(0,1fr)_minmax(0,1fr)_56px_64px]";
+const COLS = SET_COLS;
 
 function NumberField({
   value,
