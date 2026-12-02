@@ -67,7 +67,7 @@ export function SearchInput() {
         enterKeyHint="search"
         maxLength={100}
         value={value}
-        placeholder="Bench press, Foundation Strength, Upper A…"
+        placeholder="Bench press, Push Pull Legs, Heavy Lower…"
         onChange={(e) => {
           const v = e.target.value;
           setValue(v);
@@ -111,7 +111,7 @@ export function SearchInputFallback() {
         Search exercises, programs and workouts
       </label>
       <Search className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-ink-2" aria-hidden />
-      <input id="global-search-fallback" name="q" type="search" autoComplete="off" placeholder="Bench press, Foundation Strength, Upper A…" className={cn(fieldClass, "pr-3.5")} />
+      <input id="global-search-fallback" name="q" type="search" autoComplete="off" placeholder="Bench press, Push Pull Legs, Heavy Lower…" className={cn(fieldClass, "pr-3.5")} />
     </form>
   );
 }

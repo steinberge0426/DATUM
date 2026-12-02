@@ -20,6 +20,7 @@ export const EQUIPMENT = [
   "pullup_bar",
   "bench",
   "bodyweight",
+  "strongman",
 ] as const satisfies readonly Equipment[];
 
 export const MUSCLES = [

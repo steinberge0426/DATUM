@@ -10,7 +10,7 @@ import { getProgramById } from "@/server/services/program-content";
 
 export type ActionResult = { ok?: boolean; error?: string } | undefined;
 
-const EQUIPMENT = ["barbell", "dumbbell", "cable", "machine", "smith_machine", "kettlebell", "bands", "pullup_bar", "bench", "bodyweight"] as const;
+const EQUIPMENT = ["barbell", "dumbbell", "cable", "machine", "smith_machine", "kettlebell", "bands", "pullup_bar", "bench", "bodyweight", "strongman"] as const;
 
 const onboardingSchema = z
   .object({

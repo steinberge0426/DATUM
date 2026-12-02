@@ -170,11 +170,14 @@ export function prescriptionFor(sets: (typeof programDaySets.$inferSelect)[]) {
   const maxs = working.map((s) => s.targetRepsMax ?? s.targetRepsMin ?? 8);
   const rirs = working.map((s) => s.targetRir).filter((x): x is number => x != null);
   const durations = working.map((s) => s.targetDurationSec).filter((x): x is number => x != null);
+  const distances = working.map((s) => s.targetDistanceM).filter((x): x is number => x != null);
   return {
     sets: allWorking.length,
     repsMin: Math.min(...mins),
     repsMax: Math.max(...maxs),
     targetRir: rirs.length ? Math.min(...rirs) : null,
     durationSec: durations.length && working.every((s) => s.targetRepsMin == null) ? Math.max(...durations) : null,
+    /** Carries and sled work: metres per set, when every working set is a distance. */
+    distanceM: distances.length && working.every((s) => s.targetRepsMin == null) ? Math.max(...distances) : null,
   };
 }

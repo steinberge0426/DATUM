@@ -4,12 +4,14 @@
  * Kept separate from seed.ts because that script's expander is a closure inside main().
  */
 import { EXERCISES, SUBSTITUTIONS } from "../../scripts/seed-data/exercises";
-import { PROGRAMS, RESEARCH_PROGRAMS, type ProgramTemplate } from "../../scripts/seed-data/programs";
+import { PROGRAMS, type ProgramTemplate } from "../../scripts/seed-data/programs";
+import { QA_TEMPLATES } from "./qa-templates";
 import type { SyncOp, SetState } from "@/lib/workout-types";
 
 const id = () => crypto.randomUUID();
 
-export const TEMPLATES: ProgramTemplate[] = [...PROGRAMS, ...RESEARCH_PROGRAMS];
+/** The catalogue plus two retired templates the progression tests pin (tests/integration/qa-templates.ts). */
+export const TEMPLATES: ProgramTemplate[] = [...PROGRAMS, ...QA_TEMPLATES];
 
 /** Inserts every library exercise (published) plus curated substitutions. Returns slug -> id. */
 export async function seedLibrary(): Promise<Map<string, string>> {
@@ -120,7 +122,7 @@ export async function seedProgram(slug: string, exId: Map<string, string>): Prom
           const base = { id: id(), dayExerciseId: pdeId, setNumber: ++n, restSec: sch.rest, targetRir: sch.rir };
           if (tracking === "duration") rows.push({ ...base, setType: "working", targetDurationSec: item.fixed?.durationSec ?? 45 });
           else if (tracking === "calories") rows.push({ ...base, setType: "working", targetDurationSec: 30 });
-          else if (tracking === "distance") rows.push({ ...base, setType: "working", targetDistanceM: 40 });
+          else if (tracking === "distance") rows.push({ ...base, setType: "working", targetDistanceM: item.fixed?.distanceM ?? 40 });
           else
             rows.push({
               ...base,

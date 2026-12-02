@@ -8,7 +8,7 @@ import { feetInchesToCm } from "@/domain/units";
 
 export type ProfileFormState = { ok?: boolean; message?: string; error?: string; fieldErrors?: Record<string, string[] | undefined> } | undefined;
 
-const EQUIPMENT = ["barbell", "dumbbell", "cable", "machine", "smith_machine", "kettlebell", "bands", "pullup_bar", "bench", "bodyweight"] as const;
+const EQUIPMENT = ["barbell", "dumbbell", "cable", "machine", "smith_machine", "kettlebell", "bands", "pullup_bar", "bench", "bodyweight", "strongman"] as const;
 
 export async function updateNameAction(_: ProfileFormState, form: FormData): Promise<ProfileFormState> {
   const user = await requireUser();

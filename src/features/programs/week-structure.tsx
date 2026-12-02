@@ -141,15 +141,16 @@ export type DayTableExercise = {
   notes: string | null;
   warmupSets?: number;
   exercise: { slug: string; name: string };
-  prescription: { sets: number; repsMin: number; repsMax: number; durationSec?: number | null } | null;
+  prescription: { sets: number; repsMin: number; repsMax: number; durationSec?: number | null; distanceM?: number | null } | null;
   sets: unknown[];
 };
 
-/** "4 × 6–8" / "3 × 45 sec": the SETS × REPS cell, read under the column head that names it. */
+/** "4 × 6–8" / "3 × 45 sec" / "3 × 20 m": the SETS × REPS cell, read under the column head that names it. */
 function setsCell(e: DayTableExercise): string {
   const p = e.prescription;
   if (!p) return `${e.sets.length} sets`;
   if (p.durationSec) return `${p.sets} × ${p.durationSec} sec`;
+  if (p.distanceM) return `${p.sets} × ${p.distanceM} m`;
   return `${p.sets} × ${repRange(p.repsMin, p.repsMax)}`;
 }
 

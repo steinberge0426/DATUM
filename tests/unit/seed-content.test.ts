@@ -1,7 +1,8 @@
 /** QA: the authored library and programs (scripts/seed-data) are internally consistent. */
 import { describe, expect, it } from "vitest";
 import { EXERCISES, SUBSTITUTIONS } from "../../scripts/seed-data/exercises";
-import { PROGRAMS, RESEARCH_PROGRAMS, DEMO_START_KG } from "../../scripts/seed-data/programs";
+import { PROGRAMS, DEMO_START_KG } from "../../scripts/seed-data/programs";
+import { QA_TEMPLATES } from "../integration/qa-templates";
 
 const slugs = new Set(EXERCISES.map((e) => e.slug));
 
@@ -17,7 +18,7 @@ describe("seed content", () => {
   });
 
   it("every program references known exercises, has one weekday per training day and a sane scheme", () => {
-    for (const p of [...PROGRAMS, ...RESEARCH_PROGRAMS]) {
+    for (const p of [...PROGRAMS, ...QA_TEMPLATES]) {
       expect(p.defaultWeekdays.length, `${p.slug}: weekdays vs days`).toBe(p.days.length);
       expect(new Set(p.defaultWeekdays).size).toBe(p.defaultWeekdays.length);
       expect(p.defaultWeekdays.every((d) => d >= 1 && d <= 7)).toBe(true);

@@ -8,7 +8,7 @@ import { startRecommendedAction } from "@/app/(app)/onboarding/actions";
 
 /**
  * Starts a recommended program on its default days. The visible label can be short ("START PROGRAM",
- * "START"); the accessible name always says which program, so "Start Foundation Strength" is what
+ * "START"); the accessible name always says which program, so "Start Texas Method" is what
  * a screen reader (and the journey specs) hear.
  */
 export function StartRecommendedButton({

@@ -126,7 +126,8 @@ export type Equipment =
   | "bands"
   | "pullup_bar"
   | "bench"
-  | "bodyweight";
+  | "bodyweight"
+  | "strongman"; // log, yoke, stones, sandbag, sled
 
 export const profiles = sqliteTable("profiles", {
   userId: text("user_id")

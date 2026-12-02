@@ -31,12 +31,12 @@ How DATUM applies this: see "Applied changes" below.
 
 | Area | Before | After | Basis |
 |---|---|---|---|
-| Accessory rest (Foundation Strength, Volume Split, Dumbbell Foundations, Peak, Athletic Base) | 60–75 s | 90 s | Rest section |
+| Accessory rest (the original catalogue) | 60–75 s | 90 s | Rest section |
 | Main-lift rest | 150–240 s | unchanged (2.5–4 min) | Rest section; strength benefits from ≥3 min |
 | Main-lift effort | RIR 3 → 1 across each block, never planned failure | unchanged | Effort section: strength is similar across RIR; failure adds fatigue |
 | Isolation work late in blocks | RIR 1–0 | unchanged | Hypertrophy benefits from sets closer to failure |
-| Weekly volume (Foundation Strength) | about 10–13 direct sets per major muscle | unchanged | Volume section: at or above the ≥10 sets floor |
-| Lean Engine circuits | 45–60 s | unchanged, deliberately: density work for a fat-loss block | Trade-off noted to users in the program description |
+| Weekly volume (strength programs) | about 10–13 direct sets per major muscle | unchanged | Volume section: at or above the ≥10 sets floor |
+| Contest Cut accessory rests | 45–60 s | unchanged, deliberately: a shorter workout for a fat-loss block | Trade-off noted to users in the program description |
 | Nutrition protein suggestion | (see nutrition) | 1.6 g/kg/day, or 2.2 g/kg/day when the goal is fat loss | Protein section |
 
 ## Split choice and frequency
@@ -52,13 +52,21 @@ This section comes from a deep-research pass in which claims were adversarially 
 
 ### Applied to the program library
 
-| Program | Format | Why it exists |
-|---|---|---|
-| First Barbell (new) | Full-body A/B, 3 days, 3×5 linear progression | Beginner skill practice. The engine adds load each session while every rep stays clean |
-| Wave Strength (new) | 4 days, one main lift per day, 4-week waves of fives, threes and 5/3/1 at % of e1RM, AMRAP last set, deload | Intermediate strength through heavy loads plus periodisation. AMRAP results raise e1RM, so the next wave loads up |
-| Classic Split (new) | 5-day body-part split, 12–16 sets per muscle once a week | Split choice is equivalent when volume is matched, so preference-driven lifters get a split that hits the volume |
-| Foundation Strength | Upper/lower, 4 days, blocks with deloads | Strength-biased intermediate base |
-| Volume Split | PPL + upper/lower, 5 days | Hypertrophy at higher frequency |
-| Dumbbell Foundations, Peak, Lean Engine, Athletic Base | Various | Home and minimal equipment, peaking, fat loss, sport |
+The catalogue is modelled on what professional lifters and their coaches publish or are documented to run. Percentages are of the lifter's estimated max unless a method defines its own base (5/3/1's training weight is 90% of the best; the seed converts). Easy weeks appear where the method uses them; Westside and Sheiko do not plan them, and the catalogue follows suit.
+
+| Program | Modelled on | Format | Sources |
+|---|---|---|---|
+| First Barbell | Starting Strength novice linear progression (Mark Rippetoe) | Full-body A/B, 3 days, 12 weeks, 3×5, load added every clean workout | [Barbell Logic, novice LP explained](https://barbell-logic.com/starting-strength-novice-linear-progression/); [Lift Vault spreadsheet](https://liftvault.com/programs/strength/starting-strength-spreadsheet/) |
+| Texas Method | Glenn Pendlay / Mark Rippetoe | 3 days, 12 weeks: Monday 5×5 at 78% of the estimated max, Wednesday light at 62% (about 80% of Monday), Friday one set of five at 90% of the max the last Friday set, which is a new 5-rep best; bench and press alternate weekly; power cleans Friday | [Barbell Logic, The Texas Method explained](https://barbell-logic.com/the-texas-method-explained/) (structure, Wednesday at 80% of Monday); [Liftosaur, Texas Method](https://liftosaur.com/programs/texasmethod) (77 / 62 / 85% template); [Glenn Pendlay on the Texas Method](https://otpbooks.com/?p=32922) |
+| 5/3/1 Boring But Big | Jim Wendler | 4 days (press, deadlift, bench, squat), 12 weeks in 4-week cycles: 65/75/85%, 70/80/90%, 75/85/95% of a 90% training weight with the last set as many reps as possible, then 5×10 of the opposite lift at 50% of the training weight (3×10 in the light week); week 12 tests the training weight | [Wendler, Boring But Big](https://www.jimwendler.com/blogs/jimwendler-com/101077382-boring-but-big); [5/3/1 primer](https://thefitness.wiki/5-3-1-primer/) |
+| Sheiko Block | Boris Sheiko's routines #29–#32 | 3 days, 12 weeks: pressing every day (barbell bench twice, dumbbell once), squat Monday and Friday, deadlift Wednesday; ramps at 70–80% for 3–5 reps, 80–90% doubles and singles in weeks 9–11, a heavy single in week 12; good mornings, lunges, dumbbell pressing | [Liftosaur, Sheiko #29–#32](https://www.liftosaur.com/programs/sheiko-29-32); [PowerliftingToWin, Sizing Up Sheiko](https://powerliftingtowin.com/sheiko) |
+| Conjugate | Westside Barbell (Louie Simmons) | 4 days, 12 weeks in 3-week waves: heavy lower and upper days work up to a single on a lift that rotates weekly (box squat, deadlift, good morning; bench press, close-grip bench and floor press, from Westside's listed rotations); speed squats 12×2 / 10×2 / 8×2 at 50 / 55 / 60%, speed deadlift 6×2 / 5×2 / 4×2, speed bench 9×3 at 50%; accessories in Westside's tiers (multi-joint 4×5–8, single-joint 3–5×10–12, 3×15–20) | [Westside Barbell, The Basic Template Breakdown](https://www.westside-barbell.com/a/blog/the-basic-template-breakdown); [Starting Conjugate: basic workout template](https://www.westside-barbell.com/a/blog/starting-conjugate-basic-workout-template) |
+| Push Pull Legs | An off-season split IFBB pros such as Hunter Labrada publish | 6 days, 8 weeks: push A, pull A, legs A, push B, pull B, legs B; compounds 6–10, isolation 12–15, effort 3 → 1 reps in reserve, week 8 easy | [BarBend, Hunter Labrada's training split](https://barbend.com/news/hunter-labrada-new-training-split/); [BarBend, push/pull/legs split](https://barbend.com/push-pull-legs-workout-split/) |
+| Olympia Split | Jay Cutler's body-part split (chest, arms, back, off, shoulders, legs, off) with the FST-7 finisher Hany Rambod built for Phil Heath | 5 days (chest, arms, back, off, shoulders, legs, off), 8 weeks: compounds 4×8–10, then 7 sets of 8–12 on one isolation exercise with 30–45 s rest | [Fitness Volt, Jay Cutler's workout routine](https://fitnessvolt.com/jay-cutler-workout/); [Bodybuilding.com, Hany Rambod on FST-7](https://www.bodybuilding.com/fun/hany-rambod-fst-7-interview.htm); [BarBend on FST-7](https://barbend.com/?p=153806) |
+| Blood and Guts | Dorian Yates | 4 days (chest & biceps, back, shoulders & triceps, legs: the common four-day version; Yates's own week varied), 8 weeks: 1–2 warm-up sets then one working set to failure with forced reps, slow lowering; weeks 1–3 a rep short, 4–7 all out, 8 easy | [Fitness Volt, Blood and Guts for naturals](https://fitnessvolt.com/dorian-yates-workout-natural-bodybuilding) (the Mon / Tue / Thu / Fri layout); [Fitness Volt, Dorian Yates's workout](https://fitnessvolt.com/dorian-yates-workout/) (exercises, one to two sets to failure); [Boostcamp, Blood and Guts](https://www.boostcamp.app/users/6YxQD1-blood-and-guts-or-dorian-yates) (one all-out set, warm-ups) |
+| Strongman Base | Matt Mills's four-day strongman week; Chet Morjaria's event-day format | 4 days, 12 weeks: squat day, overhead day, deadlift and back day, events day (log 4×3, yoke and farmer's carries, sandbag carry, stone over bar 3×8 / 3×6 / 4×3 rotating moderate, heavy and fast); easy weeks 4 and 8, test week 12 | [EliteFTS, Training for strongman in a commercial gym](https://elitefts.com/blogs/training/training-for-strongman-in-a-commercial-gym); [Breaking Muscle, strongman event day](https://breakingmuscle.com/strongman-cycle-2-week-4-day-3/) |
+| Contest Cut | How bodybuilders train through a diet (same lifts, scaled intensity, more conditioning) | Upper/lower, 4 days, 8 weeks, heavy compounds kept, short accessory rests, interval finisher | [BarBend, Chris Bumstead's Olympia prep](https://barbend.com/?p=299750); DATUM's rest and effort notes above |
+
+Gaps: a lifter whose goal is general fitness, or who trains at home or with minimal equipment, has no program built for that in this catalogue; the recommendation scores the nearest match.
 
 The progress page counts weekly sets per muscle with the fractional method: 1 for a target muscle, 0.5 for one trained indirectly. It suggests 10 or more weekly sets for growth.

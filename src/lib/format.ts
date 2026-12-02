@@ -112,6 +112,7 @@ export const EQUIPMENT_LABEL: Record<string, string> = {
   pullup_bar: "Pull-up bar",
   bench: "Bench",
   bodyweight: "Bodyweight",
+  strongman: "Strongman gear",
 };
 
 /** For mid-sentence use: "today" / "tomorrow" lower-case, weekdays and dates keep their capitals. */

@@ -10,9 +10,10 @@ import { mkdirSync } from "node:fs";
 import { loadEnv } from "./env";
 import { runMigrations } from "./migrate";
 import { EXERCISES, SUBSTITUTIONS } from "./seed-data/exercises";
-import { DEMO_START_KG, PROGRAMS as BASE_PROGRAMS, RESEARCH_PROGRAMS, type ProgramTemplate } from "./seed-data/programs";
+import { DEMO_START_KG, PROGRAMS, type ProgramTemplate } from "./seed-data/programs";
 
-const PROGRAMS = [...BASE_PROGRAMS, ...RESEARCH_PROGRAMS];
+/** The demo athlete follows this program (4 days a week, 12 weeks; today falls in its week 6). */
+const DEMO_PROGRAM = "five-three-one";
 
 loadEnv();
 
@@ -195,7 +196,7 @@ async function main() {
             };
             if (tracking === "duration") rows.push({ ...base, setType: "working", targetDurationSec: item.fixed?.durationSec ?? 45 });
             else if (tracking === "calories") rows.push({ ...base, setType: "working", targetDurationSec: 30 });
-            else if (tracking === "distance") rows.push({ ...base, setType: "working", targetDistanceM: 40 });
+            else if (tracking === "distance") rows.push({ ...base, setType: "working", targetDistanceM: item.fixed?.distanceM ?? 40 });
             else
               rows.push({
                 ...base,
@@ -228,20 +229,20 @@ async function main() {
     .where(eq(S.profiles.userId, demoId));
 
   const today = todayInTz(tz);
-  // Enrolled five weeks ago, so today falls in week 6 of Foundation Strength.
+  // Enrolled five weeks ago, so today falls in week 6 of the demo program.
   const weekStart = startOfWeek(today, 1);
   const startDate = addDays(weekStart, -35);
   const todayIso = ((new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
   // Make sure today is a training day for the demo: shift the default pattern if needed.
   const base = [1, 2, 4, 5];
   const weekdays = base.includes(todayIso) ? base : [todayIso, ((todayIso) % 7) + 1, ((todayIso + 2) % 7) + 1, ((todayIso + 3) % 7) + 1].sort((a, b) => a - b);
-  const foundationId = programIds.get("foundation-strength")!;
-  await enroll(demoId, foundationId, { startDate, trainingWeekdays: weekdays });
+  const demoProgramId = programIds.get(DEMO_PROGRAM)!;
+  await enroll(demoId, demoProgramId, { startDate, trainingWeekdays: weekdays });
   await db.update(S.programEnrollments).set({ createdAt: new Date(`${startDate}T08:00:00Z`) }).where(eq(S.programEnrollments.userId, demoId));
   await db.update(S.activityEvents).set({ occurredAt: new Date(`${startDate}T08:00:00Z`) }).where(eq(S.activityEvents.userId, demoId));
 
   const active = (await getActiveEnrollment(demoId))!;
-  const daysPerWeek = 4;
+  const daysPerWeek = PROGRAMS.find((p) => p.slug === DEMO_PROGRAM)!.days.length;
   const skip = new Set([slotKey(3, 4)]); // one missed session in week 3 keeps the data honest
   let simulated = 0;
 
@@ -263,13 +264,23 @@ async function main() {
           t += (s.setType === "warmup" ? 90 : 150 + Math.floor(rand() * 60)) * 1000;
           let weightKg = s.weightKg;
           if (weightKg == null && startKg != null) {
-            weightKg = s.setType === "warmup" ? Math.round(startKg * 0.6 * 2) / 2 : startKg;
+            // First exposure (no estimated max yet): the start load is a solid set of five. Ramps climb
+            // to it, and sets of ten (the 5 × 10 work) run at about half of it.
+            const idx = Math.min(working.indexOf(s), 2);
+            const scale = s.setType === "warmup" ? 0.6 : (s.targetRepsMax ?? 5) >= 10 ? 0.55 : [0.8, 0.9, 1][idx < 0 ? 2 : idx];
+            weightKg = Math.round(startKg * scale * 2) / 2;
           }
           let reps = s.reps ?? s.targetRepsMax ?? 8;
           let rir: number | null = null;
           let durationSec = s.durationSec;
           let calories: number | null = null;
-          if (ex.exercise.trackingType === "weight_reps" && s.setType !== "warmup") {
+          if (ex.exercise.trackingType === "weight_reps" && s.setType === "amrap" && weightKg && startKg != null) {
+            // "As many reps as you can": what a lifter whose five-rep load is startKg gets at this weight,
+            // one rep short of failure. A strong set raises the estimated max, as the program intends.
+            const max = startKg * (1 + 5 / 30);
+            reps = Math.max(s.targetRepsMin ?? 1, Math.min(15, Math.round(30 * (max / weightKg - 1)) - 1));
+            rir = 1;
+          } else if (ex.exercise.trackingType === "weight_reps" && s.setType !== "warmup") {
             // Mostly hit the target; occasionally beat it or fall one short on the last set.
             const roll = rand();
             const isLast = s.id === working[working.length - 1]?.id;

@@ -64,7 +64,7 @@ const TOKEN_HEX = new Set(
 let demoState: string;
 let adminState: string;
 let newcomerState: string;
-let programSlug = "foundation-strength";
+let programSlug = "five-three-one";
 let historyDetail = "/history";
 let adminProgramId: string | null = null;
 let adminExerciseId: string | null = null;
