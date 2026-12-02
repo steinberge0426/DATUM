@@ -246,7 +246,7 @@ function ExerciseBlock({ ex, groupLabel, units, record }: { ex: DetailExercise; 
           {ex.sets.map((s, i) => {
             const warm = s.setType === "warmup";
             return (
-              <TableRow key={s.id} columns={cols} className={cn("min-h-[52px] py-2", warm && "bg-surface-sunk border-line-faint")}>
+              <TableRow key={s.id} as="div" columns={cols} className={cn("min-h-[52px] py-2", warm && "bg-surface-sunk border-line-faint")}>
                 <Cell column={cols[0]} className={cn("font-semicondensed text-[13px] font-extrabold uppercase tracking-[0.04em] tnum", warm ? "text-ink-3" : "text-ink")}>
                   {numbers[i]}
                 </Cell>

@@ -54,13 +54,14 @@ function Options({ current, group, grow }: { current: FilterValues; group: (type
   );
 }
 
-function Groups({ current, omit }: { current: FilterValues; omit?: FilterKey }) {
+/** `tidy` lays each group on a two-column grid so the rail's chips share their edges instead of wrapping ragged (QA V-22). */
+function Groups({ current, omit, tidy }: { current: FilterValues; omit?: FilterKey; tidy?: boolean }) {
   return (
     <div className="space-y-5">
       {GROUPS.filter((g) => g.key !== omit).map((g) => (
         <fieldset key={g.key} className="min-w-0">
           <legend className="mb-2 text-meta text-ink-2">{g.label}</legend>
-          <ul className="flex flex-wrap gap-1.5">
+          <ul className={tidy ? "grid grid-cols-2 gap-1.5 [&>li]:min-w-0 [&_a]:w-full [&_a]:px-2" : "flex flex-wrap gap-1.5"}>
             <Options current={current} group={g} />
           </ul>
         </fieldset>
@@ -110,7 +111,7 @@ export function ProgramFilters({ current, count, countLine }: { current: FilterV
               </Link>
             ) : null}
           </div>
-          <Groups current={current} />
+          <Groups current={current} tidy />
         </div>
       </aside>
     </>

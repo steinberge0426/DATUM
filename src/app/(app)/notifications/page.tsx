@@ -86,12 +86,9 @@ async function Notifications() {
                     {isUnread ? <span className="shrink-0 rounded-soft bg-signal px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.1em] text-signal-ink">New</span> : null}
                   </span>
                   {n.body ? <span className={cn("mt-1 block text-[13px] leading-snug", isUnread ? "text-ink-2" : "text-ink-3")}>{n.body}</span> : null}
-                  <span className="mt-1.5 block text-[11px] font-bold uppercase tracking-[0.06em] text-ink-3 tnum">
-                    <time dateTime={n.createdAt.toISOString()}>{timeAgo(n.createdAt.getTime())}</time>
-                    <span aria-hidden> · </span>
-                    <span className="sr-only">, </span>
-                    {kind.label}
-                    {href ? " · Open" : isUnread ? " · Tap to mark as read" : ""}
+                  {/* One sentence-case line, no middle dots (design review D-3). */}
+                  <span className="mt-1.5 block text-meta text-ink-3 tnum">
+                    {kind.label}, <time dateTime={n.createdAt.toISOString()}>{timeAgo(n.createdAt.getTime())}</time>.{href ? " Tap to open." : isUnread ? " Tap to mark as read." : ""}
                   </span>
                 </span>
               </>

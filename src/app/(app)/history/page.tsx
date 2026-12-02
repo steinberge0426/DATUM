@@ -198,7 +198,7 @@ function ProgramHistory({ items, timeZone }: { items: EnrollmentHistoryItem[]; t
     return (
       <p className="mt-3 text-sm text-ink-2">
         You have not followed a program yet.{" "}
-        <Link href="/programs" className="font-bold text-ink hover:text-signal-strong">
+        <Link href="/programs" className="-my-3.5 inline-block py-3.5 font-bold text-ink hover:text-signal-strong">
           Browse programs
         </Link>
         .
