@@ -179,7 +179,7 @@ test.describe("credentials", () => {
     await probe.ctx.close();
   });
 
-  test("user enumeration: reset is silent, signup is not (documented finding)", async ({ browser }) => {
+  test("user enumeration: reset is silent and signup no longer says an account exists (X-8)", async ({ browser }) => {
     const u = await newActor(browser, "enum");
     const probe = await newContext(browser);
     const ask = async (email: string) => {
@@ -193,13 +193,34 @@ test.describe("credentials", () => {
     const known = await ask(u.email);
     const unknown = await ask(uniqueEmail("nobody"));
     expect(known).toBe(unknown);
-    // Signup reveals that an account exists (needed UX trade-off; see findings).
+    // Signing up with a taken address: the page says "check your inbox", never "already exists";
+    // no session is created; the mailbox owner gets a "you already have an account" mail instead.
+    const mailsBefore = await mailCount(u.email, "already have");
     await probe.page.goto("/signup");
     await probe.page.getByLabel("Name").fill("Dup");
-    await probe.page.getByLabel("Email").fill(u.email);
+    await probe.page.getByLabel("Email").fill(u.email.toUpperCase());
     await probe.page.getByLabel("Password", { exact: true }).fill(PASSWORD);
     await probe.page.getByRole("button", { name: /create account/i }).click();
-    await expect(probe.page.getByText(/already exists/i)).toBeVisible();
+    await expect(feedback(probe.page)).toHaveText(/check your inbox/i);
+    await expect(probe.page.getByText(/already exists|already registered/i)).toHaveCount(0);
+    expect(probe.page.url(), "stays on the signup page (no onboarding redirect)").toMatch(/\/signup/);
+    expect((await probe.ctx.cookies(ORIGIN)).find((c) => c.name === SESSION_COOKIE), "no session for the impostor").toBeUndefined();
+    await expect.poll(() => mailCount(u.email, "already have")).toBe(mailsBefore + 1);
+    const mail = await latestMail(u.email);
+    expect(mail?.text).toMatch(/\/login/);
+    expect(mail?.text).toMatch(/\/forgot-password/);
+    expect(mail?.text).not.toMatch(/token=/);
+    expect((await rows<{ n: number }>("select count(*) n from users where email = ?", [u.email]))[0].n, "no duplicate account").toBe(1);
+    // The mail is capped per address (3/h) so the form cannot be used to flood a mailbox.
+    for (let i = 0; i < 3; i++) {
+      await probe.page.goto("/signup");
+      await probe.page.getByLabel("Name").fill("Dup");
+      await probe.page.getByLabel("Email").fill(u.email);
+      await probe.page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+      await probe.page.getByRole("button", { name: /create account/i }).click();
+      await expect(feedback(probe.page)).toHaveText(/check your inbox/i);
+    }
+    expect(await mailCount(u.email, "already have")).toBe(mailsBefore + 3);
     await probe.ctx.close();
     await u.ctx.close();
   });
@@ -334,20 +355,38 @@ test.describe("tokens", () => {
     await u.ctx.close();
   });
 
-  test("email verification link is single-use", async ({ browser }) => {
+  test("email verification link is single-use and only a POST consumes it (X-11)", async ({ browser }) => {
     const u = await newActor(browser, "verify");
     await expect.poll(async () => (await latestMail(u.email))?.subject ?? "").toMatch(/confirm/i);
     const link = linkIn((await latestMail(u.email))!.text, "/verify-email");
     expect(link).toBeTruthy();
-    expect((await rows<{ email_verified_at: number | null }>("select email_verified_at from users where id = ?", [u.id]))[0].email_verified_at).toBeNull();
+    const verifiedAt = async () => (await rows<{ email_verified_at: number | null }>("select email_verified_at from users where id = ?", [u.id]))[0].email_verified_at;
+    const tokenState = async () => (await rows<{ used_at: number | null }>("select used_at from auth_tokens where user_id = ? and kind = 'verify_email'", [u.id])).map((r) => r.used_at);
+    expect(await verifiedAt()).toBeNull();
+    // A link scanner / mail-client prefetch: GET twice (page and raw request). Nothing may change.
     await u.page.goto(link!);
+    await expect(u.page.getByRole("button", { name: /confirm email/i })).toBeVisible();
+    const scanner = await u.ctx.browser()!.newContext();
+    expect((await scanner.request.get(`${ORIGIN}${link}`)).status()).toBe(200);
+    await scanner.close();
+    expect(await verifiedAt(), "GET must not confirm").toBeNull();
+    expect(await tokenState(), "GET must not consume the token").toEqual([null]);
+    // The person presses Confirm: the POST consumes the token.
+    await u.page.getByRole("button", { name: /confirm email/i }).click();
     await expect(u.page.getByText(/your email is confirmed/i)).toBeVisible();
-    expect((await rows<{ email_verified_at: number | null }>("select email_verified_at from users where id = ?", [u.id]))[0].email_verified_at).not.toBeNull();
+    expect(await verifiedAt()).not.toBeNull();
+    expect((await tokenState())[0]).not.toBeNull();
+    // Second use of the same link fails.
     await u.page.goto(link!);
+    await u.page.getByRole("button", { name: /confirm email/i }).click();
     await expect(u.page.getByText(/invalid or has expired/i)).toBeVisible();
     // a garbage token is rejected too
     await u.page.goto("/verify-email?token=" + "A".repeat(43));
+    await u.page.getByRole("button", { name: /confirm email/i }).click();
     await expect(u.page.getByText(/invalid or has expired/i)).toBeVisible();
+    // and a link without a token says so
+    await u.page.goto("/verify-email");
+    await expect(u.page.getByText(/link is incomplete/i)).toBeVisible();
     await u.ctx.close();
   });
 

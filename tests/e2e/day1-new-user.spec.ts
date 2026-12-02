@@ -26,12 +26,19 @@ test("register, confirm email, onboard, pick a program and see today's session",
     expect(sent, "verification mail in the outbox").toBeTruthy();
     const link = /https?:\/\/\S+\/verify-email\?token=[^\s]+/.exec(sent.text)?.[0];
     expect(link, "verification link present in mail body").toBeTruthy();
+    // Opening the link shows a Confirm button; only pressing it consumes the token (X-11), so a
+    // mail scanner that prefetches the URL cannot use the link up.
     await page.goto(link!.replace(/^https?:\/\/[^/]+/, ""));
+    await expect(page.getByRole("button", { name: /confirm email/i })).toBeVisible();
+    const [pending] = await rows<{ email_verified_at: number | null }>("select email_verified_at from users where email = ?", [email]);
+    expect(pending.email_verified_at, "opening the link alone does not confirm").toBeNull();
+    await page.getByRole("button", { name: /confirm email/i }).click();
     await expect(page.getByRole("status")).toHaveText(/your email is confirmed/i);
     const [u] = await rows<{ email_verified_at: number | null }>("select email_verified_at from users where email = ?", [email]);
     expect(u.email_verified_at, "email_verified_at set").not.toBeNull();
     // Using the same link twice must not succeed silently.
     await page.goto(link!.replace(/^https?:\/\/[^/]+/, ""));
+    await page.getByRole("button", { name: /confirm email/i }).click();
     await expect(page.getByRole("status")).toHaveText(/invalid or has expired/i);
   });
 
