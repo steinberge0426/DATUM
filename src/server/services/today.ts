@@ -52,6 +52,36 @@ export async function getActiveEnrollment(userId: string, settings?: ResolvedSet
   return { ...row, schedule, completed: await completedSlots(userId, row.enrollment.id) };
 }
 
+/**
+ * "Done today" means a session of the program was finished today (the latest one is the one shown).
+ * When today's slot was done on an earlier day (ahead of schedule) and nothing was done today,
+ * today is a rest day with the next session previewed (S-34). Null when nothing was finished today.
+ */
+export async function sessionDoneToday(userId: string, enrollmentId: string, settings: ResolvedSettings, nowMs: number): Promise<{ id: string; name: string } | null> {
+  const today = todayInTz(settings.timezone, new Date(nowMs));
+  const recentDone = await db
+    .select({ id: workouts.id, name: workouts.name, completedAt: workouts.completedAt, startedAt: workouts.startedAt })
+    .from(workouts)
+    .where(
+      and(
+        eq(workouts.userId, userId),
+        eq(workouts.enrollmentId, enrollmentId),
+        eq(workouts.status, "completed"),
+        isNull(workouts.deletedAt),
+        gte(workouts.completedAt, new Date(nowMs - 2 * 86_400_000)),
+      ),
+    )
+    .orderBy(desc(workouts.completedAt));
+  const row = recentDone.find((w) => dateInTz((w.completedAt ?? w.startedAt).getTime(), settings.timezone) === today);
+  return row ? { id: row.id, name: row.name } : null;
+}
+
+/** The kind the home and the Programs page agree on: `done_today` only when a session was finished today. */
+export async function todayKindFor(userId: string, enrollmentId: string, settings: ResolvedSettings, nowMs: number, resolved: ReturnType<typeof resolveToday>) {
+  if (resolved.kind !== "done_today") return resolved.kind;
+  return (await sessionDoneToday(userId, enrollmentId, settings, nowMs)) ? "done_today" : "rest";
+}
+
 export type PlannedExercise = LoadedDay["exercises"][number] & {
   recommendation: Recommendation | null;
   previousTop: { weightKg: number | null; reps: number | null } | null;
@@ -160,25 +190,8 @@ export async function getToday(userId: string): Promise<TodayData> {
     // Show today's slot; on a rest day or once today is done, preview the next session.
     const target = sessionToShow(resolved);
     if (resolved.kind === "done_today" && resolved.slot) {
-      // "Done today" means a session of this program was finished today. When today's slot was
-      // done on an earlier day (ahead of schedule) and nothing was done today, today is a rest day
-      // with the next session previewed (S-34). The latest session finished today is the one shown.
-      const recentDone = await db
-        .select({ id: workouts.id, name: workouts.name, completedAt: workouts.completedAt, startedAt: workouts.startedAt })
-        .from(workouts)
-        .where(
-          and(
-            eq(workouts.userId, userId),
-            eq(workouts.enrollmentId, enrollment.id),
-            eq(workouts.status, "completed"),
-            isNull(workouts.deletedAt),
-            gte(workouts.completedAt, new Date(nowMs - 2 * 86_400_000)),
-          ),
-        )
-        .orderBy(desc(workouts.completedAt));
-      const todays = recentDone.find((w) => dateInTz((w.completedAt ?? w.startedAt).getTime(), settings.timezone) === today);
-      if (todays) doneToday = { id: todays.id, name: todays.name };
-      else kind = "rest";
+      doneToday = await sessionDoneToday(userId, enrollment.id, settings, nowMs);
+      if (!doneToday) kind = "rest";
     }
     if (target) {
       const dayId = await findDay(program.id, target.weekNumber, target.dayNumber);

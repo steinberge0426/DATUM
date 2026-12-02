@@ -344,7 +344,9 @@ export async function getWorkoutState(userId: string, workoutId: string): Promis
 
   const exerciseStates: WorkoutExerciseState[] = wes.map(({ we, ex }) => {
     const pde = pdeRows.find((p) => p.id === we.programDayExerciseId);
-    const prescription = pde ? prescriptionFor(pdeSets.filter((s) => s.dayExerciseId === pde.id)) : inferPrescription(sets.filter((s) => s.workoutExerciseId === we.id));
+    // A substituted row reads its prescription from its own sets: the program's rows describe the original lift.
+    const own = sets.filter((s) => s.workoutExerciseId === we.id);
+    const prescription = pde && !we.originalExerciseId ? prescriptionFor(pdeSets.filter((s) => s.dayExerciseId === pde.id)) : inferPrescription(own);
     return {
       id: we.id,
       exercise: toExerciseSummary(ex, thumbs.get(ex.id)),
@@ -361,7 +363,7 @@ export async function getWorkoutState(userId: string, workoutId: string): Promis
       programNotes: pde?.notes ?? null,
       status: we.status,
       prescription,
-      recommendation: recommendationFor(ctx, ex, prescription, pde ? pdeSets.filter((ps) => ps.dayExerciseId === pde.id) : undefined),
+      recommendation: recommendationFor(ctx, ex, prescription, pde && !we.originalExerciseId ? pdeSets.filter((ps) => ps.dayExerciseId === pde.id) : undefined),
       previous: previousFor(ctx, ex.id),
       bests: ctx.bests.get(ex.id) ?? {},
       sets: sets.filter((s) => s.workoutExerciseId === we.id).map(toSetState),
@@ -395,10 +397,20 @@ export async function getWorkoutState(userId: string, workoutId: string): Promis
 
 function inferPrescription(sets: (typeof workoutSets.$inferSelect)[]) {
   const working = sets.filter((s) => s.setType !== "warmup");
-  if (!working.length) return { sets: 3, repsMin: 8, repsMax: 12, targetRir: 2 };
+  if (!working.length) return { sets: 3, repsMin: 8, repsMax: 12, targetRir: 2, durationSec: null, distanceM: null };
   const min = Math.min(...working.map((s) => s.targetRepsMin ?? s.reps ?? 8));
   const max = Math.max(...working.map((s) => s.targetRepsMax ?? s.reps ?? 12));
-  return { sets: working.length, repsMin: min, repsMax: max, targetRir: working[0].targetRir ?? 2 };
+  const measured = working.every((s) => s.targetRepsMin == null && s.reps == null);
+  const durations = working.map((s) => s.durationSec).filter((x): x is number => x != null);
+  const distances = working.map((s) => s.distanceM).filter((x): x is number => x != null);
+  return {
+    sets: working.length,
+    repsMin: min,
+    repsMax: max,
+    targetRir: working[0].targetRir ?? 2,
+    durationSec: measured && durations.length ? Math.max(...durations) : null,
+    distanceM: measured && distances.length ? Math.max(...distances) : null,
+  };
 }
 
 function toSetState(s: typeof workoutSets.$inferSelect): SetState {
@@ -792,6 +804,17 @@ export async function addExercise(
   return state!.exercises.find((e) => e.id === input.workoutExerciseId)!;
 }
 
+/** Set targets for a tracking type: how a measured exercise (or a rep-counted one) is logged. */
+function measuredTargets(tracking: string) {
+  const measured = tracking === "duration" || tracking === "distance" || tracking === "calories";
+  return {
+    targetRepsMin: measured ? null : 8,
+    targetRepsMax: measured ? null : 12,
+    durationSec: tracking === "duration" ? 45 : tracking === "calories" ? 30 : null,
+    distanceM: tracking === "distance" ? 20 : null,
+  };
+}
+
 /**
  * Swap the exercise for this session only. The program is untouched; the original is
  * kept on the row so history shows "Dumbbell Bench Press (for Barbell Bench Press)".
@@ -830,7 +853,12 @@ export async function substituteExercise(
     .from(workoutSets)
     .where(and(eq(workoutSets.workoutExerciseId, we.id), isNull(workoutSets.deletedAt)))
     .orderBy(asc(workoutSets.position));
-  const prescription = inferPrescription(pending);
+  const current = (await db.select({ trackingType: exercises.trackingType }).from(exercises).where(eq(exercises.id, we.exerciseId)).limit(1))[0];
+  // A substitute logged differently (a sandbag carry for a stone, bike calories for a sled) needs
+  // targets it can be logged in: metres, seconds or calories instead of reps, or reps instead of
+  // those. Same defaults as an exercise added by hand. Same tracking keeps the sets as prescribed.
+  const retarget = current && current.trackingType !== sub.trackingType ? measuredTargets(sub.trackingType) : null;
+  const prescription = retarget ? { sets: Math.max(1, pending.filter((s) => s.setType !== "warmup").length), repsMin: 8, repsMax: 12, targetRir: 2 } : inferPrescription(pending);
   const rec = recommendationFor(ctx, sub, prescription);
 
   await db.transaction(async (tx) => {
@@ -846,9 +874,17 @@ export async function substituteExercise(
       .where(eq(workoutExercises.id, we.id));
     for (const s of pending) {
       const w = s.setType === "warmup" ? null : rec?.weightKg ?? null;
+      const reps = retarget ? (retarget.targetRepsMax == null ? null : s.setType === "warmup" ? 8 : Math.min(Math.max(rec?.reps ?? retarget.targetRepsMax, retarget.targetRepsMin ?? 0), retarget.targetRepsMax)) : s.reps;
       await tx
         .update(workoutSets)
-        .set({ exerciseId: sub.id, weightKg: w, targetWeightKg: w, updatedAt: new Date(), clientUpdatedAt: null })
+        .set({
+          exerciseId: sub.id,
+          weightKg: w,
+          targetWeightKg: w,
+          ...(retarget ? { ...retarget, reps, calories: null } : {}),
+          updatedAt: new Date(),
+          clientUpdatedAt: null,
+        })
         .where(eq(workoutSets.id, s.id));
     }
   });
