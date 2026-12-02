@@ -79,10 +79,19 @@ export function ExerciseCard({
   const [howToChoice, setHowToChoice] = useState<boolean | null>(null);
   const howToOpen = howToChoice ?? (ex.previous == null && doneCount === 0);
 
+  // The server sends `distanceM` for carries alongside `durationSec` for holds (see prescriptionFor).
+  const prescription = ex.prescription as (NonNullable<WorkoutExerciseState["prescription"]> & { distanceM?: number | null }) | null;
+  const carry = tracking === "distance" || !!prescription?.distanceM;
   const effort =
-    ex.prescription?.targetRir != null && !ex.prescription.durationSec && tracking !== "duration"
-      ? effortWords(w.settings.effortScale === "rpe" ? 10 - ex.prescription.targetRir : ex.prescription.targetRir, w.settings.effortScale)
+    prescription?.targetRir != null && !prescription.durationSec && tracking !== "duration" && !carry
+      ? effortWords(w.settings.effortScale === "rpe" ? 10 - prescription.targetRir : prescription.targetRir, w.settings.effortScale)
       : "";
+  // "3 carries of 15 m" for a carry; `prescriptionWords` covers sets of reps and timed holds.
+  const prescriptionText = !prescription
+    ? `${ex.sets.length} ${ex.sets.length === 1 ? "set" : "sets"}`
+    : carry
+      ? `${prescription.sets} ${prescription.sets === 1 ? "carry" : "carries"}${prescription.distanceM ? ` of ${prescription.distanceM} m` : ""}`
+      : prescriptionWords(prescription);
   const restText = `rest ${restWords(ex.restSec ?? w.settings.restTimerDefaultSec)} between sets`;
   const tempo = tempoWords(ex.tempo);
   const muscles = ex.exercise.primaryMuscles.map((m) => m.replace(/_/g, " ")).join(", ");
@@ -173,7 +182,7 @@ export function ExerciseCard({
 
       {/* The prescription in words. */}
       <p className="mt-2.5 font-semicondensed text-[24px] font-black leading-none tracking-[0.02em] text-ink">
-        {ex.prescription ? prescriptionWords(ex.prescription) : `${ex.sets.length} ${ex.sets.length === 1 ? "set" : "sets"}`}
+        {prescriptionText}
         <span className="ml-1.5 text-[13px] font-semibold tracking-normal text-ink-2" style={{ fontStretch: "100%" }}>
           {[effort, restText].filter(Boolean).join(", ")}
         </span>

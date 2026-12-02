@@ -37,11 +37,16 @@ export default defineConfig({
   projects: [
     { name: "mobile", use: { ...devices["iPhone 13"], defaultBrowserType: "chromium" } },
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
+    // Real WebKit (the engine behind iOS Safari): opt in with E2E_WEBKIT=1 so the default run is unchanged.
+    ...(process.env.E2E_WEBKIT ? [{ name: "mobile-webkit", use: { ...devices["iPhone 13"] } }] : []),
   ],
-  webServer: {
-    command: "npm run dev",
-    url: "http://localhost:3000/login",
-    reuseExistingServer: true,
-    timeout: 120_000,
-  },
+  // A run pointed at another server (E2E_BASE_URL) must never start, or attach to, the :3000 dev server.
+  webServer: process.env.E2E_BASE_URL
+    ? undefined
+    : {
+        command: "npm run dev",
+        url: "http://localhost:3000/login",
+        reuseExistingServer: true,
+        timeout: 120_000,
+      },
 });

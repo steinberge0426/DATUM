@@ -150,7 +150,15 @@ export function WorkoutMode({ initial }: { initial: WorkoutState }) {
         const n = main.findIndex((x) => x.id === s.id) + 1;
         const which = s.setType === "warmup" ? "warm-up set" : n > 0 ? `set ${n} of ${main.length}` : (SET_TYPE_WORD[s.setType] ?? "set");
         const label = e.id === afterExId ? which : `${e.exercise.name}, ${which}`;
-        const line = s.weightKg ? `${formatWeightValue(s.weightKg, units)} ${unit} × ${s.reps ?? "?"} reps` : s.reps ? `${s.reps} reps` : s.durationSec ? `${s.durationSec} sec` : null;
+        const line = s.weightKg
+          ? `${formatWeightValue(s.weightKg, units)} ${unit} × ${s.reps ?? "?"} reps`
+          : s.reps
+            ? `${s.reps} reps`
+            : s.durationSec
+              ? `${s.durationSec} sec`
+              : s.distanceM
+                ? `${s.distanceM} m`
+                : null;
         return { label, line };
       }
       return null;
@@ -416,7 +424,9 @@ export function WorkoutMode({ initial }: { initial: WorkoutState }) {
       </GlassDock>
 
       {/* ---------------- Sheets ---------------- */}
-      <Sheet open={sheet?.kind === "list"} onClose={() => setSheet(null)} title="Exercises">
+      {/* This sheet stays mounted, so closing it programmatically (to open "Add exercise") also fires
+          its close event: only clear the state if the list is still what is open (E-16). */}
+      <Sheet open={sheet?.kind === "list"} onClose={() => setSheet((s) => (s?.kind === "list" ? null : s))} title="Exercises">
         <ExerciseList
           blocks={blocks}
           active={active}

@@ -11,7 +11,7 @@ import { completeButton, completedButton, completeSet, enroll, exerciseCard, fil
 test.setTimeout(300_000);
 
 const VIEWPORTS = [
-  { name: "375×812 (iPhone 13 mini / SE)", width: 375, height: 812 },
+  { name: "375×667 (iPhone SE)", width: 375, height: 667 },
   { name: "390×844 (iPhone 14)", width: 390, height: 844 },
   { name: "430×932 (iPhone 15 Pro Max)", width: 430, height: 932 },
   { name: "812×375 landscape", width: 812, height: 375 },
@@ -117,9 +117,9 @@ test("training mode and the main pages work on phones in portrait and landscape"
       await expect(w).toHaveValue("65");
       await w.blur();
 
-      // Keyboard: the on-screen keyboard takes roughly the lower 40% of the screen. The row
-      // being edited and its log button must still be reachable in what is left.
-      const kbHeight = Math.round(vp.height * 0.6);
+      // Keyboard: the on-screen keyboard leaves about 487 px of an 812-px screen (owner's measure),
+      // less on an SE. The row being edited, its log button and the rest band must all fit in what is left.
+      const kbHeight = Math.min(487, Math.round(vp.height * 0.6));
       await page.setViewportSize({ width: vp.width, height: kbHeight });
       const r3 = repsInput(page, SQUAT, 3);
       await r3.click();
@@ -128,6 +128,8 @@ test("training mode and the main pages work on phones in portrait and landscape"
       const log3 = completeButton(page, SQUAT, 3);
       await log3.scrollIntoViewIfNeeded();
       await expect(log3, `${vp.name} log button reachable above the keyboard`).toBeInViewport();
+      await expect(restTimer(page), `${vp.name} rest band still visible with the keyboard up`).toBeInViewport();
+      await expect(restTimer(page).getByRole("button", { name: "Skip rest" }), `${vp.name} Skip rest reachable with the keyboard up`).toBeInViewport();
       const hit = await page.evaluate(() => {
         const btn = document.querySelector<HTMLElement>('[aria-label="Complete set 3"]');
         if (!btn) return "missing";

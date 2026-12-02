@@ -4,7 +4,7 @@
  * lifter would; the DB helpers only verify what the UI claims.
  */
 import { expect, type Locator, type Page } from "@playwright/test";
-import { rows } from "./helpers";
+import { dbClient, rows } from "./helpers";
 
 /* ------------------------------------------------------------------ */
 /* Onboarding and programs                                             */
@@ -57,6 +57,12 @@ export async function onboard(page: Page, opts: OnboardOpts) {
   }
   await main.getByRole("button", { name: "See my programs" }).click();
   await page.waitForURL(/\/onboarding\/recommendations/, { timeout: 20_000 });
+}
+
+/** From /onboarding/recommendations, start a program on its default days (lands on home). */
+export async function startRecommended(page: Page, programName: string) {
+  await page.getByRole("button", { name: `Start ${programName}` }).click();
+  await page.waitForURL((u) => u.pathname === "/", { timeout: 20_000 });
 }
 
 /** Start a program from its page with the default training days and today's date. */
@@ -196,7 +202,36 @@ export async function finishWorkout(page: Page): Promise<string> {
 /* Whole sessions                                                      */
 /* ------------------------------------------------------------------ */
 
-export type PlanItem = { name: string; sets: number; weight?: string; reps: string; rir?: string; unit?: "kg" | "lb"; duration?: string };
+export type PlanItem = { name: string; sets: number; weight?: string; reps?: string; rir?: string; unit?: "kg" | "lb"; duration?: string; distance?: string };
+
+export function durationInput(page: Page, exercise: string, label: string | number): Locator {
+  return setsList(page, exercise).getByRole("textbox", { name: `Set ${label} duration in seconds` });
+}
+
+export function distanceInput(page: Page, exercise: string, label: string | number): Locator {
+  return setsList(page, exercise).getByRole("textbox", { name: `Set ${label} distance in metres` });
+}
+
+/** Timed hold: type the seconds and tick. */
+export async function logHold(page: Page, exercise: string, label: string | number, seconds: string) {
+  await typeValue(durationInput(page, exercise, label), seconds);
+  await completeSet(page, exercise, label);
+}
+
+/** Carry: type the metres and tick (distance sets have no rep field). */
+export async function logCarry(page: Page, exercise: string, label: string | number, metres: string) {
+  await typeValue(distanceInput(page, exercise, label), metres);
+  await completeSet(page, exercise, label);
+}
+
+/** Open the Finish sheet and discard the live workout (back on home). */
+export async function discardWorkout(page: Page) {
+  await page.locator("header").getByRole("button", { name: "Finish" }).click();
+  const dialog = page.getByRole("dialog", { name: "Finish workout?" });
+  await dialog.getByRole("button", { name: "Discard workout" }).click();
+  await dialog.getByRole("button", { name: "Discard", exact: true }).click();
+  await page.waitForURL((u) => u.pathname === "/", { timeout: 20_000 });
+}
 
 /** Bring the pager to the block that holds `exercise` (sessions have at most ~8 blocks). */
 export async function goToExercise(page: Page, exercise: string) {
@@ -220,12 +255,9 @@ export async function runSession(page: Page, clock: { advance: (s: number) => Pr
     await goToExercise(page, item.name);
     for (let i = 1; i <= item.sets; i++) {
       await clock.advance(90);
-      if (item.duration) {
-        await typeValue(setsList(page, item.name).getByRole("textbox", { name: `Set ${i} duration in seconds` }), item.duration);
-        await completeSet(page, item.name, i);
-      } else {
-        await logSet(page, item.name, i, { weight: item.weight, reps: item.reps, rir: item.rir }, item.unit ?? "kg");
-      }
+      if (item.duration) await logHold(page, item.name, i, item.duration);
+      else if (item.distance) await logCarry(page, item.name, i, item.distance);
+      else await logSet(page, item.name, i, { weight: item.weight, reps: item.reps, rir: item.rir }, item.unit ?? "kg");
     }
   }
   if (opts.finish === false) return id;
@@ -296,6 +328,37 @@ export async function dbRecords(userId: string, exerciseSlug?: string) {
       where r.user_id = ? ${exerciseSlug ? "and e.slug = ?" : ""} order by r.achieved_at, r.kind`,
     exerciseSlug ? [userId, exerciseSlug] : [userId],
   );
+}
+
+export async function dbEnrollments(userId: string) {
+  return rows<{ id: string; slug: string; status: string; start_date: string; training_weekdays: string }>(
+    `select en.id, p.slug, en.status, en.start_date, en.training_weekdays
+       from program_enrollments en join programs p on p.id = en.program_id
+      where en.user_id = ? order by en.created_at`,
+    [userId],
+  );
+}
+
+/** Live set rows of every completed workout of one exercise, oldest first (what "history" should show). */
+export async function dbExerciseSets(userId: string, exerciseSlug: string) {
+  return rows<{ workout_id: string; scheduled_date: string | null; set_type: string; weight_kg: number | null; reps: number | null; duration_sec: number | null; distance_m: number | null }>(
+    `select s.workout_id, w.scheduled_date, s.set_type, s.weight_kg, s.reps, s.duration_sec, s.distance_m
+       from workout_sets s join exercises e on e.id = s.exercise_id join workouts w on w.id = s.workout_id
+      where s.user_id = ? and e.slug = ? and s.is_completed = 1 and s.deleted_at is null and w.deleted_at is null
+      order by w.started_at, s.position`,
+    [userId, exerciseSlug],
+  );
+}
+
+/** The yogurt the seed caches for the demo account (barcode 5000112637922), cached for this account too. */
+export const YOGURT = { code: "5000112637922", name: "Greek yogurt, 0% fat", per100: { calories: 59, protein: 10.6, carbs: 3.5, fat: 0.2 }, serving: "1 pot (170 g)", grams: 170 };
+
+export async function seedScannedProduct(userId: string) {
+  await dbClient().execute({
+    sql: `insert into foods (id, owner_user_id, name, brand, serving_label, calories, protein_g, carbs_g, fat_g, barcode, source, external_ref, product_serving_label, product_serving_grams, created_at)
+          values (?, ?, ?, null, '100 g', ?, ?, ?, ?, ?, 'barcode', ?, ?, ?, ?)`,
+    args: [crypto.randomUUID(), userId, YOGURT.name, YOGURT.per100.calories, YOGURT.per100.protein, YOGURT.per100.carbs, YOGURT.per100.fat, YOGURT.code, YOGURT.code, YOGURT.serving, YOGURT.grams, Date.now()],
+  });
 }
 
 export const LB = 0.45359237;
