@@ -1,8 +1,13 @@
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
+/*
+ * `min-w-0 appearance-none` matter on iOS Safari: a date (or time) input keeps its intrinsic width
+ * and overflows its card unless the native appearance is turned off; the value then also needs
+ * telling to sit on the left, like text in every other field.
+ */
 export const inputClass =
-  "h-14 w-full rounded-soft border border-line bg-surface px-3.5 text-[16px] text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] focus:border-signal focus:shadow-[0_0_0_3px_rgb(61_126_255/0.18)] focus:outline-none focus-visible:outline-none aria-[invalid=true]:border-bad";
+  "block h-14 w-full min-w-0 appearance-none rounded-soft border border-line bg-surface px-3.5 text-left text-[16px] text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] focus:border-signal focus:shadow-[0_0_0_3px_rgb(61_126_255/0.18)] focus:outline-none focus-visible:outline-none aria-[invalid=true]:border-bad [&::-webkit-date-and-time-value]:text-left [&::-webkit-date-and-time-value]:min-h-[1.5em]";
 
 /** Field label: sentence case, 12 px, the quiet grey (design review D-2). */
 export function Label({ className, ...rest }: ComponentProps<"label">) {

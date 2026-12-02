@@ -13,6 +13,8 @@ const securityHeaders = [
 const cspHeader = { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" };
 
 const nextConfig: NextConfig = {
+  // Phone testing through a Cloudflare quick tunnel (camera needs HTTPS); dev only.
+  allowedDevOrigins: ["*.trycloudflare.com"],
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {
