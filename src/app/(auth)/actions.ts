@@ -18,7 +18,14 @@ import { getCurrentUser } from "@/server/auth/dal";
 
 export type FormState = { error?: string; fieldErrors?: Record<string, string[] | undefined>; ok?: boolean; message?: string } | undefined;
 
-const email = z.string().trim().toLowerCase().email("Enter a valid email address.").max(254);
+// Same rule as the browser's <input type="email"> (dotless domains such as admin@test are allowed),
+// so the server never rejects what the form already accepted.
+const email = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(254)
+  .regex(/^[^\s@]+@[^\s@]+$/, "Enter a valid email address.");
 const password = z
   .string()
   .min(PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters.`)

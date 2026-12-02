@@ -50,3 +50,4 @@ next-env.d.ts
 
 # design canvas working files (published to the Design artifact)
 /.design-canvas/
+/.design-plasma/

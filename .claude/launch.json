@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "strng-dev", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 3000 }
+    { "name": "strng-dev", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 3000 },
+    { "name": "plasma-render", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "8766", "--directory", ".design-plasma/render"], "port": 8766 }
   ]
 }
