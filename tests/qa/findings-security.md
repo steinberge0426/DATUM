@@ -74,6 +74,14 @@ Method notes
   otherwise everyone would share the balancer's address and signup would throttle at 5/hour globally. Closing the
   no-proxy case needs the socket address, which Next does not expose to Server Actions; a global per-email cap on
   signups or a CAPTCHA would be the next step.
+- **Round 2 (2026-12-02) re-triage:** unchanged in substance, still **Partially fixed**. Fresh evidence on the
+  isolated :3002 server: `rate-limit buckets follow the X-Forwarded-For header` and `login is also throttled per
+  account regardless of the client address` both pass (per-account wall after 20 failures with rotating headers);
+  the per-client `signup:` bucket is still minted per header value when no proxy overwrites it (this suite does
+  so by design). New per-address caps added this round close the mail-flooding angle of the no-proxy case for
+  signup too (`signup-existing:<email>` 3/h, see X-8), and `verify-token:<client>` 20/15 min guards the new
+  verification POST (X-11). `TRUSTED_PROXY_HOPS` is now documented in `README.md` (Environment variables and the
+  new "Security notes for operators" under Deploy) together with the no-proxy caveat.
 
 ## X-3 Changing the password did not sign out other devices
 
@@ -148,9 +156,26 @@ Method notes
 - **Location:** `src/server/services/auth-service.ts` `registerUser` → "An account with this email already exists."
 - **Steps:** Sign up twice with the same address.
 - **Evidence:** `security-auth.spec.ts › user enumeration…` (reset messages identical for known/unknown; signup differs).
-- **Fix:** Respond with the same "check your inbox" message and send a "you already have an account" email
-  instead; product decision.
-- **Status:** Open (recommendation).
+- **Fix (round 2, `src/app/(auth)/actions.ts` `signupAction`):** the `email_taken` branch no longer returns a
+  field error. It hashes the submitted password anyway (so both branches cost the same scrypt), sends the address
+  a "You already have a DATUM account" mail with the sign-in and reset links (capped `signup-existing:<email>`
+  3 / h, silent like `reset-email:`), and answers `{ ok: true, message: "Check your inbox: we sent <email> a
+  message with your next step." }`; `SignupForm` renders that as the same status box the reset flow uses, with a
+  "Go to sign in" button. The `auth-service.ts` message is untouched (file out of scope); the action owns the
+  response.
+- **Evidence (retest):** `security-auth.spec.ts › user enumeration: reset is silent and signup no longer says an
+  account exists (X-8)`: the taken address (submitted in upper case) gets the status box, the page contains no
+  "already exists", the URL stays on `/signup`, no `datum_session` cookie is set, `users` still has one row for
+  the address, the mail arrives once with `/login` and `/forgot-password` and no `token=`, and the 2nd–4th
+  attempts produce no further mail beyond the 3/h cap.
+- **Status:** Partially fixed, retested. The *message* oracle is closed. The *flow* oracle remains: a new address
+  is signed in and redirected to `/onboarding` (`x-action-redirect` + `Set-Cookie`), a taken address is not, so a
+  client that inspects the response can still tell them apart. Making both outcomes identical means signup no
+  longer creates a session (verify-before-sign-in for everyone), which changes `helpers.ts signUp()` and every
+  journey spec — a product decision outside this track's edit list. Hand-off: `src/app/(auth)/actions.ts`
+  `signupAction` + `forms.tsx SignupForm` + `tests/e2e/helpers.ts signUp()`; the mail and the status box are
+  already in place, so the remaining change is to drop `createSession` + `redirect("/onboarding")` from the
+  success branch and return the same `{ ok: true, message }`, then sign in after the verification POST.
 
 ## X-9 Missing Content-Security-Policy / HSTS
 
@@ -167,6 +192,12 @@ Method notes
   ```
   A full `script-src` policy needs nonces (`next/headers` + `proxy.ts`) and is a separate change.
 - **Status:** Fixed + retested — `next.config.ts` sends `Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'` everywhere and HSTS in production; `tests/e2e/sw.spec.ts` asserts both on a production build.
+- **Round 2 (2026-12-02) re-triage:** verified on a real production build this time (`npm run build && next start
+  -p 3012` in the worktree): `/login` answers `Strict-Transport-Security: max-age=63072000; includeSubDomains`,
+  the CSP above, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`; `/sw.js` carries
+  `Cache-Control: no-cache, no-store, must-revalidate` + `Service-Worker-Allowed: /`; the wasm under `/vendor/` is
+  `application/wasm` + `nosniff`. Asserted by the new `tests/e2e/security-prod.spec.ts` (PROD_CHECK=1) and
+  `sw.spec.ts`, both green. Still open by design: no `script-src` (needs nonces). Status stays **Fixed, retested**.
 
 ## X-10 Development mailbox `/dev/mail` is unauthenticated
 
@@ -179,7 +210,15 @@ Method notes
 - **Risk:** any staging/preview deployment that is not built with `NODE_ENV=production` exposes account takeover
   links; the gate is implicit.
 - **Fix:** require `requireAdmin()` or an explicit `DEV_MAILBOX=1` flag in addition to `NODE_ENV`.
-- **Status:** Open (page.tsx — other owner).
+- **Fix applied (b57e4ea, other owner):** `src/proxy.ts` dropped `/dev/mail` from the public prefixes (anonymous →
+  `/login`), `src/app/dev/mail/page.tsx` calls `requireAdmin()` before reading the outbox.
+- **Round 2 retest (2026-12-02):** `security-round2.spec.ts › dev mailbox`: anonymous `GET /dev/mail` → **307**
+  `Location: /login?next=%2Fdev%2Fmail`; a signed-in plain user gets the not-found UI with no `token=`, no mail
+  subject and no `To <address>` in either the HTML or the `RSC: 1` fetch; the admin sees the mailbox with the
+  verification mails. `api-input.spec.ts › security headers…` asserts the first two as well. The clock override
+  (`datum_test_now`) is confirmed ignored on the production build (`security-prod.spec.ts`). The production status
+  code was not the promised 404 — see **X-16**, fixed in `src/proxy.ts` this round.
+- **Status:** Fixed, retested.
 
 ## X-11 Email-verification token is consumed by a GET
 
@@ -188,7 +227,19 @@ Method notes
 - **Evidence:** `security-auth.spec.ts › email verification link is single-use` (first open confirms, second says
   invalid). Link scanners / mail-client prefetch can burn the single-use token before the user clicks.
 - **Fix:** render a "Confirm" button that POSTs (server action) instead of consuming on render.
-- **Status:** Open (page.tsx — other owner).
+- **Fix applied (round 2, `src/app/(auth)/verify-email/page.tsx`, `forms.tsx`, `actions.ts`):** the page no
+  longer calls any service while rendering; with a token it renders `VerifyEmailForm` (hidden token + "Confirm
+  email"), without one it says the link is incomplete. New `verifyEmailAction(prev, FormData)` validates the
+  token shape, rate-limits `verify-token:<client>` (20 / 15 min) and calls `verifyEmail()`; the result keeps the
+  original `role="status"` texts ("Your email is confirmed." / "This link is invalid or has expired."). Works
+  without JavaScript (progressive form post). `day1-new-user.spec.ts` presses the button and additionally
+  asserts that opening the link alone leaves `email_verified_at` null.
+- **Evidence (retest):** `security-auth.spec.ts › email verification link is single-use and only a POST consumes
+  it (X-11)`: two GETs of the link (page + raw request from a second context, i.e. a link scanner) leave
+  `users.email_verified_at` null and `auth_tokens.used_at` null; the POST confirms; a second POST with the same
+  link and a garbage token both answer "invalid or has expired"; `/verify-email` without a token says
+  "incomplete".
+- **Status:** Fixed, retested.
 
 ## X-12 Informational code-read results (no action needed)
 
@@ -217,6 +268,12 @@ Method notes
 - Unrelated to this task: `tests/integration/qa-nutrition-body.test.ts:194` currently fails `tsc --noEmit`, and
   `npx vitest run` shows flaky failures in `tests/integration/qa-sync.test.ts` (service-level tests on the shared
   DB; counts differ between runs; `tests/integration/auth.test.ts`, which imports the modules changed here, passes).
+- **Round 2 (2026-12-02):** the production-only items above that were "code-read only" are now verified on a
+  production build (`security-prod.spec.ts`): the session cookie is `Secure` + `HttpOnly` + `SameSite=Lax`;
+  `datum_test_now` is ignored; `/dev/*` is 404; HSTS present; the login page's development hint (where the demo
+  credentials live) is not rendered. `tsc --noEmit` and `npx vitest run` (28 files / 231 tests) were green
+  before and after this round's changes. Further informational results of round 2 are in **X-17**.
+- **Status:** Open (informational only, no action needed).
 
 ---
 
@@ -243,3 +300,183 @@ Method notes
   `src/server/auth/session.ts`, `src/server/rate-limit.ts`; new `tests/e2e/security-support.ts`,
   `tests/e2e/security-auth.spec.ts`, `tests/e2e/security-admin.spec.ts`, `tests/e2e/api-ownership.spec.ts`,
   `tests/e2e/api-input.spec.ts`, this file.
+
+---
+
+## Round 2 (2026-12-02)
+
+Method notes
+- Own worktree on branch `qa/round-2` (base b57e4ea), own SQLite file, own dev server on **:3002**
+  (`FOOD_LOOKUP_BASE_URL=http://127.0.0.1:3102` so barcode lookups hit a stub the spec runs itself, never Open
+  Food Facts) and a production build on **:3012** for the `NODE_ENV=production` gates. The owner's :3000 server
+  and `C:\dev\STRNG\data` were not touched.
+- Same oracle as round 1: raw Server Action replay with the action id from
+  `.next/dev/server/server-reference-manifest.json`, before/after `snapshot()` of the victim's rows, one
+  `X-Forwarded-For` per context. New: a stub product database (`Stub` in `security-round2.spec.ts`) that records
+  every upstream request path and user agent, so "never fetched" and "fetched once" are asserted, not assumed.
+- New specs: `tests/e2e/security-round2.spec.ts` (13 cases, ~190 attack requests: barcode lookup / cache /
+  entry, scan page, static-file exclusions, service worker, dev mailbox, onboarding + program + body actions,
+  export isolation, lookup limits) and `tests/e2e/security-prod.spec.ts` (2 cases, `PROD_CHECK=1`). Modified:
+  `security-auth.spec.ts` (X-8, X-11 cases), `day1-new-user.spec.ts` (verification step presses Confirm).
+- Round-1 specs re-run first, unchanged, on the fresh server: 56 / 56 green (baseline), so everything below is
+  new behaviour or new coverage.
+
+### X-13 — Barcode lookup stored the upstream record's `code` verbatim as `external_ref`
+
+- **Severity:** Low (third-party data written unclamped into a column of ours; no rendering of that column
+  exists today, so no XSS; a 5 KB string per scanned product is the practical effect)
+- **Location:** `src/server/services/food-sources.ts` `BarcodeSource.lookupBarcode` (`externalRef: product.code
+  || key`), `src/domain/barcode.ts` `parseOffProduct` (`code` passed through untrimmed)
+- **Steps:** Point `FOOD_LOOKUP_BASE_URL` at a server that answers a valid code with `product.code =
+  "<script>alert(1)</script>" + 5000 × "Z"` (the stub's `HOSTILE` record); call `lookupBarcodeAction(code)`.
+- **Expected:** `external_ref` is the GS1 code (digits), like every other column that comes from the record is
+  clamped (name 120, brand 80, kcal ≤ 10 000, macros ≤ 1 000, serving ≤ 5 000 g).
+- **Actual:** `select length(external_ref), substr(external_ref,1,40) from foods where barcode='3000000000021'` →
+  `5025, "<script>alert(1)</script>ZZZZZZZZZZZZZZZ"`; name, brand and macros were clamped correctly.
+- **Evidence:** `security-round2.spec.ts › lookup: a hostile upstream record is clamped…` failed before the fix
+  with `Expected: "3000000000021" Received: "<script>alert(1)</script>ZZZ…"`; passes after.
+- **Root cause:** only the nutrition values and names were treated as untrusted; the identifier was copied.
+- **Fix:** `externalRef: /^\d{8,14}$/.test(product.code) ? product.code : key` — the upstream code is kept only
+  when it looks like one, otherwise the normalised key we asked for.
+- **Status:** Fixed, retested (the same case also proves the product name renders as text on
+  `/nutrition/scan?code=…`: no `img[src=x]` element, no dialog).
+
+### X-14 — One account can spend the shared barcode-lookup minute for everyone
+
+- **Severity:** Low (availability of one feature for other signed-in users; by design to stay under Open Food
+  Facts' ceiling)
+- **Location:** `src/app/(app)/nutrition/actions.ts` `lookupBarcodeAction` (`barcode:${userId}` 30 / min, then
+  `barcode:all` 12 / min, both only on cache misses)
+- **Steps:** From one account fire 20 cache-miss lookups at once (distinct valid codes); then look up a new code
+  from another account within the same minute.
+- **Expected / Actual:** 12 served, 8 refused with `reason: "rate_limited"` and "Try again in N seconds"; the other
+  account's miss is refused too for the rest of the minute; cache hits and invalid codes stay free (asserted).
+  The 20-way burst from a fresh window produced **exactly 12** upstream fetches, so the read-then-write limiter
+  did not overshoot on this single-process SQLite setup (`[security-round2] 20 concurrent misses: 12 served, 8
+  rate-limited, 12 upstream fetches`).
+- **Evidence:** `security-round2.spec.ts › lookup limits…`; `rate_limits` row `barcode:all count=12`.
+- **Root cause:** a global bucket is the right tool against the upstream's limit, but there is no per-user share
+  of it, so the per-user 30 / min is never the binding constraint.
+- **Fix (recommendation, not applied):** give each user at most a share of the global bucket per window (e.g.
+  per-user 6 / min while `barcode:all` is above half), or raise the global bucket when a product mirror is
+  self-hosted. Documented in README "Security notes for operators". For multi-instance deployments,
+  `rateLimit()` should become an atomic upsert (`src/server/rate-limit.ts`, other owner).
+- **Status:** Open (recommendation).
+
+### X-15 — Program start date and body dates accepted impossible calendar days
+
+- **Severity:** Medium-Low (own data only, but a business rule was bypassed and a schedule built from a rolled-over
+  date; brief §13 "correct timestamps / correct program enrollment")
+- **Location:** `src/app/(app)/programs/actions.ts` `startSchema.startDate` (regex only),
+  `src/app/(app)/body/actions.ts` `isoDate` (regex only; used by `logBodyAction` and `addProgressPhotoAction`)
+- **Steps:** `startProgramAction({ programId: <published>, trainingWeekdays: [1,3,5], startDate: "2026-13-45" })`;
+  `addProgressPhotoAction({ uploadId, date: "2026-02-31", pose: "front" })`; retype the `/body` date input to text
+  and save a weigh-in on `2026-02-31`.
+- **Expected:** "Choose a start date." / "Enter a valid date."; nothing stored.
+- **Actual (before):** the enrolment was created: `program_enrollments.start_date = "2026-13-45"`, status
+  `active`, for the test account. `"2026-13-45"` passes `^\d{4}-\d{2}-\d{2}$`, sorts after today and before the
+  60-day cap as a *string* (`"2026-13-45" < "2027-01-31"`), and `parseISODate` rolls it over to 2027-02-14 when
+  the schedule is built — more than 60 days out, which the rule was meant to prevent. The body paths accepted
+  `2026-02-31` the same way (stored as a day that does not exist).
+- **Evidence:** `security-round2.spec.ts › programs: unpublished programs cannot be started…` failed with
+  `Error: impossible date … Received: ["$","$L131",…]` (the action redirected = success) and the DB row above;
+  green after the fix. Body cases in `› body: A's progress photo…`.
+- **Root cause:** shape validation instead of calendar validation; the nutrition actions already use the strict
+  `isISODate` from `src/domain/nutrition.ts`, the other two files did not.
+- **Fix:** both schemas now `.refine(isISODate, …)`. (The stray enrolment lives only in this worktree's test DB.)
+- **Status:** Fixed, retested.
+
+### X-16 — `/dev/mail` in production answered 200 (page shell) and 307 (anonymous), not 404
+
+- **Severity:** Low (no mail or token reached anyone; the route's existence was still visible and the "404" of
+  X-10's promise was a not-found UI inside a 200)
+- **Location:** `src/app/dev/mail/page.tsx` (`notFound()` inside `<Suspense>` of a partially prerendered page),
+  `src/proxy.ts`
+- **Steps:** `npm run build && next start -p 3012`; as the admin `GET /dev/mail`; anonymously `GET /dev/mail`.
+- **Expected:** HTTP 404 for everyone.
+- **Actual (before):** admin → **200**, body contains the static shell ("Dev mailbox" heading) with the not-found
+  UI streamed in, no mail; anonymous → **307** to `/login?next=%2Fdev%2Fmail`. The build marks `/dev/mail` as
+  "◐ Partial Prerender": the shell goes out with status 200 before `notFound()` runs.
+- **Evidence:** probe script output `prod /dev/mail as admin: status 200 … has 'Dev mailbox': true has token=:
+  false`; `security-prod.spec.ts` failed with `Expected: 404 Received: 200`; green after the fix for
+  `/dev/mail`, `/dev`, `/dev/anything` (404, no "Dev mailbox", no `token=`).
+- **Root cause:** the production gate ran inside the page render, after the status was committed.
+- **Fix:** `src/proxy.ts` rewrites `/dev` and `/dev/*` to a non-existent route when `NODE_ENV === "production"`,
+  before the session check, so the status is a real 404 for everyone and no login redirect hints at the route.
+  The page keeps its own `notFound()` + `requireAdmin()` as defence in depth.
+- **Status:** Fixed, retested.
+
+### X-17 — Informational results of round 2 (no action needed)
+
+- **Severity:** Info
+- **Location:** see each line
+- Barcode input: the action strips non-digits, requires 8 / 12–14 digits with a valid GS1 check digit and
+  normalises UPC-A / GTIN-14 onto EAN-13, so ` 5000 1126 3792 2 `, `5000-1126-3792-2`, `0500…` and
+  `5000112637922/../../admin#x` all resolve to the same cached product (no second fetch, no limit spent) and
+  `'; drop table foods;--`, `../../../admin`, `%2e%2e/admin`, `<script>…`, a wrong check digit, 7 / 11 / 14-digit
+  strings, `null`, numbers, objects and a 100 KB string are all `reason: "invalid"` with no upstream request and
+  no `rate_limits` increment (`security-round2.spec.ts › lookup: codes that are not retail barcodes…`). The
+  upstream URL is `/api/v2/product/<digits>.json?fields=…` with `User-Agent: DATUM/0.1` — no SSRF surface.
+- Barcode cache: per owner (`foods.owner_user_id` + `barcode` + `source='barcode'`). Another user scanning the
+  same code gets their own row from the database; a poisoned row planted in A's cache is never served to B, and
+  A keeps seeing their own row (cache-first). `addBarcodeEntryAction` / `addFoodEntryAction` with A's `foodId`
+  (both `sourceId`s), A's `mealId`, units outside `product | 100g`, `product` on a product without a maker's
+  serving, servings outside 0.05–50 or non-numeric, dates outside 2000-01-01…tomorrow or impossible, meal names
+  empty / > 40 chars: all `ok: false`, B's entries unchanged, A's snapshot byte-identical. Positive control: two
+  pots of B's own yogurt → 201 kcal, `source: "barcode"`.
+- Upstream failures: 404, `status: 0`, 500 and "no nutriments" map to `not_found` / `offline` / `no_data` with
+  copy that names neither the host, the port, the status nor a stack; no `foods` row is written. The candidate
+  returned to the client carries no `externalRef` / `ownerUserId`.
+- Oversized Server Action body: a 1.1 MB argument is refused by Next before the action runs (`Body exceeded
+  1 MB limit`); the dev flight payload carries that message (`stack: []`, no paths), production a digest only;
+  the HTTP status is Next's (500 on the scan route, 200 flight error on `/nutrition`). Nothing fetched, nothing
+  stored. Framework behaviour, recorded for completeness.
+- Scan page `/nutrition/scan`: anonymous → 307 to `/login?next=…` (query preserved and encoded); `meal` is
+  rendered as text and cut to 40 chars; `date` outside the range or impossible falls back to today; `mealId` must
+  be a UUID; `code` is digits only (no lookup for `<img …>`); the back link is always `/nutrition?date=<today>`;
+  no anchor on the page points off-origin or at `javascript:`.
+- Static files / proxy exclusions (`licenses/`, `vendor/`): the three licence texts (`text/plain`, `nosniff`) and
+  the wasm (`application/wasm`) are served; `/vendor/`, `/licenses/`, `/vendor/zxing/` 308 to the slash-less path
+  which is a login redirect (anonymous) or the 404 page (user) naming no file; `..%2f`, `..%5c`, `..;/`,
+  `%252e%252e`, `%00` variants are 400/404; `%2e%2e` is normalised by Next *before* the matcher, so
+  `/vendor/%2e%2e/nutrition` is the real `/nutrition` with the real proxy guard (anonymous → 307 login) — the
+  exclusion opened no dynamic route. `/_next/static/..%2f..%2f.env.local` → 404.
+- Service worker v3: the cache-first bucket is limited to `/_next/static/`, `/icons/`, `/vendor/`; nothing under
+  `/vendor/` can return `text/html` (asserted for traversal variants while signed in), so authenticated HTML
+  cannot land in the asset cache; `/api/` is never cached; pages are network-first, only `res.ok && !redirected`
+  copies are stored, and the user page cache is dropped on sign-in/sign-out. Observation for the SW owner
+  (`public/sw.js`, not in this track's list): `isCacheablePage()` does not exclude `/verify-email?token=`,
+  `/reset-password?token=` or `/forgot-password`, so after a navigation the page cache holds a copy of a page
+  whose URL (and, for reset/verify, hidden input) contains a live token until the next sign-in clears it;
+  same-device only and the URL is in history anyway — suggest adding those three prefixes to the exclusion list.
+- Production build: `allowedDevOrigins` is dev-only by definition; the login page's development hint is gone;
+  cookie `Secure`; `datum_test_now` ignored; HSTS + CSP present; `/dev/*` 404 (X-16).
+- Onboarding / programs / body actions on the restyled pages: `startRecommendedAction` and `startProgramAction`
+  refuse unpublished or unknown programs ("no longer available"), duplicate or out-of-range weekdays, start dates
+  in the past, > 60 days ahead or impossible (X-15), and non-dates; `saveOnboardingAction` refuses `daysPerWeek: 7`,
+  negative bodyweight and 999 cm without marking the profile onboarded; `deleteProgressPhotoAction` /
+  `addProgressPhotoAction` / `deleteBodyEntryAction` with A's ids as B answer "not found" and change nothing;
+  `/api/export` of A contains none of B's rows, id or email, and no hashes.
+- Existing round-1 suites (56 cases) re-run green on the new server before and after this round's changes.
+- **Status:** Open (informational only, no action needed).
+
+### Round 2 summary
+
+- **Cases:** 56 (round 1 suites, unchanged apart from the X-8 / X-11 cases) + 13 (`security-round2`) + 1 (`day1`,
+  verification step) + 2 (`security-prod`) + 2 (`sw.spec` on the production build) = 74 executed; all pass after
+  the fixes. Before the fixes 5 cases were red: X-13 (hostile upstream), X-15 (programs), X-16 (prod `/dev/mail`),
+  and the rewritten X-8 / X-11 cases against the old behaviour.
+- **Findings:** X-13 Low fixed; X-14 Low open (recommendation); X-15 Medium-Low fixed; X-16 Low fixed; X-17 info.
+  Re-triage: X-2 partially fixed (documented); X-8 partially fixed (message oracle closed, flow oracle needs a
+  product decision); X-9 fixed, verified on a production build; X-10 fixed, retested; X-11 fixed, retested;
+  X-12 info, production items now verified.
+- **No ownership hole found** in the new surface: every barcode, scan, program, onboarding, body and export probe
+  with another user's ids answered an error and left the victim's rows byte-for-byte unchanged.
+- **Not tested:** the real Open Food Facts endpoint (stubbed on purpose); the camera path of the scan page
+  (Playwright has no camera; the typed-code path exercises the same action); the lookup limiter under several
+  server processes (one process here); mail-client prefetch behaviour itself (simulated by a second context's
+  GET); `Secure` cookie over real TLS (verified on `localhost`, which Chromium treats as secure).
+- **Files changed:** `src/app/(auth)/actions.ts`, `src/app/(auth)/forms.tsx`, `src/app/(auth)/verify-email/page.tsx`,
+  `src/app/(app)/programs/actions.ts`, `src/app/(app)/body/actions.ts`, `src/proxy.ts`,
+  `src/server/services/food-sources.ts`, `README.md`; tests: `security-auth.spec.ts`, `day1-new-user.spec.ts`,
+  new `security-round2.spec.ts`, new `security-prod.spec.ts`; this file.
