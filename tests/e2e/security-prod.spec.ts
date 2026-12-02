@@ -5,10 +5,14 @@
  * Read-only: signs in as the seeded demo and admin accounts and changes nothing.
  */
 import { expect, test } from "@playwright/test";
-import { demoCredentials, signIn } from "./helpers";
+import { demoCredentials, rows, signIn, userIdByEmail } from "./helpers";
 
 const ORIGIN = (process.env.E2E_BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
-const today = () => new Date().toISOString().slice(0, 10);
+/** The calendar day the server considers "today" for this account (dates are per user time zone, not UTC). */
+async function todayFor(email: string): Promise<string> {
+  const tz = (await rows<{ timezone: string }>("select timezone from user_settings where user_id = ?", [await userIdByEmail(email)]))[0]?.timezone ?? "UTC";
+  return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
 
 test.describe("production build", () => {
   test.skip(!process.env.PROD_CHECK, "set PROD_CHECK=1 against a `next start` server");
@@ -47,7 +51,7 @@ test.describe("production build", () => {
     // The scan page's back link carries the server's idea of today; a datum_test_now cookie must not move it.
     await ctx.addCookies([{ name: "datum_test_now", value: String(Date.parse("2031-06-15T12:00:00Z")), domain: new URL(ORIGIN).hostname, path: "/" }]);
     await page.goto("/nutrition/scan");
-    await expect(page.locator('a[href^="/nutrition"]').first()).toHaveAttribute("href", `/nutrition?date=${today()}`);
+    await expect(page.locator('a[href^="/nutrition"]').first()).toHaveAttribute("href", `/nutrition?date=${await todayFor(email)}`);
     const nutrition = await page.request.get(`${ORIGIN}/nutrition`);
     expect(await nutrition.text()).not.toContain("2031");
     await ctx.close();

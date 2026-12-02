@@ -191,7 +191,7 @@ Method notes
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
   ```
   A full `script-src` policy needs nonces (`next/headers` + `proxy.ts`) and is a separate change.
-- **Status:** Fixed + retested — `next.config.ts` sends `Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'` everywhere and HSTS in production; `tests/e2e/sw.spec.ts` asserts both on a production build.
+- **Status:** Fixed, retested — `next.config.ts` sends `Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'` everywhere and HSTS in production; `tests/e2e/sw.spec.ts` asserts both on a production build.
 - **Round 2 (2026-12-02) re-triage:** verified on a real production build this time (`npm run build && next start
   -p 3012` in the worktree): `/login` answers `Strict-Transport-Security: max-age=63072000; includeSubDomains`,
   the CSP above, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`; `/sw.js` carries

@@ -12,7 +12,7 @@
 import { expect, test, type Browser, type BrowserContext } from "@playwright/test";
 import { createServer, type Server } from "node:http";
 import { dbClient, rows, signIn } from "./helpers";
-import { api, callAction, newActor, newContext, ORIGIN, snapshot, TINY_PNG, todayIso, type Actor } from "./security-support";
+import { api, callAction, newActor, newContext, ORIGIN, snapshot, TINY_PNG, type Actor } from "./security-support";
 
 test.use({ trace: "off", screenshot: "off" }); // other suites clear test-results/artifacts mid-run; tracing would then throw ENOENT inside API calls
 test.describe.configure({ mode: "serial" });
@@ -101,6 +101,14 @@ let aMealId: string;
 let aPhotoId: string;
 let aUploadId: string;
 let before: Record<string, unknown>;
+let todayA: string; // "today" in A's own time zone (the server decides dates per user, not in UTC)
+let todayB: string;
+
+/** The calendar day the server considers "today" for this user (signup stored the browser's time zone). */
+async function userToday(userId: string): Promise<string> {
+  const tz = (await rows<{ timezone: string }>("select timezone from user_settings where user_id = ?", [userId]))[0]?.timezone ?? "UTC";
+  return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
 
 const lookup = (who: Actor, code: unknown) => callAction(who.page, NUTRITION, "lookupBarcodeAction", [code]);
 const foodsFor = (userId: string) => rows<{ id: string; barcode: string | null; external_ref: string | null; name: string; brand: string | null; calories: number; protein_g: number; carbs_g: number; fat_g: number; product_serving_grams: number | null; source: string }>("select id, barcode, external_ref, name, brand, calories, protein_g, carbs_g, fat_g, product_serving_grams, source from foods where owner_user_id = ? order by created_at", [userId]);
@@ -122,6 +130,8 @@ test.beforeAll(async ({ browser }: { browser: Browser }) => {
   }
   A = await newActor(browser, "r2-victim");
   B = await newActor(browser, "r2-attacker");
+  todayA = await userToday(A.id);
+  todayB = await userToday(B.id);
   // Compile the pages that import the actions under test so their IDs are in the dev manifest.
   const slug = (await rows<{ slug: string }>("select slug from programs where status = 'published' and deleted_at is null limit 1"))[0].slug;
   for (const who of [A, B]) {
@@ -131,13 +141,13 @@ test.beforeAll(async ({ browser }: { browser: Browser }) => {
     }
   }
   // A's data: one logged entry and one progress photo (the victim rows the attacks aim at).
-  const add = await callAction(A.page, NUTRITION, "quickAddEntryAction", [{ date: todayIso(), mealName: "Breakfast", name: "Oats r2", calories: 300, proteinG: 10, carbsG: 50, fatG: 5 }]);
+  const add = await callAction(A.page, NUTRITION, "quickAddEntryAction", [{ date: todayA, mealName: "Breakfast", name: "Oats r2", calories: 300, proteinG: 10, carbsG: 50, fatG: 5 }]);
   expect(add.result).toMatchObject({ ok: true });
   aMealId = (await rows<{ meal_id: string }>("select meal_id from nutrition_entries where user_id = ?", [A.id]))[0].meal_id;
   const up = await api(A.page, "POST", "/api/uploads", { multipart: { purpose: "progress_photo", file: { name: "me.png", mimeType: "image/png", buffer: TINY_PNG } } });
   expect(up.status(), await up.text()).toBe(200);
   aUploadId = (await up.json()).id;
-  const photo = await callAction(A.page, BODY, "addProgressPhotoAction", [{ uploadId: aUploadId, date: todayIso(), pose: "front" }]);
+  const photo = await callAction(A.page, BODY, "addProgressPhotoAction", [{ uploadId: aUploadId, date: todayA, pose: "front" }]);
   expect(photo.result).toEqual({});
   aPhotoId = (await rows<{ id: string }>("select id from progress_photos where user_id = ?", [A.id]))[0].id;
 });
@@ -231,9 +241,15 @@ test("lookup: codes that are not retail barcodes never reach the product databas
     expect(r.result, JSON.stringify(code).slice(0, 40)).toMatchObject({ ok: false, reason: "invalid" });
   }
   // Digits wrapped in a path: only the digits survive, so the request can never leave the product
-  // path (B already holds this code, so it is a cache hit and nothing is fetched).
-  const wrapped = await lookup(B, `${YOGURT}/../../admin?x=y#z`);
-  expect(wrapped.result).toMatchObject({ ok: true, data: { barcode: YOGURT } });
+  // path. B holds this code (fetched from the stub here if this case runs alone), so it is a cache
+  // hit and nothing is fetched.
+  if (stub) {
+    expect((await lookup(B, YOGURT)).result).toMatchObject({ ok: true, data: { barcode: YOGURT } });
+    const n1 = stub.calls.length;
+    const wrapped = await lookup(B, `${YOGURT}/../../admin?x=y#z`);
+    expect(wrapped.result).toMatchObject({ ok: true, data: { barcode: YOGURT } });
+    expect(stub.calls.length).toBe(n1);
+  }
   // A body over the Server Action size limit (1 MB) is refused by the framework before the action
   // runs: the flight payload carries an error row (dev: the "Body exceeded" message; production: a
   // digest only) and never a stack or a file path. The status is Next's choice (200 flight error or
@@ -244,8 +260,9 @@ test("lookup: codes that are not retail barcodes never reach the product databas
   expect([200, 413, 500]).toContain(huge.status);
   expect(huge.text).not.toMatch(/node_modules|\\dev\\STRNG|\/dev\/STRNG|at [A-Za-z_$][\w$]* \(/);
   if (huge.status === 200 && huge.result && typeof huge.result === "object" && "ok" in huge.result) expect(huge.result).toMatchObject({ ok: false });
-  expect(stub?.calls.length ?? 0).toBe(n0);
-  expect(await bucket()).toBe(b0);
+  // Only the warm-up above may have fetched (one miss at most); none of the bad inputs did.
+  expect((stub?.calls.length ?? 0) - n0).toBeLessThanOrEqual(1);
+  expect((await bucket()) - b0).toBeLessThanOrEqual(1);
 });
 
 test("lookup: a hostile upstream record is clamped and rendered as text, never as markup", async () => {
@@ -305,7 +322,7 @@ test("addBarcodeEntryAction: another person's product, bad units, bad servings a
   before = await snapshot(A.id);
   const bEntries0 = (await entriesFor(B.id)).length;
   const bYogurt = (await foodsFor(B.id)).find((f) => f.barcode === YOGURT)!.id;
-  const base = { date: todayIso(), mealName: "Breakfast", foodId: bYogurt, unit: "product", servings: 1 };
+  const base = { date: todayB, mealName: "Breakfast", foodId: bYogurt, unit: "product", servings: 1 };
   const attempt = async (patch: Record<string, unknown>, label: string) => {
     const r = await callAction(B.page, NUTRITION, "addBarcodeEntryAction", [{ ...base, ...patch }]);
     expect(r.status, label).toBeLessThan(500);
@@ -316,7 +333,7 @@ test("addBarcodeEntryAction: another person's product, bad units, bad servings a
   // A's product (and A's product through the generic add-food path, both source ids).
   expect(await attempt({ foodId: aFoodId }, "A's foodId")).toMatch(/product/i);
   for (const sourceId of ["barcode", "saved"]) {
-    const r = await callAction(B.page, NUTRITION, "addFoodEntryAction", [{ date: todayIso(), mealName: "Breakfast", sourceId, ref: aFoodId, servings: 1 }]);
+    const r = await callAction(B.page, NUTRITION, "addFoodEntryAction", [{ date: todayB, mealName: "Breakfast", sourceId, ref: aFoodId, servings: 1 }]);
     expect(r.result, sourceId).toMatchObject({ ok: false });
   }
   // A's meal as the target.
@@ -382,7 +399,7 @@ test("scan page: anonymous visitors are sent to login; params are sanitised; the
   expect(dialogs).toBe(0);
   // Back link: today's date, never the injected one; no link leaves the origin.
   const back = B.page.locator('a[href^="/nutrition"]').first();
-  await expect(back).toHaveAttribute("href", `/nutrition?date=${todayIso()}`);
+  await expect(back).toHaveAttribute("href", `/nutrition?date=${todayB}`);
   const hrefs = await B.page.locator("a[href]").evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).getAttribute("href") ?? ""));
   expect(hrefs.filter((h) => /^(javascript:|https?:\/\/(?!localhost|127\.0\.0\.1))/i.test(h))).toEqual([]);
   // A code that is not digits triggers no lookup.
@@ -391,7 +408,7 @@ test("scan page: anonymous visitors are sent to login; params are sanitised; the
   // Other date shapes fall back to today as well.
   for (const date of ["2026-02-31", "2099-12-31", "1999-01-01", "%00"]) {
     await B.page.goto(`/nutrition/scan?date=${date}`);
-    await expect(B.page.locator('a[href^="/nutrition"]').first()).toHaveAttribute("href", `/nutrition?date=${todayIso()}`);
+    await expect(B.page.locator('a[href^="/nutrition"]').first()).toHaveAttribute("href", `/nutrition?date=${todayB}`);
   }
 });
 
@@ -521,7 +538,7 @@ test("programs: unpublished programs cannot be started by either entry point; ba
 
   const rec = await callAction(B.page, ONBOARDING, "startRecommendedAction", [unpublished]);
   expect(rec.result).toMatchObject({ error: expect.stringMatching(/no longer available/i) });
-  const start = await callAction(B.page, PROGRAMS, "startProgramAction", [{ programId: unpublished, trainingWeekdays: [1, 3, 5], startDate: todayIso() }]);
+  const start = await callAction(B.page, PROGRAMS, "startProgramAction", [{ programId: unpublished, trainingWeekdays: [1, 3, 5], startDate: todayB }]);
   expect(start.result).toMatchObject({ error: expect.stringMatching(/no longer available/i) });
   for (const [patch, label] of [
     [{ trainingWeekdays: Array(published.days_per_week).fill(1) }, "duplicate weekdays"],
@@ -531,7 +548,7 @@ test("programs: unpublished programs cannot be started by either entry point; ba
     [{ startDate: "2026-13-45" }, "impossible date"],
     [{ startDate: "today" }, "not a date"],
   ] as [Record<string, unknown>, string][]) {
-    const r = await callAction(B.page, PROGRAMS, "startProgramAction", [{ programId: published.id, trainingWeekdays: [1, 3, 5].slice(0, published.days_per_week), startDate: todayIso(), ...patch }]);
+    const r = await callAction(B.page, PROGRAMS, "startProgramAction", [{ programId: published.id, trainingWeekdays: [1, 3, 5].slice(0, published.days_per_week), startDate: todayB, ...patch }]);
     expect(r.status, label).toBeLessThan(500);
     expect(r.result, label).toMatchObject({ error: expect.any(String) });
   }
@@ -548,7 +565,7 @@ test("body: A's progress photo cannot be deleted or re-used by B; export of A ho
   before = await snapshot(A.id);
   const del = await callAction(B.page, BODY, "deleteProgressPhotoAction", [aPhotoId]);
   expect(del.result).toMatchObject({ error: expect.stringMatching(/not found/i) });
-  const reuse = await callAction(B.page, BODY, "addProgressPhotoAction", [{ uploadId: aUploadId, date: todayIso(), pose: "front" }]);
+  const reuse = await callAction(B.page, BODY, "addProgressPhotoAction", [{ uploadId: aUploadId, date: todayB, pose: "front" }]);
   expect(reuse.result).toMatchObject({ error: expect.any(String) });
   for (const id of [aPhotoId, "x".repeat(65), ""]) {
     const r = await callAction(B.page, BODY, "deleteBodyEntryAction", [id]);
@@ -582,7 +599,7 @@ test("body: A's progress photo cannot be deleted or re-used by B; export of A ho
 
   // Export isolation in the other direction: B's rows never appear in A's export.
   const marker = `intruder-${Math.random().toString(36).slice(2, 10)}`;
-  expect((await callAction(B.page, NUTRITION, "quickAddEntryAction", [{ date: todayIso(), mealName: "Lunch", name: marker, calories: 1, proteinG: 0, carbsG: 0, fatG: 0, saveAsFood: true }])).result).toMatchObject({ ok: true });
+  expect((await callAction(B.page, NUTRITION, "quickAddEntryAction", [{ date: todayB, mealName: "Lunch", name: marker, calories: 1, proteinG: 0, carbsG: 0, fatG: 0, saveAsFood: true }])).result).toMatchObject({ ok: true });
   const exp = await api(A.page, "GET", "/api/export");
   expect(exp.status()).toBe(200);
   const text = await exp.text();
