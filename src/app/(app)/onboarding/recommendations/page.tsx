@@ -2,14 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { Check } from "lucide-react";
 import { requireUser } from "@/server/auth/dal";
 import { currentEnrollment, recommendPrograms } from "@/server/services/program-library";
 import { weekdayName } from "@/domain/dates";
-import { GOAL_LABEL, LEVEL_LABEL } from "@/lib/format";
-import { Card, EmptyState, PhotoPanel, Skeleton } from "@/components/ui/primitives";
+import { Card, EmptyState, SectionHeading, Skeleton } from "@/components/ui/primitives";
+import { RowList, SoftRow } from "@/components/ui/rows";
+import { SessionGrid, type SessionCell } from "@/components/ui/timeline";
 import { ButtonLink } from "@/components/ui/button";
+import { PlasmaBlob } from "@/components/ui/plasma";
 import { StartRecommendedButton } from "@/features/onboarding/start-recommended";
+import { GoalTile } from "@/features/programs/goal-icon";
+import { countWord, listWords } from "@/features/programs/labels";
 
 export const metadata: Metadata = { title: "Your recommended programs" };
 
@@ -26,129 +29,121 @@ async function Recommendations() {
   const [{ onboarded, picks }, current] = await Promise.all([recommendPrograms(user.id), currentEnrollment(user.id)]);
   if (!onboarded) redirect("/onboarding");
   const [top, ...alternates] = picks;
+  // Nothing done yet: only the first workout is lit, the one the lifter would start with.
+  const cells: SessionCell[] = top ? Array.from({ length: top.program.durationWeeks * top.program.daysPerWeek }, (_, i) => (i === 0 ? "next" : "later")) : [];
 
   return (
-    <div className="mx-auto max-w-3xl animate-[var(--animate-rise)]">
-      <header>
-        <p className="text-label text-ink-2">Your answers are saved</p>
-        <h1 className="mt-2.5 text-display text-[56px] text-ink sm:text-[64px]">
+    <div className="mx-auto max-w-xl animate-[var(--animate-rise)]">
+      <header className="pt-1.5">
+        <h1 className="text-display text-[64px] text-ink">
           <span className="block">Your best </span>
           <span className="block">match</span>
         </h1>
-        <p className="mt-3.5 max-w-[34ch] text-sm leading-relaxed text-ink-2">
-          Start now and today&apos;s workout appears on your home screen. Training days follow the program&apos;s default; change them any time from the program page.
+        <p className="mt-3.5 border-b border-line-faint pb-[22px] text-[13px] leading-[1.45] text-iron-200">
+          Your answers are saved. Start now and today&apos;s workout appears on your home screen. Training days follow the program&apos;s default; change them any time from the program page.
         </p>
       </header>
       {current ? (
-        <p className="mt-4 rounded-soft border border-warn/40 bg-warn/8 px-3.5 py-3 text-sm leading-relaxed text-ink">
+        <p className="mt-4 rounded-soft border border-warn/40 bg-warn/8 px-3.5 py-3 text-[13px] leading-[1.5] text-ink">
           You are following {current.name}. Starting another program ends it; your logged workouts stay.
         </p>
       ) : null}
 
       {!top ? (
         <EmptyState
-          className="mt-8"
+          className="mt-6"
           title="No programs are published yet"
           body="Your profile is set up. Programs will appear in the library as soon as they are published."
           action={<ButtonLink href="/" variant="primary">Go to home</ButtonLink>}
         />
       ) : (
         <>
-          <Card className="mt-6 overflow-hidden border-signal shadow-float">
-            <PhotoPanel label={GOAL_LABEL[top.program.goal] ?? top.program.goal}>
-              <div className="p-5 sm:p-6">
-                <span className="inline-flex h-6 items-center rounded-soft bg-signal px-2 text-[10px] font-extrabold uppercase tracking-[0.1em] text-signal-ink">Top pick</span>
-                <h2 className="mt-[70px] break-words text-display text-[52px] text-ink sm:text-[64px]">{top.program.name}</h2>
-                <p className="mt-3 text-[12px] font-bold uppercase tracking-[0.08em] text-ink-2 tnum">
-                  {top.program.durationWeeks} weeks · {top.program.daysPerWeek} days · {top.program.defaultWeekdays.map((d) => weekdayName(d)).join(" ")}
-                </p>
-                {top.program.tagline ? <p className="mt-2 text-sm leading-relaxed text-ink-2">{top.program.tagline}</p> : null}
-                <div className="mt-4 border-t border-line pt-3.5">
-                  <h3 className="text-label text-ink-2">Why it fits</h3>
-                  <ul className="mt-1">
-                    {top.reasons.map((r) => (
-                      <li key={r} className="mt-2 flex items-start gap-2 text-[13px] leading-snug text-ink">
-                        <Check className="mt-0.5 size-3.5 shrink-0 text-signal" strokeWidth={3} aria-hidden />
-                        {r}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            </PhotoPanel>
-          </Card>
-          <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <StartRecommendedButton programId={top.program.id} programName={top.program.name} size="lg" className="h-14 w-full min-w-0" />
-            <ButtonLink href={`/programs/${top.program.slug}`} variant="secondary" size="lg" className="h-14 w-full min-w-0 border-chalk">
-              See the full plan
-            </ButtonLink>
-          </div>
-
-          {alternates.length ? (
-            <section className="mt-8" aria-labelledby="alt-heading">
-              <h2 id="alt-heading" className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-ink">
-                Also a good fit
+          <Card as="section" aria-labelledby="top-pick-title" className="relative isolate mt-[22px] overflow-hidden px-5 pb-5 pt-[18px] [transform:translateZ(0)]">
+            <p className="text-label tracking-[0.1em] text-signal-strong">Top pick</p>
+            <div className="mt-2.5 flex items-start gap-3">
+              <GoalTile goal={top.program.goal} className="mt-0.5" />
+              <h2 id="top-pick-title" className="min-w-0 break-words text-display text-[52px] text-ink">
+                {top.program.name}
               </h2>
-              <ul className="mt-3 border-t border-line">
-                {alternates.map((a) => (
-                  <li key={a.program.id} className="border-b border-line py-4">
-                    <p className="text-label text-ink-2 tnum">
-                      {GOAL_LABEL[a.program.goal]} · {LEVEL_LABEL[a.program.difficulty]} · {a.program.daysPerWeek} days
-                    </p>
-                    <h3 className="mt-1.5 break-words text-display text-[30px] text-ink">{a.program.name}</h3>
-                    <p className="mt-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-3 tnum">{a.program.durationWeeks} weeks</p>
-                    <ul className="mt-2">
-                      {a.reasons.slice(0, 3).map((r) => (
-                        <li key={r} className="mt-1 flex items-start gap-2 text-[13px] leading-snug text-ink-2">
-                          <Check className="mt-0.5 size-3.5 shrink-0 text-ink-3" strokeWidth={3} aria-hidden />
-                          {r}
-                        </li>
-                      ))}
-                    </ul>
-                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-                      <StartRecommendedButton programId={a.program.id} programName={a.program.name} variant="secondary" size="md" />
-                      <Link href={`/programs/${a.program.slug}`} className="inline-flex h-11 items-center text-label text-ink-2 hover:text-ink">
-                        Details
-                      </Link>
-                    </div>
+            </div>
+            {top.program.tagline ? <p className="mt-3 text-[13px] leading-[1.45] text-iron-200">{top.program.tagline}</p> : null}
+            <p className="mt-1.5 text-[13px] leading-[1.45] text-ink-2">
+              {countWord(top.program.daysPerWeek)} workouts a week for {top.program.durationWeeks} weeks, on {listWords(top.program.defaultWeekdays.map((d) => weekdayName(d, true)))}.
+            </p>
+            <div className="relative mt-[18px]">
+              <PlasmaBlob motion="breathe" blur={14} className="opacity-[var(--glow-halo)]" style={{ left: -22, top: -18, width: 72, height: 50 }} />
+              <SessionGrid
+                weeks={top.program.durationWeeks}
+                perWeek={top.program.daysPerWeek}
+                cells={cells}
+                nowLabel={`WEEK ${Math.ceil(top.program.durationWeeks / 2)}`}
+                label={`Program grid: ${top.program.durationWeeks} weeks of ${top.program.daysPerWeek} workouts, none done yet; the first workout is next`}
+              />
+            </div>
+            <div className="mt-[18px]">
+              <SectionHeading as="h3" title="Why it fits" className="pb-2" />
+              <ul className="mt-2.5 flex flex-col gap-2">
+                {top.reasons.map((r) => (
+                  <li key={r} className="flex items-start gap-2 text-[13px] leading-[1.4] text-ink">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} className="mt-0.5 size-3.5 shrink-0 text-signal-strong">
+                      <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
+                    {r}
                   </li>
                 ))}
               </ul>
+            </div>
+            <StartRecommendedButton programId={top.program.id} programName={top.program.name} size="xl" className="mt-[18px] w-full">
+              Start program
+            </StartRecommendedButton>
+          </Card>
+
+          {alternates.length ? (
+            <section className="mt-[26px]" aria-labelledby="alt-heading">
+              <SectionHeading id="alt-heading" title="Also a good fit" />
+              <RowList as="ul" className="mt-2.5">
+                {alternates.map((a) => (
+                  <SoftRow key={a.program.id} as="li" className="flex items-center gap-3 px-3.5 py-3">
+                    <GoalTile goal={a.program.goal} />
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-[16px] font-extrabold leading-[1.2] text-ink">{a.program.name}</h3>
+                      <p className="mt-1.5 text-[12px] leading-[1.4] text-ink-2">
+                        {a.program.tagline ? `${a.program.tagline} ` : ""}
+                        {a.program.durationWeeks} weeks.
+                      </p>
+                    </div>
+                    <StartRecommendedButton programId={a.program.id} programName={a.program.name} variant="chalk" size="md" icon={false} className="tracking-[0.06em]">
+                      Start
+                    </StartRecommendedButton>
+                  </SoftRow>
+                ))}
+              </RowList>
             </section>
           ) : null}
         </>
       )}
 
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line pt-5">
-        <Link href="/onboarding" className="inline-flex h-11 items-center text-label text-ink-2 hover:text-ink">
-          Change my answers
+      <nav aria-label="Other choices" className="mt-6 flex items-center justify-between gap-4">
+        <Link href="/programs" className="inline-flex h-11 items-center text-[13px] font-bold text-ink-2 hover:text-ink">
+          Browse all programs
         </Link>
-        <div className="flex flex-wrap gap-2">
-          <ButtonLink href="/programs" variant="ghost">
-            Browse all programs
-          </ButtonLink>
-          <ButtonLink href="/" variant="quiet">
-            Skip for now
-          </ButtonLink>
-        </div>
-      </div>
+        <Link href="/" className="inline-flex h-11 items-center text-[13px] font-bold text-ink-2 hover:text-ink">
+          Skip for now
+        </Link>
+      </nav>
     </div>
   );
 }
 
 function RecSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Finding your programs" className="mx-auto max-w-3xl">
-      <Skeleton className="h-3 w-32" />
-      <Skeleton className="mt-3 h-28 w-2/3" />
-      <Skeleton className="mt-6 h-[420px]" />
-      <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-        <Skeleton className="h-15" />
-        <Skeleton className="h-15" />
-      </div>
-      <div className="mt-8 space-y-px">
-        <Skeleton className="h-40" />
-        <Skeleton className="h-40" />
+    <div aria-busy="true" aria-label="Finding your programs" className="mx-auto max-w-xl">
+      <Skeleton className="mt-1.5 h-28 w-2/3" />
+      <Skeleton className="mt-4 h-16" />
+      <Skeleton className="mt-6 h-[560px]" />
+      <div className="mt-7 space-y-1.5">
+        <Skeleton className="h-20" />
+        <Skeleton className="h-20" />
       </div>
     </div>
   );

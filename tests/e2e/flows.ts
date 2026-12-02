@@ -26,14 +26,24 @@ export type OnboardOpts = {
 export async function onboard(page: Page, opts: OnboardOpts) {
   const main = page.locator("main");
   await expect(main.getByRole("heading", { level: 1 })).toContainText(/training for/i);
+  // Every step has an explicit Continue (owner decision): pick, then move on.
+  const next = () => main.getByRole("button", { name: "Continue" }).click();
   await main.getByRole("radio", { name: opts.goal ?? /get stronger/i }).click();
+  await next();
+  await expect(main.getByRole("heading", { level: 1 })).toContainText(/been lifting/i);
   await main.getByRole("radio", { name: opts.level ?? /beginner/i }).click();
+  await next();
+  await expect(main.getByRole("heading", { level: 1 })).toContainText(/days a week/i);
   await main.getByRole("radio", { name: new RegExp(`^${opts.days ?? 3} days a week$`) }).click();
+  await next();
+  await expect(main.getByRole("heading", { level: 1 })).toContainText(/where do you train/i);
   await main.getByRole("radio", { name: opts.location ?? /home gym/i }).click();
+  await next();
   await expect(main.getByRole("heading", { level: 1 })).toContainText(/equipment/i);
-  await main.getByRole("button", { name: "Continue" }).click();
+  await next();
   await expect(main.getByRole("heading", { level: 1 })).toContainText(/units/i);
   await main.getByRole("radio", { name: opts.units === "metric" ? /^Metric/ : /^Imperial/ }).click();
+  await next();
   await expect(main.getByRole("heading", { level: 1 })).toContainText(/weigh today/i);
   if (opts.bodyweight) await main.getByRole("textbox", { name: /^Bodyweight/ }).fill(opts.bodyweight);
   await main.getByRole("button", { name: "Continue" }).click();

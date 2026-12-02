@@ -2,22 +2,27 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ChevronLeft, Play } from "lucide-react";
 import { requireUser } from "@/server/auth/dal";
-import { programPage } from "@/server/services/program-library";
+import { currentProgramHero, programPage, shortDayName } from "@/server/services/program-library";
+import { getActiveWorkoutId } from "@/server/services/workouts";
 import { formatDateLabel, weekdayName } from "@/domain/dates";
 import { weekdayOrder } from "@/domain/schedule";
-import { EQUIPMENT_LABEL, GOAL_LABEL, LEVEL_LABEL } from "@/lib/format";
-import { Card, CardHeader, PhotoPanel, Skeleton } from "@/components/ui/primitives";
+import { weekPhrase, workoutsDone } from "@/lib/format";
+import { Card, Eyebrow, SectionHeading, Skeleton } from "@/components/ui/primitives";
+import { RowList, SoftRow } from "@/components/ui/rows";
+import { Timeline12 } from "@/components/ui/timeline";
+import { Emitter, PlasmaBlob } from "@/components/ui/plasma";
+import { ButtonLink } from "@/components/ui/button";
+import { StartWorkoutButton } from "@/features/home/start-button";
 import { EnrollPanel } from "@/features/programs/enroll-panel";
 import { LeaveProgramButton } from "@/features/programs/leave-program";
-import { WeekDetail, WeekDetailSkeleton, WeekList } from "@/features/programs/week-structure";
-import { LOCATION_LABEL } from "@/features/programs/labels";
+import { DayTable, WeekDetail, WeekDetailSkeleton, WeekList } from "@/features/programs/week-structure";
+import { forLine, listWords, phaseBlocks } from "@/features/programs/labels";
+import { GoalTile } from "@/features/programs/goal-icon";
 import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = { title: "Program" };
-
-const pad = (n: number) => String(n).padStart(2, "0");
 
 export default function ProgramDetailPage(props: PageProps<"/programs/[slug]">) {
   return (
@@ -31,12 +36,20 @@ async function Detail({ params, searchParams }: { params: PageProps<"/programs/[
   const [{ slug }, sp, user] = await Promise.all([params, searchParams, requireUser()]);
   const data = await programPage(user.id, slug);
   if (!data) notFound();
-  const { program: p, coach, weeks, settings, active, enrolledHere, progress } = data;
+  const { program: p, coach, weeks, settings, active, enrolledHere, progress, todaySlot, currentWeek } = data;
+  const [hero, activeWorkoutId] = await Promise.all([enrolledHere ? currentProgramHero(user.id) : null, enrolledHere ? getActiveWorkoutId(user.id) : null]);
   const weekParam = Number(Array.isArray(sp.week) ? sp.week[0] : sp.week);
   const openWeek = weeks.some((w) => w.weekNumber === weekParam) ? weekParam : null;
-  const equipment = (p.equipment ?? []).filter((e) => e !== "bodyweight");
-  const deloads = weeks.filter((w) => w.isDeload).map((w) => w.weekNumber);
-  const missed = progress?.weeks.reduce((a, w) => a + w.missed, 0) ?? 0;
+  const blocks = phaseBlocks(weeks);
+  const here = enrolledHere && active && progress ? { active, progress } : null;
+
+  const trainingDays = here
+    ? [...here.active.trainingWeekdays].sort((a, b) => weekdayOrder(a, settings.weekStartsOn) - weekdayOrder(b, settings.weekStartsOn)).map((d) => weekdayName(d, true))
+    : [];
+  const facts = here
+    ? `${p.durationWeeks} weeks, ${p.daysPerWeek} days a week: ${listWords(trainingDays)}. Started ${formatDateLabel(here.active.startDate, { month: "long", day: "numeric" })}.`
+    : `${p.durationWeeks} weeks, ${p.daysPerWeek} days a week. ${forLine(p.goal, p.difficulty)}`;
+
   const enrollPanel = (
     <EnrollPanel
       programId={p.id}
@@ -49,149 +62,145 @@ async function Detail({ params, searchParams }: { params: PageProps<"/programs/[
     />
   );
 
+  // This week: the day to do now (today's, or the make-up offered today) as the hot card, every other
+  // day as a row. Once today's workout is done (or on a rest day) there is nothing to start, so no card.
+  const toDo = todaySlot?.kind === "scheduled" || todaySlot?.kind === "makeup";
+  const todayDay = toDo && todaySlot?.dayNumber != null && currentWeek ? (currentWeek.days.find((d) => d.dayNumber === todaySlot.dayNumber) ?? null) : null;
+  const cw = here?.progress.currentWeek ?? null;
+  const dayState = (dayNumber: number) => (hero && cw ? (hero.cells[(cw - 1) * p.daysPerWeek + (dayNumber - 1)] ?? "later") : "later");
+  const dayMeta = (dayNumber: number) => {
+    const weekday = todaySlot?.weekdayByDay[dayNumber] ?? `Day ${dayNumber}`;
+    if (todayDay && todayDay.dayNumber === dayNumber) return todaySlot?.kind === "makeup" ? `${weekday}, missed. Make it up today.` : `${weekday}. Today.`;
+    return dayState(dayNumber) === "done" ? `${weekday}. Done.` : `${weekday}.`;
+  };
+
   return (
     <div className="animate-[var(--animate-rise)]">
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start">
-        <div className="min-w-0 space-y-8">
-          <header className="-mx-5 border-b border-line sm:mx-0 sm:rounded-soft sm:border sm:bg-surface sm:shadow-raise">
-            <PhotoPanel label="Loaded bar in a rack, low angle" className="h-[260px]">
-              <Link href="/programs" className="absolute left-2 top-3 inline-flex h-11 items-center gap-1.5 rounded-soft px-3 text-[12px] font-extrabold uppercase tracking-[0.06em] text-ink hover:text-signal-soft">
-                <ArrowLeft className="size-4" aria-hidden /> Programs
-              </Link>
-            </PhotoPanel>
-            <div className="relative -mt-22 px-5 pb-6 sm:px-6">
-              <p className="text-label text-signal">{enrolledHere ? "Current program" : "Program"}</p>
-              <h1 className="mt-2.5 break-words text-display text-[60px] text-ink sm:text-[72px]">{p.name}</h1>
+      <div className="grid grid-cols-1 gap-x-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start">
+        <header className="min-w-0 lg:col-start-1 lg:row-start-1">
+          <Link href="/programs" className="-ml-2 inline-flex h-11 items-center gap-1 pl-1 pr-3 text-hint text-ink-2 hover:text-ink">
+            <ChevronLeft className="size-5" strokeWidth={1.8} aria-hidden />
+            Programs
+          </Link>
+          <Eyebrow className="mt-3">{enrolledHere ? "Current program" : "Program"}</Eyebrow>
+          <div className="mt-3.5 flex items-start gap-3 border-b border-line-faint pb-[22px]">
+            <GoalTile goal={p.goal} className="mt-1" />
+            <h1 className="min-w-0 break-words text-display text-[56px] text-ink sm:text-[64px]">{p.name}</h1>
+          </div>
+          <p className="mt-5 text-[14px] font-semibold leading-[1.45] text-ink">{facts}</p>
+          {!enrolledHere && p.tagline ? <p className="mt-2 text-[13px] leading-[1.45] text-ink-2">{p.tagline}</p> : null}
+          {!enrolledHere && p.description ? <p className="mt-2 max-w-[40ch] whitespace-pre-line text-[13px] leading-[1.5] text-ink-2">{p.description}</p> : null}
+        </header>
 
-              <dl className="mt-5 grid grid-cols-3 border-y border-line">
-                <Fact label="Length" value={String(p.durationWeeks)} unit="weeks" className="border-r border-line pr-3" />
-                <Fact label="Frequency" value={String(p.daysPerWeek)} unit="/ week" className="border-r border-line px-3.5" />
-                <Fact label="Level" text={LEVEL_LABEL[p.difficulty] ?? p.difficulty} className="pl-3.5" />
-              </dl>
+        <aside className={cn("mt-6 min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:sticky lg:top-10", enrolledHere && "order-last lg:order-none")} aria-label="Enrollment">
+          {enrolledHere ? (
+            <Card as="div">
+              <details className="group">
+                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 text-heading text-ink [&::-webkit-details-marker]:hidden">
+                  Restart or change training days
+                  <span className="text-hint text-ink-2 group-open:hidden">Show</span>
+                  <span className="hidden text-hint text-ink-2 group-open:inline">Hide</span>
+                </summary>
+                <div className="border-t border-line p-4 sm:p-5">{enrollPanel}</div>
+              </details>
+            </Card>
+          ) : (
+            <Card className="p-4 sm:p-5">
+              <SectionHeading title="Start this program" rule={false} />
+              <p className="mt-1.5 text-meta text-ink-2">
+                Choose the {p.daysPerWeek} days you train. Day 1 lands on the first day you pick each week.
+              </p>
+              <div className="mt-5">{enrollPanel}</div>
+            </Card>
+          )}
+        </aside>
 
-              <p className="mt-4.5 text-[13px] font-extrabold uppercase tracking-[0.08em] text-ink">
-                {GOAL_LABEL[p.goal] ?? p.goal} <span className="text-ink-3">/</span> {LOCATION_LABEL[p.location] ?? p.location}
-              </p>
-              {p.tagline ? <p className="mt-2.5 text-[15px] font-semibold text-ink">{p.tagline}</p> : null}
-              {p.description ? <p className="mt-2.5 max-w-[36ch] whitespace-pre-line text-sm leading-relaxed text-ink-2">{p.description}</p> : null}
-              <p className="mt-4 text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-2">
-                <span className="text-ink-3">Deload</span> {deloads.length ? deloads.map((d) => `wk ${d}`).join(", ") : "none"}
-                <span className="text-ink-3"> · Equipment</span> {equipment.length ? equipment.map((e) => EQUIPMENT_LABEL[e] ?? e).join(", ") : "Bodyweight only"}
-              </p>
-            </div>
-          </header>
-
-          {enrolledHere && progress && active ? (
-            <section aria-labelledby="progress-heading">
-              <div className="flex items-baseline justify-between gap-3">
-                <h2 id="progress-heading" className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-ink">
-                  Progress
-                </h2>
-                <p className="flex items-baseline gap-2 tnum">
-                  <span className="font-condensed text-[26px] font-black leading-none text-ink">
-                    {progress.percent}
-                    <span className="text-[14px]">%</span>
-                  </span>
-                  <span className="text-[12px] font-semibold text-ink-2">
-                    {progress.completed} / {progress.total}
-                  </span>
-                </p>
-              </div>
-              <p className="sr-only">
-                Week {progress.currentWeek} of {p.durationWeeks} · {progress.completed} of {progress.total} sessions done
-                {missed ? ` · ${missed} missed` : ""}
-              </p>
-              <ol className="mt-3.5 flex gap-[3px]" aria-label="Weeks completed">
-                {progress.weeks.map((w) => (
-                  <li key={w.weekNumber} aria-label={`Week ${w.weekNumber}: ${w.completed} of ${w.total} done${w.missed ? `, ${w.missed} missed` : ""}`} className="flex min-w-0 flex-1 flex-col gap-[2px]">
-                    {Array.from({ length: w.total }, (_, d) => (
-                      <span key={d} aria-hidden className={cn("h-2.5", d < w.completed ? "bg-chalk" : d < w.completed + w.missed ? "bg-iron-400" : "bg-surface-3")} />
-                    ))}
-                    <span aria-hidden className={cn("mt-1 text-center text-[10px] font-bold tnum", w.isCurrent ? "text-signal" : "text-ink-3")}>
-                      {pad(w.weekNumber)}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-              <p className="mt-4 border-t border-line pt-4 text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-2">
-                Started {formatDateLabel(active.startDate, { month: "short", day: "numeric", year: "numeric" })} · trains{" "}
-                {[...active.trainingWeekdays]
-                  .sort((a, b) => weekdayOrder(a, settings.weekStartsOn) - weekdayOrder(b, settings.weekStartsOn))
-                  .map((d) => weekdayName(d))
-                  .join(", ")}
-              </p>
-              <div className="mt-3">
-                <LeaveProgramButton enrollmentId={active.enrollmentId} programName={p.name} />
-              </div>
+        <div className="min-w-0 lg:col-start-1 lg:row-start-2">
+          {here && currentWeek ? (
+            <section aria-labelledby="this-week-heading" className="mt-6">
+              <SectionHeading id="this-week-heading" title="This week" hint={`${weekPhrase(here.progress.currentWeek, p.durationWeeks)} ${workoutsDone(here.progress.completed, here.progress.total)}.`} />
+              <Timeline12 className="mt-3.5" blocks={blocks} currentWeek={here.progress.currentWeek} weeks={p.durationWeeks} label={`The ${p.durationWeeks} weeks in blocks`} />
+              {todayDay ? (
+                <Card as="article" tone="hot" aria-label={`Today, ${shortDayName(todayDay.name)}`} className="mt-3.5 bg-surface-2">
+                  <Emitter className="p-3.5">
+                    <PlasmaBlob motion="breathe" blur={26} className="opacity-[var(--glow-halo)]" style={{ right: -40, top: -50, width: 180, height: 120 }} />
+                    <div className="relative flex items-center justify-between gap-3">
+                      <h3 className="min-w-0 text-display text-[26px] text-ink">{shortDayName(todayDay.name)}</h3>
+                      <span className="relative -top-px shrink-0 text-meta leading-none text-signal-strong">{dayMeta(todayDay.dayNumber)}</span>
+                    </div>
+                    <div className="relative mt-1">
+                      <DayTable exercises={todayDay.exercises} label={`${shortDayName(todayDay.name)} exercises`} />
+                      {activeWorkoutId ? (
+                        <ButtonLink href={`/workout/${activeWorkoutId}`} variant="primary" size="xl" className="mt-3.5 w-full" icon={<Play className="size-4" fill="currentColor" strokeWidth={0} aria-hidden />}>
+                          Resume workout
+                        </ButtonLink>
+                      ) : (
+                        <StartWorkoutButton
+                          kind="program"
+                          enrollmentId={here.active.enrollmentId}
+                          weekNumber={here.progress.currentWeek}
+                          dayNumber={todayDay.dayNumber}
+                          className="mt-3.5 w-full"
+                          label={todaySlot?.kind === "makeup" ? "Start make-up session" : "Start workout"}
+                        />
+                      )}
+                    </div>
+                  </Emitter>
+                </Card>
+              ) : null}
+              <RowList as="ol" className="mt-1.5" aria-label={todayDay ? "Other days this week" : "Days this week"}>
+                {currentWeek.days
+                  .filter((d) => !todayDay || d.dayNumber !== todayDay.dayNumber)
+                  .map((d) => (
+                    <SoftRow key={d.id} as="li" className="p-0">
+                      <Link
+                        href={`/programs/${p.slug}?week=${here.progress.currentWeek}#week-${here.progress.currentWeek}-day-${d.dayNumber}`}
+                        scroll={false}
+                        aria-label={`${shortDayName(d.name)}, ${dayMeta(d.dayNumber)} Tap to see the exercises`}
+                        className="flex h-[50px] items-center justify-between gap-3 px-3.5"
+                      >
+                        <span className="min-w-0 truncate text-display text-[18px] text-ink">{shortDayName(d.name)}</span>
+                        <span className="shrink-0 whitespace-nowrap text-meta text-ink-2">{dayMeta(d.dayNumber)}</span>
+                      </Link>
+                    </SoftRow>
+                  ))}
+              </RowList>
             </section>
           ) : null}
 
-          <section aria-labelledby="structure-heading">
-            <div className="mb-3 flex items-baseline justify-between gap-3">
-              <h2 id="structure-heading" className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-ink">
-                Week by week
-              </h2>
-              <span className="text-[12px] text-ink-3">Open a week to see each day</span>
-            </div>
-            <WeekList slug={p.slug} weeks={weeks} openWeek={openWeek} progress={progress?.weeks ?? null}>
+          <section aria-labelledby="structure-heading" className="mt-[26px]">
+            <SectionHeading id="structure-heading" title="Week by week" hint={here ? "Tap a week for its days, or what you lifted" : "Tap a week for its days"} />
+            <WeekList slug={p.slug} weeks={weeks} openWeek={openWeek} progress={progress?.weeks ?? null} cells={hero?.cells ?? null} currentWeek={cw} daysPerWeek={p.daysPerWeek}>
               {openWeek ? (
                 <Suspense key={openWeek} fallback={<WeekDetailSkeleton />}>
-                  <WeekDetail programId={p.id} weekNumber={openWeek} effortScale={settings.effortScale} />
+                  <WeekDetail programId={p.id} weekNumber={openWeek} />
                 </Suspense>
               ) : null}
             </WeekList>
           </section>
-        </div>
 
-        <aside className="space-y-6 lg:sticky lg:top-10">
-          {enrolledHere ? (
-            <Card as="div">
-              <details className="group">
-                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 text-[12px] font-extrabold uppercase tracking-[0.1em] text-ink [&::-webkit-details-marker]:hidden">
-                  Restart or change training days
-                  <span className="text-label text-ink-2 group-open:hidden">Show</span>
-                  <span className="hidden text-label text-ink-2 group-open:inline">Hide</span>
-                </summary>
-                <div className="border-t border-line p-5">{enrollPanel}</div>
-              </details>
-            </Card>
-          ) : (
-            <Card>
-              <CardHeader title="Start this program" sub={`Choose the ${p.daysPerWeek} days you train. Day 1 lands on the first day you pick each week.`} />
-              <div className="p-5">{enrollPanel}</div>
-            </Card>
-          )}
+          {here ? (
+            <section aria-label="Leave" className="mt-4">
+              <LeaveProgramButton enrollmentId={here.active.enrollmentId} programName={p.name} />
+            </section>
+          ) : null}
 
           {coach ? (
-            <Card>
-              <CardHeader title="Coach" />
-              <div className="flex items-start gap-3 p-5 pt-3">
-                <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-soft border border-line bg-surface-3 font-condensed text-[20px] font-black uppercase text-ink">
+            <section aria-labelledby="coach-heading" className="mt-[18px]">
+              <SectionHeading id="coach-heading" title="Coach" />
+              <div className="mt-3.5 flex items-start gap-3">
+                <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-soft border border-line bg-surface-2 text-[20px] font-black uppercase text-ink font-condensed">
                   {coach.name.slice(0, 1)}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-ink">{coach.name}</p>
-                  {coach.bio ? <p className="mt-1 text-sm leading-relaxed text-ink-2">{coach.bio}</p> : null}
+                  <p className="text-[14px] font-bold text-ink">{coach.name}</p>
+                  {coach.bio ? <p className="mt-1 text-[13px] leading-[1.5] text-ink-2">{coach.bio}</p> : null}
                 </div>
               </div>
-            </Card>
+            </section>
           ) : null}
-        </aside>
+        </div>
       </div>
-    </div>
-  );
-}
-
-/** A cell of the hairline fact row: label on top, a condensed figure (or a short word) under it. */
-function Fact({ label, value, unit, text, className }: { label: string; value?: string; unit?: string; text?: string; className?: string }) {
-  return (
-    <div className={cn("min-w-0 py-3", className)}>
-      <dt className="text-label text-ink-2">{label}</dt>
-      <dd className="mt-1 flex items-baseline gap-1">
-        {value ? <span className="font-condensed text-[28px] font-black leading-none text-ink tnum">{value}</span> : null}
-        {unit ? <span className="text-[12px] font-bold uppercase text-ink-2">{unit}</span> : null}
-        {text ? <span className="break-words font-semicondensed text-[16px] font-black uppercase leading-[1.1] tracking-[0.02em] text-ink">{text}</span> : null}
-      </dd>
     </div>
   );
 }
@@ -200,8 +209,9 @@ function DetailSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading program">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <div className="space-y-8">
-          <Skeleton className="h-[560px]" />
+        <div className="space-y-6">
+          <Skeleton className="h-64" />
+          <Skeleton className="h-[520px]" />
           <Skeleton className="h-80" />
         </div>
         <Skeleton className="h-96" />

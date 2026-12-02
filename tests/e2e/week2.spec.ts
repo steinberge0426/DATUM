@@ -103,9 +103,9 @@ test("two full weeks: scheduling, carry-over, weekly stats and streak", async ({
     await expect(page.getByRole("link", { name: /Monday, January 5/ })).toBeVisible();
     await expect(page.getByText("6 of 36 sessions · 17%")).toBeVisible();
     await page.goto("/programs/first-barbell");
-    await expect(page.getByRole("listitem", { name: "Week 1: 3 of 3 done" })).toBeVisible();
-    await expect(page.getByRole("listitem", { name: "Week 2: 3 of 3 done" })).toBeVisible();
-    await expect(page.getByText(/6 \/ 36/)).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Week 1, .*3 of 3 done/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Week 2, .*this week, 3 of 3 done/ })).toBeVisible();
+    await expect(page.getByText(/6 of 36 workouts done/)).toBeVisible();
   });
 
   await test.step("Mon 19 Jan: week 3 day 1 is next and the squat carries 90 kg", async () => {

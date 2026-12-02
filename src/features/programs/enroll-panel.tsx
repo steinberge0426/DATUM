@@ -27,10 +27,10 @@ export function WeekdayPicker({
   const full = value.length >= required;
   return (
     <div role="group" aria-labelledby={`${idPrefix}-label`} aria-describedby={`${idPrefix}-hint`}>
-      <p id={`${idPrefix}-label`} className="mb-2 text-label text-ink-2">
+      <p id={`${idPrefix}-label`} className="mb-2 text-meta text-ink-2">
         Training days
       </p>
-      <div className="grid grid-cols-7 gap-1.5">
+      <div className="grid grid-cols-7 gap-px sm:gap-1.5">
         {days.map((d) => {
           const on = value.includes(d);
           return (
@@ -45,7 +45,7 @@ export function WeekdayPicker({
                 else onChange([...value.slice(1), d]);
               }}
               className={cn(
-                "flex h-14 flex-col items-center justify-center gap-1 rounded-soft border text-[12px] font-extrabold uppercase tracking-[0.06em] transition-colors",
+                "flex h-14 flex-col items-center justify-center gap-1 rounded-soft border text-[12px] font-extrabold uppercase tracking-[0.04em] transition-colors",
                 on ? "border-chalk bg-chalk text-iron-950" : "border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink",
               )}
             >
@@ -57,9 +57,9 @@ export function WeekdayPicker({
           );
         })}
       </div>
-      <p id={`${idPrefix}-hint`} className={cn("mt-2 text-[12px] font-semibold tnum", value.length === required ? "text-ink-3" : "text-ink-2")}>
+      <p id={`${idPrefix}-hint`} className={cn("mt-2 text-meta tnum", value.length === required ? "text-ink-3" : "text-ink-2")}>
         {value.length} of {required} days picked
-        {value.length === required ? "" : ` — pick ${required - value.length > 0 ? `${required - value.length} more` : `${value.length - required} fewer`}`}
+        {value.length === required ? "" : `. Pick ${required - value.length > 0 ? `${required - value.length} more` : `${value.length - required} fewer`}`}
       </p>
     </div>
   );
@@ -112,7 +112,7 @@ export function EnrollPanel({
         <Input id="enroll-start" type="date" value={startDate} min={today} max={addDays(today, 60)} onChange={(e) => setStartDate(e.target.value)} required />
       </Field>
       {current ? (
-        <p className="flex gap-2.5 rounded-soft border border-warn/40 bg-warn/8 px-3.5 py-3 text-sm leading-relaxed text-ink">
+        <p className="flex gap-2.5 rounded-soft border border-warn/40 bg-warn/8 px-3.5 py-3 text-[13px] leading-[1.5] text-ink">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden />
           <span>
             {current.isThisProgram
@@ -153,17 +153,17 @@ export function EnrollPanel({
           </div>
         }
       >
-        <dl className="grid grid-cols-2 border-y border-line">
-          <div className="border-r border-line py-3 pr-3">
+        <dl className="m-0 flex gap-1.5">
+          <div className="min-w-0 flex-1 rounded-soft border border-line bg-surface-2 px-4 pb-3.5 pt-3 text-center">
             <dt className="text-label text-ink-2">Starts</dt>
-            <dd className="mt-1 text-sm font-bold text-ink">{startDate ? formatDateLabel(startDate, { weekday: "short", month: "short", day: "numeric" }) : "—"}</dd>
+            <dd className="mt-1.5 text-sm font-bold text-ink">{startDate ? formatDateLabel(startDate, { weekday: "short", month: "short", day: "numeric" }) : "—"}</dd>
           </div>
-          <div className="py-3 pl-3.5">
+          <div className="min-w-0 flex-1 rounded-soft border border-line bg-surface-2 px-4 pb-3.5 pt-3 text-center">
             <dt className="text-label text-ink-2">Training days</dt>
-            <dd className="mt-1 text-sm font-bold text-ink">{ordered.map((d) => weekdayName(d)).join(", ")}</dd>
+            <dd className="mt-1.5 text-sm font-bold text-ink">{ordered.map((d) => weekdayName(d)).join(", ")}</dd>
           </div>
         </dl>
-        <p className="mt-4 text-sm leading-relaxed text-ink-2">Completed workouts, records and progress charts are kept.</p>
+        <p className="mt-4 text-[13px] leading-[1.5] text-ink-2">Completed workouts, records and progress charts are kept.</p>
       </Sheet>
     </div>
   );

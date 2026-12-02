@@ -69,7 +69,8 @@ export function Timeline12({
   );
 }
 
-export type SessionCell = "done" | "now" | "later";
+/** `next` is a single filled cell: the first workout of a program nobody has started yet. */
+export type SessionCell = "done" | "now" | "next" | "later";
 
 /**
  * The 12 × 4 grid of workouts, one column per week: done in chalk, this week outlined in blue,
@@ -113,7 +114,7 @@ export function SessionGrid({
       ) : null}
       <div role="img" aria-label={label} className="relative grid grid-cols-[repeat(var(--n),minmax(0,1fr))] gap-1">
         {ordered.map((c) => (
-          <span key={c.key} className={cn("block h-3.5", c.state === "done" ? "bg-chalk" : c.state === "now" ? "border border-signal-strong bg-transparent shadow-halo" : "bg-surface-3")} />
+          <span key={c.key} className={cn("block h-3.5", c.state === "done" ? "bg-chalk" : c.state === "now" ? "border border-signal-strong bg-transparent shadow-halo" : c.state === "next" ? "bg-signal shadow-[0_0_4px_rgb(61_126_255/0.5)]" : "bg-surface-3")} />
         ))}
       </div>
       <div aria-hidden="true" className="relative mt-1.5 grid grid-cols-[repeat(var(--n),minmax(0,1fr))] gap-1 whitespace-nowrap text-[10px] font-bold tracking-[0.06em] text-ink-3 tnum">

@@ -262,7 +262,10 @@ test("log the first session end to end (imperial) and see it everywhere", async 
 
     await page.goto("/programs/first-barbell");
     await expect(page.getByText("Current program")).toBeVisible();
-    await expect(page.getByRole("listitem", { name: "Week 1: 1 of 3 done" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Week 1, .*this week, 1 of 3 done/ })).toBeVisible();
+    // Today's workout is done: the day is a "Done." row, and nothing on the page offers to start it again.
+    await expect(page.getByRole("link", { name: /^Day A, Monday\. Done\./ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Start workout$/ })).toHaveCount(0);
     const [enr] = await rows<{ n: number }>("select count(*) as n from workouts where user_id = ? and status = 'completed'", [userId]);
     expect(enr.n).toBe(1);
   });
