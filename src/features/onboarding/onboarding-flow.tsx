@@ -180,7 +180,7 @@ export function OnboardingFlow({ initial, firstName }: { initial: OnboardingInit
       <Emitter className="-mx-5 overflow-hidden rounded-none px-5 pt-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
         <PlasmaBlob blur={28} style={{ left: -60, top: -70, width: 240, height: 160 }} />
         <div className="relative flex items-center gap-3.5">
-          <button type="button" onClick={back} disabled={step === 0 || pending} className={cn("-ml-1 inline-flex h-11 items-center px-1 text-hint text-ink-2 hover:text-ink", step === 0 && "hidden")}>
+          <button type="button" onClick={back} disabled={step === 0 || pending} className={cn("-ml-2 inline-flex h-11 min-w-11 items-center px-2 text-hint text-ink-2 hover:text-ink", step === 0 && "hidden")}>
             Back
           </button>
           <div

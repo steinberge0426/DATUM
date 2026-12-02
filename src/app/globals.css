@@ -147,6 +147,9 @@
   --plasma: radial-gradient(ellipse at 40% 50%, rgb(220 232 255 / 0.28) 0%, rgb(61 126 255 / 0.36) 26%, rgb(27 42 107 / 0.3) 58%, rgb(10 10 10 / 0) 76%);
 }
 
+/* A phone on its side: 375 px tall, so the fixed chrome gives back height (QA V-5 / V-33). */
+@custom-variant short (@media (max-height: 500px) and (orientation: landscape));
+
 @utility bg-app { background-color: var(--bg); }
 @utility bg-surface { background-color: var(--surface); }
 @utility bg-surface-2 { background-color: var(--surface-2); }
@@ -257,6 +260,31 @@ body::after {
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+
+/*
+ * The coach console keeps its dense desktop scale (40 px inputs, 32 px chips, 40 px icon buttons);
+ * on a phone every control still has to reach the 44 px minimum the athlete pages use (QA V-14).
+ */
+@media (max-width: 767px) {
+  [data-admin] button,
+  [data-admin] select,
+  [data-admin] textarea,
+  [data-admin] summary,
+  [data-admin] [role="button"],
+  [data-admin] a[href],
+  [data-admin] input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]) {
+    min-height: 44px;
+  }
+  /* Breadcrumb and footnote links are inline text; give them a box so the minimum applies. */
+  [data-admin] a[href] {
+    display: inline-flex;
+    align-items: center;
+  }
+  /* Icon-only buttons (IconButton carries its label as a title). */
+  [data-admin] button[title] {
+    min-width: 44px;
+  }
+}
 
 .scrollbar-none { scrollbar-width: none; }
 .scrollbar-none::-webkit-scrollbar { display: none; }

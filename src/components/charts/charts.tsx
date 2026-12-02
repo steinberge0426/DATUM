@@ -405,11 +405,14 @@ export function ColumnChart({
               const isLast = highlightLast && i === data.length - 1;
               const fill = hover === i || isLast ? SIGNAL : "var(--text-2)";
               const last = i === data.length - 1 && data.length > 1;
+              // The last label is always drawn (end-anchored at the bar's right edge), so a regular
+              // label whose slot ends within ~68 px of it would collide ("Nov 23Nov 30"): skip it.
+              const nearLast = !last && band * (data.length - 1 - i) + bw / 2 < 68;
               return (
                 <g key={d.key} onPointerEnter={() => setHover(i)} onPointerDown={() => setHover(i)}>
                   <rect x={pad.l + band * i} y={pad.t} width={band} height={ih} fill="transparent" />
                   {h > 0 ? <rect x={cx - bw / 2} y={y} width={bw} height={h} fill={fill} opacity={hover == null || hover === i || isLast ? 1 : 0.55} /> : null}
-                  {i % labelEvery === 0 || last ? (
+                  {(i % labelEvery === 0 && !nearLast) || last ? (
                     <text x={last ? cx + bw / 2 : cx} y={height - 4} textAnchor={last ? "end" : i === 0 ? "start" : "middle"} className={AXIS_TEXT}>
                       {d.label}
                     </text>

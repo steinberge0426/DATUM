@@ -45,6 +45,21 @@ export function workoutRowLabel(w: WorkoutListItem, units: UnitSystem): string {
 }
 
 /**
+ * "Bench — Bench press" as the day's name on one line and its lift on a quiet second line, so a
+ * long catalogue name is read in full instead of ellipsised in the 150 px column (QA V-31).
+ */
+function WorkoutName({ name }: { name: string }) {
+  const i = name.indexOf(" — ");
+  if (i < 0) return <span className="block truncate">{name}</span>;
+  return (
+    <>
+      <span className="block truncate">{name.slice(0, i)}</span>
+      <span className="mt-0.5 block truncate text-[11px] font-semibold text-ink-2">{name.slice(i + 3)}</span>
+    </>
+  );
+}
+
+/**
  * The journal: one section per month with its heading and count, then a compact table where every
  * row is a link to the workout's sets. The record count is the one fact that differs between rows,
  * so it is the one chip.
@@ -86,8 +101,8 @@ export function WorkoutList({ items, units, monthCounts }: { items: WorkoutListI
                           {Number(w.date.slice(8))}
                         </time>
                       </Cell>
-                      <Cell column={cols[1]} className="truncate text-[13px] font-bold leading-[1.25] font-cta">
-                        {w.name}
+                      <Cell column={cols[1]} className="text-[13px] font-bold leading-[1.25] font-cta">
+                        <WorkoutName name={w.name} />
                       </Cell>
                       <Cell column={cols[2]} className="flex justify-center">
                         {w.prCount > 0 ? (

@@ -89,7 +89,7 @@ async function Detail({ params, searchParams }: { params: PageProps<"/programs/[
           </div>
           <p className="mt-5 text-[14px] font-semibold leading-[1.45] text-ink">{facts}</p>
           {!enrolledHere && p.tagline ? <p className="mt-2 text-[13px] leading-[1.45] text-ink-2">{p.tagline}</p> : null}
-          {!enrolledHere && p.description ? <p className="mt-2 max-w-[40ch] whitespace-pre-line text-[13px] leading-[1.5] text-ink-2">{p.description}</p> : null}
+          {!enrolledHere && p.description ? <p className="mt-2 max-w-[56ch] whitespace-pre-line text-[13px] leading-[1.5] text-ink-2">{p.description}</p> : null}
         </header>
 
         <aside className={cn("mt-6 min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:sticky lg:top-10", enrolledHere && "order-last lg:order-none")} aria-label="Enrollment">

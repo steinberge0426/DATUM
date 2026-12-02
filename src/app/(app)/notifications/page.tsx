@@ -115,7 +115,7 @@ async function Notifications() {
 
       <p className="mt-5 text-[12px] text-ink-3">
         Choose which notifications you get in{" "}
-        <Link href="/settings#notifications-h" className="font-bold text-ink-2 underline-offset-2 hover:text-ink hover:underline">
+        <Link href="/settings#notifications-h" className="-my-3.5 inline-block py-3.5 font-bold text-ink-2 underline-offset-2 hover:text-ink hover:underline">
           Settings
         </Link>
         .

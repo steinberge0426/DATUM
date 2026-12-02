@@ -8,8 +8,8 @@ export const metadata: Metadata = { title: "Offline" };
 /** Served by the service worker when a page is not cached and the network is down. */
 export default function OfflinePage() {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-5">
-      <Logo className="h-6" />
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pt-[44px] pb-9 lg:justify-center lg:pt-8">
+      <Logo className="h-[35px] self-start" />
       <span role="status" className="mt-12 inline-flex w-fit items-center gap-2 rounded-soft border border-warn/45 bg-warn/8 px-2.5 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-warn">
         <WifiOff className="size-3.5" aria-hidden /> Offline
       </span>

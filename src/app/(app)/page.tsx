@@ -60,7 +60,7 @@ async function Home() {
         <p className="mt-3.5 text-display text-[48px] text-ink">
           {weekday}
           <br />
-          {monthDay}
+          <DisplayDate text={monthDay} />
         </p>
       </header>
 
@@ -88,6 +88,21 @@ async function Home() {
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * "December 1" in display type: Archivo's space glyph collapses at 62 % width, so the day number
+ * gets a visible gap of its own (design review D-14, QA V-18).
+ */
+function DisplayDate({ text }: { text: string }) {
+  const m = /^(.*\S)\s+(\d+)$/.exec(text);
+  if (!m) return <>{text}</>;
+  return (
+    <>
+      {m[1]}
+      <span className="ml-[0.14em]">{m[2]}</span>
+    </>
   );
 }
 
@@ -340,8 +355,8 @@ function LiftsTable({ day, units, label, head, className }: { day: Day; units: U
           const order = grouped ? day.exercises.filter((o, j) => j <= i && o.groupKey === e.groupKey).length : 0;
           return (
             <TableRow key={e.id} columns={cols} className="py-3">
-              <Cell column={cols[0]} className="truncate text-[15px] font-bold text-ink">
-                <Link href={`/exercises/${e.exercise.slug}`} className="hover:text-signal-strong">
+              <Cell column={cols[0]} className="line-clamp-2 text-[15px] font-bold leading-[1.15] text-ink [overflow-wrap:anywhere]">
+                <Link href={`/exercises/${e.exercise.slug}`} className="-my-3.5 inline-block py-3.5 hover:text-signal-strong">
                   {grouped ? <span className="mr-1.5 text-ink-3 font-semicondensed">{e.groupKey}{order}</span> : null}
                   {e.exercise.name}
                 </Link>
@@ -429,7 +444,7 @@ function ProgramSection({ data }: { data: TodayData }) {
         title={e.programName}
         rule={false}
         hint={
-          <Link href={`/programs/${e.programSlug}`} className="hover:text-ink">
+          <Link href={`/programs/${e.programSlug}`} className="-my-4 inline-flex items-center py-4 hover:text-ink">
             Full program
           </Link>
         }
@@ -464,7 +479,7 @@ function RecentActivity({ data, className }: { data: TodayData; className?: stri
               const body = (
                 <>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-bold text-ink">{a.title}</span>
+                    <span className="line-clamp-2 block text-sm font-bold leading-snug text-ink [overflow-wrap:anywhere]">{a.title}</span>
                     {a.detail ? <span className="block truncate text-meta text-ink-2">{a.detail}</span> : null}
                   </span>
                   <time className="shrink-0 text-meta text-ink-3 tnum" dateTime={a.occurredAt.toISOString()}>

@@ -36,7 +36,8 @@ export function WeekStrip({ days, className }: { days: Day[]; className?: string
         return (
           <li key={d.date} aria-label={label} className={cn("flex h-[60px] min-w-0 flex-col justify-between rounded-soft border px-1.5 py-2", TILE[d.status])}>
             <span className="text-[10px] font-bold uppercase tracking-[0.06em]">{weekdayName(d.weekday).slice(0, 3)}</span>
-            <span className="line-clamp-2 text-[10px] font-semibold leading-[1.15]">{text}</span>
+            {/* 75 % width so "Deadlift" fits a 46 px tile at 375–390 instead of clipping (QA V-28). */}
+            <span className="line-clamp-2 text-[10px] font-semibold leading-[1.15] font-semicondensed [overflow-wrap:anywhere]">{text}</span>
           </li>
         );
       })}
