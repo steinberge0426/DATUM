@@ -91,6 +91,20 @@ test.describe("visual capture", () => {
     if (demoId) {
       const open = await rows<{ id: string }>("select id from workouts where user_id = ? and status = 'in_progress' order by started_at desc limit 1", [demoId]).catch(() => []);
       if (open[0]?.id) openWorkoutId = open[0].id;
+      else {
+        // Nothing open (the seed leaves none on a rest day): start the pinned day's workout so the
+        // workout-open capture and the overlays have one. It stays open for the demo.
+        await dpage.goto("/");
+        const start = dpage.locator("main").getByRole("button", { name: /^(Start workout|Start make-up workout|Start next workout early|Train .* today instead)$/ });
+        // Home streams in; wait for the button rather than counting it straight away.
+        const canStart = await start.first().waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false);
+        if (canStart) {
+          await start.first().click();
+          await dpage.waitForURL(/\/workout\/[0-9a-f-]{36}$/, { timeout: 20_000 }).catch(() => undefined);
+          const m = /\/workout\/([0-9a-f-]{36})$/.exec(new URL(dpage.url()).pathname);
+          if (m) openWorkoutId = m[1];
+        }
+      }
       const done = await rows<{ id: string }>("select id from workouts where user_id = ? and status = 'completed' order by completed_at desc limit 1", [demoId]).catch(() => []);
       if (done[0]?.id) summaryWorkoutId = done[0].id;
     }
@@ -148,7 +162,7 @@ test.describe("visual capture", () => {
     await nctx.storageState({ path: newcomerState });
     await nctx.close();
 
-    runLog.push({ programSlug, historyDetail, adminProgramId, adminExerciseId });
+    runLog.push({ programSlug, historyDetail, adminProgramId, adminExerciseId, openWorkoutId, summaryWorkoutId, demoId });
   });
 
   test.afterAll(() => {
