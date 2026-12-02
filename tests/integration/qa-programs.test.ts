@@ -129,10 +129,11 @@ describe("missed days, make-ups, skipped week, out of order, ahead of schedule",
     t = await getToday(user.id);
     expect(t.kind).toBe("done_today");
     expect(t.progress).toMatchObject({ completed: 6, total: 9 });
-    // Friday: nothing left; the slot shows as completed.
+    // Friday: nothing left; the slot shows as completed, and since it was done on Wednesday today is a rest day (QA S-34).
     setClock(d(18));
     t = await getToday(user.id);
-    expect(t.kind).toBe("done_today");
+    expect(t.kind).toBe("rest");
+    expect(t.doneToday).toBeNull();
     expect(t.week.find((x) => x.date === d(18))?.status).toBe("completed");
     expect(t.nextUp).toBeNull();
     // After the last week the program is over for an enrollment that never completed every slot.
@@ -179,7 +180,8 @@ describe("switching, leaving and restarting programs", () => {
     await W.startWorkout(user.id, { workoutId: w, kind: "program", enrollmentId: e2, weekNumber: 1, dayNumber: 1 }, { now: at(d(3), "17:00") });
     const bench = (await W.getWorkoutState(user.id, w))!.exercises[0];
     expect(bench.previous?.sets[0]).toMatchObject({ weightKg: 60, reps: 8 });
-    expect(bench.recommendation?.action).toBe("increase"); // 60 x 8 x 3 at RIR 2 beats a 5-rep target
+    // 8s -> 5s is a new rep target: estimated from the eights' capacity (60 x 8 at RIR 2 -> e1RM 80 -> a five at RIR 2 = 65), QA S-31.
+    expect(bench.recommendation).toMatchObject({ action: "start", weightKg: 65, reps: 5 });
     await W.discardWorkout(user.id, w);
 
     // Leave: no program on the home screen, history intact, enrollment history records it.

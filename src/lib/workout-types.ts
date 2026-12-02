@@ -119,7 +119,7 @@ export type SyncOp =
   | { opId: string; ts: number; type: "exercise.delete"; workoutId: string; workoutExerciseId: string }
   | { opId: string; ts: number; type: "workout.update"; workoutId: string; patch: { notes?: string | null; name?: string } };
 
-export type SyncResult = { applied: string[]; rejected: { opId: string; reason: string }[] };
+export type SyncResult = { applied: string[]; rejected: { opId: string; reason: string; message?: string }[] };
 
 export type CompletionSummary = {
   workoutId: string;

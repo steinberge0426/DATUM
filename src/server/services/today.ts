@@ -160,23 +160,25 @@ export async function getToday(userId: string): Promise<TodayData> {
     // Show today's slot; on a rest day or once today is done, preview the next session.
     const target = sessionToShow(resolved);
     if (resolved.kind === "done_today" && resolved.slot) {
-      const doneRow = (
-        await db
-          .select({ id: workouts.id, name: workouts.name })
-          .from(workouts)
-          .where(
-            and(
-              eq(workouts.userId, userId),
-              eq(workouts.enrollmentId, enrollment.id),
-              eq(workouts.weekNumber, resolved.slot.weekNumber),
-              eq(workouts.dayNumber, resolved.slot.dayNumber),
-              eq(workouts.status, "completed"),
-              isNull(workouts.deletedAt),
-            ),
-          )
-          .limit(1)
-      )[0];
-      doneToday = doneRow ?? null;
+      // "Done today" means a session of this program was finished today. When today's slot was
+      // done on an earlier day (ahead of schedule) and nothing was done today, today is a rest day
+      // with the next session previewed (S-34). The latest session finished today is the one shown.
+      const recentDone = await db
+        .select({ id: workouts.id, name: workouts.name, completedAt: workouts.completedAt, startedAt: workouts.startedAt })
+        .from(workouts)
+        .where(
+          and(
+            eq(workouts.userId, userId),
+            eq(workouts.enrollmentId, enrollment.id),
+            eq(workouts.status, "completed"),
+            isNull(workouts.deletedAt),
+            gte(workouts.completedAt, new Date(nowMs - 2 * 86_400_000)),
+          ),
+        )
+        .orderBy(desc(workouts.completedAt));
+      const todays = recentDone.find((w) => dateInTz((w.completedAt ?? w.startedAt).getTime(), settings.timezone) === today);
+      if (todays) doneToday = { id: todays.id, name: todays.name };
+      else kind = "rest";
     }
     if (target) {
       const dayId = await findDay(program.id, target.weekNumber, target.dayNumber);

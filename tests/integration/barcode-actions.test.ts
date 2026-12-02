@@ -161,7 +161,7 @@ describe("logging a scanned product", () => {
     expect(await A.addBarcodeEntryAction({ date: today, mealName: "Lunch", mealId: null, foodId: id, unit: "100g", servings: 0.5 })).toMatchObject({ ok: true });
   });
 
-  it("rescales a product entry's own snapshot when its servings change, 1 → 2 → 1", async () => {
+  it("recomputes a product entry from the product when its servings change, 1 → 2 → 1 (QA S-32)", async () => {
     as(me.id);
     const A = await import("@/app/(app)/nutrition/actions");
     const S = await import("@/server/db/schema");
@@ -172,7 +172,7 @@ describe("logging a scanned product", () => {
 
     expect(await A.updateEntryServingsAction({ entryId: entry.id, servings: 2 })).toMatchObject({ ok: true });
     let row = (await env.db.select().from(S.nutritionEntries).where(eq(S.nutritionEntries.id, entry.id)))[0];
-    expect([row.servings, row.calories, row.proteinG]).toEqual([2, 200, 36]);
+    expect([row.servings, row.calories, row.proteinG]).toEqual([2, 201, 36]); // the same 201 kcal as two pots logged at once
     expect(await A.updateEntryServingsAction({ entryId: entry.id, servings: 1 })).toMatchObject({ ok: true });
     row = (await env.db.select().from(S.nutritionEntries).where(eq(S.nutritionEntries.id, entry.id)))[0];
     expect([row.servings, row.calories, row.proteinG, row.servingLabel]).toEqual([1, 100, 18, "1 pot (170 g)"]);

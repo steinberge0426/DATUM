@@ -441,12 +441,37 @@ export async function getActiveWorkoutId(userId: string): Promise<string | null>
 /* Sync (autosave)                                                     */
 /* ------------------------------------------------------------------ */
 
-const num = (v: unknown, min: number, max: number): number | null => {
+/** A set value is refused, not clamped, when it is not a finite number inside the schema's range (S-21). */
+class InvalidValue extends Error {}
+const num = (v: unknown, min: number, max: number, what: string): number | null => {
   if (v == null || v === "") return null;
-  const n = Number(v);
-  if (!Number.isFinite(n)) return null;
-  return Math.min(max, Math.max(min, n));
+  const n = typeof v === "number" ? v : Number(v);
+  if (!Number.isFinite(n) || n < min || n > max) {
+    throw new InvalidValue(`${what} must be a number between ${min} and ${max}.`);
+  }
+  return n;
 };
+
+/** The fields of a set.upsert, validated together so one bad value refuses the whole op before anything is written. */
+function setValues(s: SetState) {
+  const weightKg = num(s.weightKg, 0, 1000, "Weight (kg)");
+  const rawReps = num(s.reps, 0, 1000, "Reps");
+  return {
+    weightKg,
+    // Reps are whole numbers; derive volume and e1RM from the value that is stored.
+    reps: rawReps == null ? null : Math.round(rawReps),
+    position: num(s.position, 0, 500, "Set position") ?? 0,
+    rir: num(s.rir, 0, 10, "Effort (reps in reserve)"),
+    rpe: num(s.rpe, 1, 10, "Effort (RPE)"),
+    durationSec: num(s.durationSec, 0, 86_400, "Seconds"),
+    distanceM: num(s.distanceM, 0, 1_000_000, "Metres"),
+    calories: num(s.calories, 0, 10_000, "Calories"),
+    targetRepsMin: num(s.targetRepsMin, 0, 1000, "Target reps"),
+    targetRepsMax: num(s.targetRepsMax, 0, 1000, "Target reps"),
+    targetWeightKg: num(s.targetWeightKg, 0, 1000, "Target weight (kg)"),
+    targetRir: num(s.targetRir, 0, 10, "Target effort"),
+  };
+}
 
 export async function applyOps(userId: string, ops: SyncOp[]): Promise<SyncResult> {
   const result: SyncResult = { applied: [], rejected: [] };
@@ -460,6 +485,12 @@ export async function applyOps(userId: string, ops: SyncOp[]): Promise<SyncResul
   const ownedIds = new Map(owned.map((w) => [w.id, w.status]));
   const settings = await getSettings(userId);
   const touched = new Set<string>();
+  // Lifts whose sets changed in an already-finished workout: their records are rebuilt afterwards (S-20).
+  const touchedLifts = new Map<string, Set<string>>();
+  const touchLift = (workoutId: string, exerciseId: string) => {
+    if (ownedIds.get(workoutId) !== "completed") return;
+    (touchedLifts.get(workoutId) ?? touchedLifts.set(workoutId, new Set()).get(workoutId)!).add(exerciseId);
+  };
 
   await db.transaction(async (tx) => {
     for (const op of ops) {
@@ -508,27 +539,21 @@ export async function applyOps(userId: string, ops: SyncOp[]): Promise<SyncResul
           result.applied.push(op.opId);
           continue;
         }
-        const weightKg = num(s.weightKg, 0, 1000);
-        const rawReps = num(s.reps, 0, 1000);
-        // Reps are whole numbers; derive volume and e1RM from the value that is stored.
-        const reps = rawReps == null ? null : Math.round(rawReps);
+        let checked: ReturnType<typeof setValues>;
+        try {
+          checked = setValues(s);
+        } catch (e) {
+          if (!(e instanceof InvalidValue)) throw e;
+          result.rejected.push({ opId: op.opId, reason: "invalid", message: e.message });
+          continue;
+        }
+        const { weightKg, reps } = checked;
         const completed = !!s.isCompleted;
         const values = {
-          position: num(s.position, 0, 500) ?? 0,
+          ...checked,
           setType: SET_TYPES.has(s.setType) ? s.setType : "working",
           parentSetId: typeof s.parentSetId === "string" ? s.parentSetId : null,
-          weightKg,
-          reps,
-          rir: num(s.rir, 0, 10),
-          rpe: num(s.rpe, 1, 10),
-          durationSec: num(s.durationSec, 0, 86_400),
-          distanceM: num(s.distanceM, 0, 1_000_000),
-          calories: num(s.calories, 0, 10_000),
           note: typeof s.note === "string" ? s.note.slice(0, 500) : null,
-          targetRepsMin: num(s.targetRepsMin, 0, 1000),
-          targetRepsMax: num(s.targetRepsMax, 0, 1000),
-          targetWeightKg: num(s.targetWeightKg, 0, 1000),
-          targetRir: num(s.targetRir, 0, 10),
           isCompleted: completed,
           completedAt: completed ? new Date(s.completedAt ?? ts.getTime()) : null,
           estOneRmKg: completed && s.setType !== "warmup" ? estimateOneRm(weightKg, reps, settings.oneRmFormula) : null,
@@ -555,10 +580,11 @@ export async function applyOps(userId: string, ops: SyncOp[]): Promise<SyncResul
             .set({ status: "active", updatedAt: new Date() })
             .where(and(eq(workoutExercises.id, we.id), eq(workoutExercises.status, "pending")));
         }
+        touchLift(op.workoutId, we.exerciseId);
       } else if (op.type === "set.delete") {
         const target = (
           await tx
-            .select({ id: workoutSets.id, clientUpdatedAt: workoutSets.clientUpdatedAt })
+            .select({ id: workoutSets.id, clientUpdatedAt: workoutSets.clientUpdatedAt, exerciseId: workoutSets.exerciseId })
             .from(workoutSets)
             .where(and(eq(workoutSets.id, op.setId), eq(workoutSets.userId, userId), eq(workoutSets.workoutId, op.workoutId)))
             .limit(1)
@@ -583,6 +609,7 @@ export async function applyOps(userId: string, ops: SyncOp[]): Promise<SyncResul
               or(eq(workoutSets.id, op.setId), eq(workoutSets.parentSetId, op.setId)),
             ),
           );
+        touchLift(op.workoutId, target.exerciseId);
       } else if (op.type === "exercise.update") {
         const current = (
           await tx
@@ -601,10 +628,16 @@ export async function applyOps(userId: string, ops: SyncOp[]): Promise<SyncResul
           continue;
         }
         const patch: Partial<typeof workoutExercises.$inferInsert> = { updatedAt: new Date(), clientUpdatedAt: ts };
-        if ("notes" in op.patch) patch.notes = op.patch.notes ? String(op.patch.notes).slice(0, 1000) : null;
-        if (op.patch.status && ["pending", "active", "done", "skipped"].includes(op.patch.status)) patch.status = op.patch.status;
-        if (op.patch.position != null) patch.position = Math.round(num(op.patch.position, 0, 500) ?? 0);
-        if ("restSec" in op.patch) patch.restSec = num(op.patch.restSec, 0, 1800);
+        try {
+          if ("notes" in op.patch) patch.notes = op.patch.notes ? String(op.patch.notes).slice(0, 1000) : null;
+          if (op.patch.status && ["pending", "active", "done", "skipped"].includes(op.patch.status)) patch.status = op.patch.status;
+          if (op.patch.position != null) patch.position = Math.round(num(op.patch.position, 0, 500, "Exercise position") ?? 0);
+          if ("restSec" in op.patch) patch.restSec = num(op.patch.restSec, 0, 1800, "Rest (seconds)");
+        } catch (e) {
+          if (!(e instanceof InvalidValue)) throw e;
+          result.rejected.push({ opId: op.opId, reason: "invalid", message: e.message });
+          continue;
+        }
         await tx
           .update(workoutExercises)
           .set(patch)
@@ -626,11 +659,12 @@ export async function applyOps(userId: string, ops: SyncOp[]): Promise<SyncResul
               eq(workoutExercises.workoutId, op.workoutId),
             ),
           )
-          .returning({ id: workoutExercises.id });
+          .returning({ id: workoutExercises.id, exerciseId: workoutExercises.exerciseId });
         if (!removed.length) {
           result.rejected.push({ opId: op.opId, reason: "exercise_not_found" });
           continue;
         }
+        touchLift(op.workoutId, removed[0].exerciseId);
         // Its sets leave with it; otherwise they would still count in totals, history and progression.
         await tx
           .update(workoutSets)
@@ -657,9 +691,14 @@ export async function applyOps(userId: string, ops: SyncOp[]): Promise<SyncResul
     }
   });
 
-  // Edits to an already-finished workout keep its summary numbers honest.
+  // Edits to an already-finished workout keep its summary numbers honest, and its lifts' records
+  // true: a lowered set gives its PR back, a raised one may earn it (S-20). Rebuilt the same way a
+  // deleted workout is, with no new activity or notification.
   for (const id of touched) {
-    if (ownedIds.get(id) === "completed") await recomputeTotals(userId, id);
+    if (ownedIds.get(id) !== "completed") continue;
+    await recomputeTotals(userId, id);
+    const lifts = touchedLifts.get(id);
+    if (lifts?.size) await db.transaction((tx) => rebuildRecords(tx, userId, [...lifts], settings, [id]));
   }
   return result;
 }
@@ -712,18 +751,20 @@ export async function addExercise(
         .where(eq(workoutExercises.workoutId, workoutId))
     )[0].m;
     const nSets = Math.min(Math.max(input.sets ?? 3, 1), 10);
+    // Measured work (timed holds, carries, machine intervals) has no rep target: the same defaults the seed uses.
+    const measured = ex.trackingType === "duration" || ex.trackingType === "distance" || ex.trackingType === "calories";
     const defaultSets = Array.from({ length: nSets }, (_, i) => ({
       id: "",
       dayExerciseId: "",
       setNumber: i + 1,
       setType: "working" as const,
-      targetRepsMin: ex.trackingType === "duration" ? null : 8,
-      targetRepsMax: ex.trackingType === "duration" ? null : 12,
+      targetRepsMin: measured ? null : 8,
+      targetRepsMax: measured ? null : 12,
       targetRir: 2,
       targetRpe: null,
       targetPercent1rm: null,
-      targetDurationSec: ex.trackingType === "duration" ? 45 : null,
-      targetDistanceM: null,
+      targetDurationSec: ex.trackingType === "duration" ? 45 : ex.trackingType === "calories" ? 30 : null,
+      targetDistanceM: ex.trackingType === "distance" ? 20 : null,
       restSec: null,
     }));
     const rows = materialiseSets(ctx, { sets: defaultSets, exercise: toExerciseSummary(ex) });
@@ -1085,7 +1126,7 @@ export async function deleteWorkout(userId: string, workoutId: string) {
  * exactly as finishWorkout would have detected them, and refresh prCount on the workouts
  * involved so summaries, history and the records screen keep agreeing.
  */
-async function rebuildRecords(tx: Tx, userId: string, exerciseIds: string[], settings: ResolvedSettings) {
+async function rebuildRecords(tx: Tx, userId: string, exerciseIds: string[], settings: ResolvedSettings, alsoWorkouts: string[] = []) {
   if (!exerciseIds.length) return;
   const exRows = await tx.select({ id: exercises.id, trackingType: exercises.trackingType }).from(exercises).where(inArray(exercises.id, exerciseIds));
   const rows = await tx
@@ -1113,7 +1154,9 @@ async function rebuildRecords(tx: Tx, userId: string, exerciseIds: string[], set
   await tx
     .delete(personalRecords)
     .where(and(eq(personalRecords.userId, userId), inArray(personalRecords.exerciseId, exerciseIds), isNotNull(personalRecords.workoutId)));
-  const affectedWorkouts = new Set<string>();
+  // Workouts whose PR count must be refreshed: every one that still holds sets of these lifts, plus
+  // the edited workout itself (it may have lost its last set of the lift, and with it its PR).
+  const affectedWorkouts = new Set<string>(alsoWorkouts);
   for (const ex of exRows) {
     const byWorkout = new Map<string, typeof rows>();
     for (const r of rows) {

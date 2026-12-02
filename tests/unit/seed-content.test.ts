@@ -52,3 +52,33 @@ describe("seed content", () => {
     }
   });
 });
+
+describe("percentage prescriptions are possible by the app's own e1RM model (QA S-28, S-36)", () => {
+  it("no working set asks for more reps at a percentage than Epley allows, give or take a plate", async () => {
+    const { weightForReps } = await import("../../src/domain/one-rm");
+    for (const p of PROGRAMS) {
+      for (let w = 1; w <= p.durationWeeks; w++) {
+        for (const day of p.daysForWeek?.(w) ?? p.days) {
+          for (const item of day.items) {
+            const custom = item.custom?.(w);
+            if (!custom) continue;
+            for (const s of custom.sets) {
+              if (s.pct == null || s.type === "warmup") continue;
+              // An AMRAP set is allowed to be ambitious (its reps are a floor); other sets get a 2.5 % margin for plate rounding.
+              const ceiling = weightForReps(100, s.reps[0]) + (s.type === "amrap" ? 5 : 2.5);
+              expect(s.pct, `${p.slug} ${item.slug} week ${w}: ${s.pct}% for ${s.reps[0]} reps (model ceiling ${ceiling.toFixed(1)}%)`).toBeLessThanOrEqual(ceiling);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it("5/3/1's training weight steps up every cycle, so the same wave week loads heavier in cycle 2 and 3", () => {
+    const p = PROGRAMS.find((x) => x.slug === "five-three-one")!;
+    const topPct = (w: number) => Math.max(...p.days[0].items[0].custom!(w).sets.map((s) => s.pct ?? 0));
+    expect(topPct(1)).toBeLessThan(topPct(5));
+    expect(topPct(5)).toBeLessThan(topPct(9));
+    expect([topPct(1), topPct(5), topPct(9)]).toEqual([76.5, 78.4, 80.3]);
+  });
+});

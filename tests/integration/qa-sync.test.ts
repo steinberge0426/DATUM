@@ -182,17 +182,21 @@ describe("set edge cases", () => {
       upsert(workoutId, bench.id, s2, t + 1, { weightKg: 1e9, reps: 5000, rir: 99, isCompleted: true }),
       upsert(workoutId, bench.id, s3, t + 2, { weightKg: -50, reps: 0, isCompleted: true }),
     ]);
-    expect(res.rejected).toEqual([]);
+    // Out-of-range values are refused per op, never clamped into a 1000 kg x 1000 set (QA S-21).
+    expect(res.applied).toHaveLength(1);
+    expect(res.rejected.map((r) => r.reason)).toEqual(["invalid", "invalid"]);
     const rows = Object.fromEntries((await env.db.select().from(s.workoutSets).where(eq(s.workoutSets.workoutExerciseId, bench.id))).map((r) => [r.id, r]));
     // Decimal reps are rounded; volume and e1RM must use the stored (rounded) reps.
     expect(rows[s1.id]).toMatchObject({ weightKg: 62.5, reps: 8, rir: 1.5 });
     expect(rows[s1.id].volumeKg).toBe(62.5 * 8);
     expect(rows[s1.id].estOneRmKg).toBeCloseTo(62.5 * (1 + 8 / 30), 6);
     expect(rows[s1.id].note).toHaveLength(500);
-    // Out-of-range values are clamped to the schema bounds rather than rejected.
-    expect(rows[s2.id]).toMatchObject({ weightKg: 1000, reps: 1000, rir: 10 });
-    expect(rows[s3.id]).toMatchObject({ weightKg: 0, reps: 0, volumeKg: 0, estOneRmKg: null });
-    // Un-complete a set: it stops counting everywhere.
+    expect(rows[s2.id]).toMatchObject({ isCompleted: false, weightKg: s2.weightKg, reps: s2.reps });
+    expect(rows[s3.id]).toMatchObject({ isCompleted: false });
+    // Zero is a value (a failed rep, an unloaded bar); a completed set can then be un-completed and stops counting everywhere.
+    await w.applyOps(user.id, [upsert(workoutId, bench.id, s3, t + 3, { weightKg: 0, reps: 0, isCompleted: true })]);
+    expect((await env.db.select().from(s.workoutSets).where(eq(s.workoutSets.id, s3.id)))[0]).toMatchObject({ weightKg: 0, reps: 0, volumeKg: 0, estOneRmKg: null, isCompleted: true });
+    await w.applyOps(user.id, [upsert(workoutId, bench.id, s2, t + 9, { weightKg: 100, reps: 8, isCompleted: true })]);
     await w.applyOps(user.id, [upsert(workoutId, bench.id, s2, t + 10, { weightKg: 100, reps: 8, isCompleted: false })]);
     const un = (await env.db.select().from(s.workoutSets).where(eq(s.workoutSets.id, s2.id)))[0];
     expect(un).toMatchObject({ isCompleted: false, completedAt: null, estOneRmKg: null, volumeKg: 0 });
