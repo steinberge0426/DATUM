@@ -93,14 +93,14 @@ export function ExerciseItem({
   ) : null;
 
   return (
-    <div className={cn("rounded-xs border border-line", open ? "bar-left bg-surface-2" : "bg-app", !ex.exercise.isAvailable ? "border-bad/40" : "border-line")}>
+    <div className={cn("rounded-soft border border-line", open ? "bar-left bg-surface-2" : "bg-app", !ex.exercise.isAvailable ? "border-bad/40" : "border-line")}>
       <div className={cn("flex items-center gap-1 py-1.5 pl-3.5 pr-1", open && "border-b border-line")}>
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           aria-controls={`pde-${ex.id}`}
-          className="-ml-2 flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-xs px-2 py-1 text-left hover:bg-surface-3"
+          className="-ml-2 flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-soft px-2 py-1 text-left hover:bg-surface-3"
         >
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -230,7 +230,7 @@ function TechniqueConfigFields({ ex, onSave }: { ex: BuilderExercise; onSave: (c
   const fields = TECHNIQUE_FIELDS[ex.technique];
   const cfg = ex.techniqueConfig ?? {};
   return (
-    <fieldset className="rounded-xs border border-line bg-surface p-3">
+    <fieldset className="rounded-soft border border-line bg-surface p-3">
       <legend className="text-label px-1 text-ink-2">{TECHNIQUE_LABEL[ex.technique]} settings</legend>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {fields.map((f) => {

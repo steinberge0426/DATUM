@@ -116,7 +116,7 @@ export function DayCard({
           {grouped.map((block) => {
             const isGroup = block.length > 1;
             return (
-              <li key={block[0].id} className={cn(isGroup && "rounded-xs border border-dashed border-line-strong p-1.5")}>
+              <li key={block[0].id} className={cn(isGroup && "rounded-soft border border-dashed border-line-strong p-1.5")}>
                 {isGroup ? (
                   <p className="text-label px-2 pb-1.5 pt-1 text-ink-2">
                     {GROUP_LABEL[block[0].groupType]} {block[0].groupKey}: {block.map((_, i) => `${block[0].groupKey}${i + 1}`).join(" → ")}, then rest
@@ -145,7 +145,7 @@ export function DayCard({
           })}
         </ol>
       ) : (
-        <p className="mt-3.5 rounded-xs border border-dashed border-line-strong px-3.5 py-4 text-[13px] text-ink-2">No exercises yet. Add the first one from the library.</p>
+        <p className="mt-3.5 rounded-soft border border-dashed border-line-strong px-3.5 py-4 text-[13px] text-ink-2">No exercises yet. Add the first one from the library.</p>
       )}
 
       <Button variant="secondary" size="sm" className="mt-3 h-11 w-full text-[12px] tracking-[0.06em]" icon={<Plus className="size-4" />} onClick={() => setAdding(true)}>

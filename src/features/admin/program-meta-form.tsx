@@ -142,7 +142,7 @@ export function ProgramMetaForm({
         </Field>
         <Field label="Slug" htmlFor="pm-slug" error={errors.slug} hint="Used in the program's address. Must be unique.">
           <div className="flex items-stretch">
-            <span className="flex items-center rounded-l-xs border border-r-0 border-line bg-surface-2 px-2.5 text-[12px] text-ink-2">/programs/</span>
+            <span className="flex items-center rounded-l-soft border border-r-0 border-line bg-surface-2 px-2.5 text-[12px] text-ink-2">/programs/</span>
             <Input
               id="pm-slug"
               value={v.slug}
@@ -244,7 +244,7 @@ export function ProgramMetaForm({
               aria-label="Pick accent colour"
               value={/^#[0-9a-fA-F]{6}$/.test(v.accent) ? v.accent : "#b8b8b8"}
               onChange={(e) => set("accent", e.target.value.toUpperCase())}
-              className="size-10 shrink-0 cursor-pointer rounded-xs border border-line bg-app p-[7px]"
+              className="size-10 shrink-0 cursor-pointer rounded-soft border border-line bg-app p-[7px]"
             />
             <Input id="pm-accent" value={v.accent} onChange={(e) => set("accent", e.target.value)} placeholder="#E8C547" maxLength={7} className={cn(dense, "tnum")} aria-invalid={!!errors.accent || undefined} />
           </div>

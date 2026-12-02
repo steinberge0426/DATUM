@@ -121,7 +121,7 @@ async function Profile() {
           {enrollment ? (
             <Link
               href={`/programs/${enrollment.slug}`}
-              className="block rounded-xs border border-line bg-surface px-5 py-[18px] shadow-[inset_3px_0_0_var(--color-signal),var(--shadow-raise)] transition-colors hover:bg-surface-2"
+              className="block rounded-soft border border-line bg-surface px-5 py-[18px] shadow-[inset_3px_0_0_var(--color-signal),var(--shadow-raise)] transition-colors hover:bg-surface-2"
             >
               <span className="text-label block text-signal">Current program</span>
               <span className="text-display mt-2 block text-[30px] text-ink">{enrollment.name}</span>
@@ -165,7 +165,7 @@ function ProfileStat({ label, value, unit, hint, href, small }: { label: string;
       <dt className="text-label text-ink-2">{label}</dt>
       <dd className={`mt-1.5 font-condensed font-black leading-[0.88] tnum text-ink ${figureClass}`}>
         {href ? (
-          <Link href={href} className="-m-1 inline-flex min-h-11 items-end rounded-xs p-1 hover:text-signal-soft">
+          <Link href={href} className="-m-1 inline-flex min-h-11 items-end rounded-soft p-1 hover:text-signal-soft">
             {figure}
           </Link>
         ) : (

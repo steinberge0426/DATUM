@@ -4,7 +4,7 @@ import { extendTailwindMerge } from "tailwind-merge";
  * tailwind-merge only knows Tailwind's own names. Our custom utilities need declaring so that
  * (a) typography utilities (`text-display`, `text-heading`…) survive a following `text-ink-2`
  * instead of being read as a text colour, (b) `rounded-soft` / `rounded-bar` and the named
- * shadows dedupe against `rounded-xs` / `shadow-cta` rather than both being kept, and
+ * shadows dedupe against Tailwind's own `rounded-*` / `shadow-*` rather than both being kept, and
  * (c) the width-axis utilities and `text-lit` behave as their own groups.
  */
 const twMerge = extendTailwindMerge<"typography" | "stretch" | "glow">({

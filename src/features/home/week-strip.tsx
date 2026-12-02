@@ -27,7 +27,7 @@ export function WeekStrip({ days }: { days: Day[] }) {
           <li key={d.date} aria-label={label} className="min-w-0">
             <div
               className={cn(
-                "relative flex h-16 flex-col justify-between rounded-xs border px-1 py-2 sm:h-[72px] sm:px-1.5",
+                "relative flex h-16 flex-col justify-between rounded-soft border px-1 py-2 sm:h-[72px] sm:px-1.5",
                 d.status === "completed" && "border-chalk bg-chalk text-iron-950",
                 d.status === "today" && "border-signal bg-app text-signal",
                 d.status === "upcoming" && "border-line bg-surface-2 text-ink",

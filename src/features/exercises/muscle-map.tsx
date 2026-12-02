@@ -73,7 +73,7 @@ export function MuscleMap({ primary, secondary = [] }: { primary: string[]; seco
   const p = expand(primary);
   const s = expand(secondary);
   return (
-    <div className="flex items-start justify-center gap-8 rounded-xs border border-line bg-surface-2 py-5">
+    <div className="flex items-start justify-center gap-8 rounded-soft border border-line bg-surface-2 py-5">
       <Figure regions={FRONT} primary={p} secondary={s} label="Front" />
       <Figure regions={BACK} primary={p} secondary={s} label="Back" />
     </div>

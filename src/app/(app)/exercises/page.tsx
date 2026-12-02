@@ -70,7 +70,7 @@ async function Library({ searchParams }: { searchParams: PageProps<"/exercises">
                 href={`/exercises/${e.slug}`}
                 className="grid min-h-[84px] grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-3.5 py-3 transition-colors hover:bg-surface"
               >
-                <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xs border border-line bg-surface-2 text-ink-2">
+                <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-soft border border-line bg-surface-2 text-ink-2">
                   {e.thumbnailUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={e.thumbnailUrl} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
@@ -117,7 +117,7 @@ async function Library({ searchParams }: { searchParams: PageProps<"/exercises">
               <li key={m.value}>
                 <Link
                   href={`/exercises?muscle=${encodeURIComponent(m.value)}`}
-                  className="flex h-14 items-center rounded-xs border border-line bg-surface px-3.5 text-[14px] font-extrabold uppercase tracking-[0.04em] text-ink transition-colors hover:border-line-strong"
+                  className="flex h-14 items-center rounded-soft border border-line bg-surface px-3.5 text-[14px] font-extrabold uppercase tracking-[0.04em] text-ink transition-colors hover:border-line-strong"
                 >
                   {m.label}
                 </Link>

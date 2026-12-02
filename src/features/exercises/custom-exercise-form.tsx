@@ -178,8 +178,8 @@ export function CustomExerciseForm({ defaultName }: { defaultName: string }) {
         </p>
         <input type="hidden" name="uploadId" value={media?.id ?? ""} />
         {media ? (
-          <div className="flex items-start gap-4 rounded-xs border border-line bg-surface p-3">
-            <div className="w-40 shrink-0 overflow-hidden rounded-xs bg-app">
+          <div className="flex items-start gap-4 rounded-soft border border-line bg-surface p-3">
+            <div className="w-40 shrink-0 overflow-hidden rounded-soft bg-app">
               {media.isVideo ? (
                 <video src={media.url} muted playsInline controls preload="metadata" className="aspect-video w-full object-contain" aria-label="Uploaded video preview" />
               ) : (
@@ -199,7 +199,7 @@ export function CustomExerciseForm({ defaultName }: { defaultName: string }) {
           <label
             htmlFor={fileId}
             className={cn(
-              "flex min-h-[120px] cursor-pointer flex-col items-center justify-center gap-2 rounded-xs border border-dashed border-line-strong px-4 py-5 text-center text-ink-2 transition-colors hover:border-ink-3 hover:text-ink has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-signal",
+              "flex min-h-[120px] cursor-pointer flex-col items-center justify-center gap-2 rounded-soft border border-dashed border-line-strong px-4 py-5 text-center text-ink-2 transition-colors hover:border-ink-3 hover:text-ink has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-signal",
               uploading && "pointer-events-none opacity-60",
             )}
           >
@@ -271,7 +271,7 @@ function MuscleGroup({
             <label
               key={m}
               className={cn(
-                "relative inline-flex min-h-11 cursor-pointer select-none items-center rounded-xs border px-3 text-[12px] font-extrabold uppercase tracking-[0.06em] transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-signal",
+                "relative inline-flex min-h-11 cursor-pointer select-none items-center rounded-soft border px-3 text-[12px] font-extrabold uppercase tracking-[0.06em] transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-signal",
                 on ? "border-chalk bg-chalk text-iron-950" : "border-line text-ink-2 hover:border-line-strong hover:text-ink",
                 off && "cursor-not-allowed opacity-40",
               )}

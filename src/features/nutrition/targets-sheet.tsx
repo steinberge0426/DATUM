@@ -111,7 +111,7 @@ function TargetsForm({ targets, estimate, onDone }: Pick<TargetsSheetProps, "tar
       </p>
 
       {estimate ? (
-        <div className="rounded-xs border border-line bg-surface-2 px-4 py-4 shadow-[inset_3px_0_0_var(--color-signal)]">
+        <div className="rounded-soft border border-line bg-surface-2 px-4 py-4 shadow-[inset_3px_0_0_var(--color-signal)]">
           <p className="text-label text-ink">Estimate from your latest weigh-in</p>
           <p className="mt-2 text-sm leading-relaxed text-ink-2">
             Based on {estimate.weightLabel} on {estimate.weighInLabel}: protein {estimate.proteinPerKg} g per kg of bodyweight{estimate.proteinPerKg > 2 ? " (higher while losing fat, to protect muscle)" : ""}, fat about 0.9 g per kg, and carbs fill the rest

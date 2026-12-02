@@ -20,7 +20,7 @@ async function NavWithUser() {
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <>
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-xs focus:bg-signal focus:px-3 focus:py-2 focus:text-[12px] focus:font-extrabold focus:uppercase focus:tracking-[0.08em] focus:text-signal-ink">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-soft focus:bg-signal focus:px-3 focus:py-2 focus:text-[12px] focus:font-extrabold focus:uppercase focus:tracking-[0.08em] focus:text-signal-ink">
         Skip to content
       </a>
       <Suspense fallback={<NavShell />}>

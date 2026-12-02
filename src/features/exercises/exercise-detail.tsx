@@ -46,7 +46,7 @@ export function ExerciseDetail({ ex, compact = false }: { ex: ExerciseDetailData
   return (
     <div className="space-y-7">
       {media ? (
-        <div className="overflow-hidden rounded-xs border border-line bg-app">
+        <div className="overflow-hidden rounded-soft border border-line bg-app">
           {media.kind === "video" ? (
             <video src={media.url} poster={media.posterUrl ?? undefined} controls muted playsInline loop preload="none" className="aspect-video w-full object-contain" aria-label={media.alt ?? `${ex.name} demonstration`} />
           ) : (
@@ -106,7 +106,7 @@ export function ExerciseDetail({ ex, compact = false }: { ex: ExerciseDetailData
             <ul className="mt-3 space-y-2.5">
               {ex.formCues.map((c, i) => (
                 <li key={i} className="flex gap-2.5 text-[14px] leading-snug text-ink-2">
-                  <span className="mt-[7px] size-1.5 shrink-0 rounded-xs bg-ok" aria-hidden />
+                  <span className="mt-[7px] size-1.5 shrink-0 rounded-soft bg-ok" aria-hidden />
                   {c}
                 </li>
               ))}
@@ -119,7 +119,7 @@ export function ExerciseDetail({ ex, compact = false }: { ex: ExerciseDetailData
             <ul className="mt-3 space-y-2.5">
               {ex.commonMistakes.map((c, i) => (
                 <li key={i} className="flex gap-2.5 text-[14px] leading-snug text-ink-2">
-                  <span className="mt-[7px] size-1.5 shrink-0 rounded-xs bg-bad" aria-hidden />
+                  <span className="mt-[7px] size-1.5 shrink-0 rounded-soft bg-bad" aria-hidden />
                   {c}
                 </li>
               ))}
@@ -130,7 +130,7 @@ export function ExerciseDetail({ ex, compact = false }: { ex: ExerciseDetailData
       {ex.notes ? (
         <section>
           <h3 className={h}>Notes</h3>
-          <p className="mt-3 rounded-xs border border-line bg-surface-2 p-3.5 text-sm leading-relaxed text-ink-2">{ex.notes}</p>
+          <p className="mt-3 rounded-soft border border-line bg-surface-2 p-3.5 text-sm leading-relaxed text-ink-2">{ex.notes}</p>
         </section>
       ) : null}
     </div>

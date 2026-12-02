@@ -161,7 +161,7 @@ function MealCard({
             type="button"
             onClick={copy}
             disabled={copying}
-            className="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-xs px-2 py-2 text-left text-[12px] font-extrabold uppercase tracking-[0.06em] text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink disabled:opacity-45"
+            className="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-soft px-2 py-2 text-left text-[12px] font-extrabold uppercase tracking-[0.06em] text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink disabled:opacity-45"
           >
             <Copy className="size-4 shrink-0" aria-hidden />
             <span className="tnum">
@@ -207,7 +207,7 @@ function EntryList({ entries, onEdit }: { entries: NutritionEntryView[]; onEdit:
           <button
             type="button"
             onClick={() => onEdit(e)}
-            className="-mx-2 grid min-h-14 w-[calc(100%+16px)] grid-cols-[1fr_auto] items-center gap-3 rounded-xs px-2 py-2 text-left transition-colors hover:bg-surface-2 focus-visible:bg-surface-2"
+            className="-mx-2 grid min-h-14 w-[calc(100%+16px)] grid-cols-[1fr_auto] items-center gap-3 rounded-soft px-2 py-2 text-left transition-colors hover:bg-surface-2 focus-visible:bg-surface-2"
             aria-label={`${e.name}, ${fmtServings(e.servings)} ${e.servings === 1 ? "serving" : "servings"}, ${macroLabel(e)}. Edit`}
           >
             <span className="min-w-0">

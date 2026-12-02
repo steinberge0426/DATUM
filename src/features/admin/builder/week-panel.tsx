@@ -36,7 +36,7 @@ export function WeekBar({ data }: { data: BuilderData }) {
               aria-current={active ? "page" : undefined}
               scroll={false}
               className={cn(
-                "relative flex h-14 min-w-[6.5rem] shrink-0 flex-col justify-center rounded-xs border px-4 text-left transition-colors",
+                "relative flex h-14 min-w-[6.5rem] shrink-0 flex-col justify-center rounded-soft border px-4 text-left transition-colors",
                 active ? "border-signal bg-surface text-ink shadow-[inset_0_3px_0_0_var(--color-signal)]" : "border-line text-ink hover:border-line-strong",
               )}
             >
@@ -164,11 +164,11 @@ export function WeekPanel({ data }: { data: BuilderData }) {
               <span
                 aria-hidden
                 className={cn(
-                  "flex h-6 w-11 items-center rounded-xs border p-[2px] transition-colors",
+                  "flex h-6 w-11 items-center rounded-soft border p-[2px] transition-colors",
                   week.isDeload ? "justify-end border-info bg-info" : "justify-start border-line bg-surface-3",
                 )}
               >
-                <span className={cn("block size-[18px] rounded-xs", week.isDeload ? "bg-signal-ink" : "bg-iron-400")} />
+                <span className={cn("block size-[18px] rounded-soft", week.isDeload ? "bg-signal-ink" : "bg-iron-400")} />
               </span>
               <span className="sr-only">Deload week: </span>
               {week.isDeload ? "On" : "Off"}

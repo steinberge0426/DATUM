@@ -48,7 +48,7 @@ export function ExerciseFilters({
   const active = !!(f.q || f.muscle || f.equipment || f.source);
   const chip = (on: boolean) =>
     cn(
-      "inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xs border px-3 text-[11px] font-extrabold uppercase tracking-[0.06em] transition-colors",
+      "inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-soft border px-3 text-[11px] font-extrabold uppercase tracking-[0.06em] transition-colors",
       on ? "border-chalk bg-chalk text-iron-950" : "border-line text-ink-2 hover:border-line-strong hover:text-ink",
     );
 
@@ -120,7 +120,7 @@ export function ExerciseFilters({
           <button
             type="button"
             onClick={() => apply({ q: "", muscle: "", equipment: "", source: "" })}
-            className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-xs px-2 text-label text-ink-2 hover:bg-surface-3 hover:text-ink"
+            className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-soft px-2 text-label text-ink-2 hover:bg-surface-3 hover:text-ink"
           >
             <X className="size-4" aria-hidden /> Clear filters
           </button>

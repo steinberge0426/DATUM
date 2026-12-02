@@ -132,7 +132,7 @@ function NumberField({
       </button>
       {focused ? (
         // Phone: quick steppers float above the field while typing (no tiny inline buttons).
-        <div className="absolute -top-12 left-1/2 z-20 flex -translate-x-1/2 rounded-xs border border-line-strong bg-surface-3 shadow-float sm:hidden">
+        <div className="absolute -top-12 left-1/2 z-20 flex -translate-x-1/2 rounded-soft border border-line-strong bg-surface-3 shadow-float sm:hidden">
           <button type="button" tabIndex={-1} onPointerDown={(e) => e.preventDefault()} onClick={() => bump(-1)} className="h-11 w-14 text-[13px] font-extrabold tnum text-ink" aria-label={`Decrease ${label} by ${step}`}>
             −{step}
           </button>
@@ -184,7 +184,7 @@ function SetRowImpl({ set, index, warmupIndex, tracking, units, effortScale, isN
         onClick={onMenu}
         aria-label={`Set ${name} options${set.setType !== "working" ? `, ${SET_TYPE_LABEL[set.setType]}` : ""}`}
         className={cn(
-          "flex h-14 items-center justify-start rounded-xs pl-3 font-semicondensed font-black leading-none hover:bg-surface-3",
+          "flex h-14 items-center justify-start rounded-soft pl-3 font-semicondensed font-black leading-none hover:bg-surface-3",
           isChild ? "text-[16px]" : "text-[22px]",
           done ? "text-signal" : set.setType === "warmup" || isChild ? "text-ink-2" : "text-ink",
         )}
@@ -258,7 +258,7 @@ function SetRowImpl({ set, index, warmupIndex, tracking, units, effortScale, isN
         aria-pressed={done}
         aria-label={done ? `Set ${name} completed. Tap to undo.` : `Complete set ${name}`}
         className={cn(
-          "flex size-14 items-center justify-center justify-self-end rounded-xs transition-[background-color,color,border-color,transform] duration-150 active:scale-90",
+          "flex size-14 items-center justify-center justify-self-end rounded-soft transition-[background-color,color,border-color,transform] duration-150 active:scale-90",
           done ? "border border-signal bg-signal text-signal-ink" : isNext ? "border-2 border-chalk text-ink" : "border border-line text-ink-3 hover:border-line-strong hover:text-ink",
         )}
       >
@@ -327,7 +327,7 @@ function EffortPicker({
             aria-checked={current === o}
             onClick={() => onPick(o)}
             className={cn(
-              "h-11 min-w-11 rounded-xs px-2 font-condensed text-[18px] font-black tnum transition-colors",
+              "h-11 min-w-11 rounded-soft px-2 font-condensed text-[18px] font-black tnum transition-colors",
               current === o ? "bg-chalk text-iron-950" : "text-ink-2 hover:bg-surface-3 hover:text-ink",
             )}
           >
@@ -353,7 +353,7 @@ export const SetRow = memo(SetRowImpl);
 
 export function SetMenuButton({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} aria-label="Exercise options" className="inline-flex size-11 items-center justify-center rounded-xs text-ink-2 hover:bg-surface-3 hover:text-ink">
+    <button type="button" onClick={onClick} aria-label="Exercise options" className="inline-flex size-11 items-center justify-center rounded-soft text-ink-2 hover:bg-surface-3 hover:text-ink">
       <MoreHorizontal className="size-5" />
     </button>
   );

@@ -200,7 +200,7 @@ function DeleteAccount() {
           className="space-y-4"
           noValidate
         >
-          <p className="flex gap-2.5 rounded-xs border border-bad/30 bg-bad/10 px-3.5 py-3 text-sm text-ink">
+          <p className="flex gap-2.5 rounded-soft border border-bad/30 bg-bad/10 px-3.5 py-3 text-sm text-ink">
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-bad" aria-hidden />
             <span>
               There is no recovery. Download an export first if you want to keep a copy of your training history.

@@ -35,7 +35,7 @@ export default function ExercisePage(props: PageProps<"/exercises/[slug]">) {
 
 const RECENT = 8;
 
-const backClass = "inline-flex min-h-11 items-center gap-1.5 rounded-xs px-2 text-[12px] font-extrabold uppercase tracking-[0.06em] text-ink hover:text-signal";
+const backClass = "inline-flex min-h-11 items-center gap-1.5 rounded-soft px-2 text-[12px] font-extrabold uppercase tracking-[0.06em] text-ink hover:text-signal";
 const sectionNav = "flex h-11 items-center justify-center text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink-2 transition-colors hover:bg-surface hover:text-ink";
 
 async function ExerciseView({ params }: { params: PageProps<"/exercises/[slug]">["params"] }) {
@@ -74,7 +74,7 @@ async function ExerciseView({ params }: { params: PageProps<"/exercises/[slug]">
           <ArrowLeft className="size-4" /> Back
         </Link>
       ) : (
-        <PhotoPanel label="Demonstration" className="-mx-5 -mt-6 h-60 border-b border-line sm:-mx-6 lg:mx-0 lg:mt-0 lg:h-72 lg:rounded-xs lg:border">
+        <PhotoPanel label="Demonstration" className="-mx-5 -mt-6 h-60 border-b border-line sm:-mx-6 lg:mx-0 lg:mt-0 lg:h-72 lg:rounded-soft lg:border">
           <Link href="/exercises" className={cn(backClass, "absolute left-3 top-3 sm:left-4")}>
             <ArrowLeft className="size-4" /> Back
           </Link>
@@ -114,7 +114,7 @@ async function ExerciseView({ params }: { params: PageProps<"/exercises/[slug]">
       {hasHistory ? <HistoryStats sessions={sessions} bests={bests} units={units} tz={tz} trackingType={ex.trackingType} /> : null}
 
       {hasHistory ? (
-      <nav aria-label="Exercise sections" className="mt-5 grid grid-cols-3 divide-x divide-line rounded-xs border border-line lg:hidden">
+      <nav aria-label="Exercise sections" className="mt-5 grid grid-cols-3 divide-x divide-line rounded-soft border border-line lg:hidden">
         <a href="#how-to" className={sectionNav}>
           How to
         </a>

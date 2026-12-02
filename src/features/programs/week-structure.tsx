@@ -68,7 +68,7 @@ export async function WeekDetail({ programId, weekNumber, effortScale }: { progr
   return (
     <div className="grid gap-4 xl:grid-cols-2">
       {data.days.map((d) => (
-        <article key={d.id} className="rounded-xs border border-line bg-surface">
+        <article key={d.id} className="rounded-soft border border-line bg-surface">
           <header className="flex items-start justify-between gap-3 border-b border-line px-4 py-3">
             <div className="min-w-0">
               <p className="text-label text-ink-2">Day {pad(d.dayNumber)}</p>

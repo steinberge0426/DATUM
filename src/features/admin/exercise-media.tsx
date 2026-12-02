@@ -54,7 +54,7 @@ export function ExerciseMedia({ exerciseId, exerciseName, media }: { exerciseId:
             {media.map((m, i) => (
               <li key={m.id} className="border-b border-line pb-4 last:border-b-0 last:pb-0">
                 <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-3 xl:grid-cols-[10rem_minmax(0,1fr)_auto]">
-                  <div className="relative aspect-video w-full overflow-hidden rounded-xs border border-line bg-surface-3">
+                  <div className="relative aspect-video w-full overflow-hidden rounded-soft border border-line bg-surface-3">
                     {m.kind === "video" ? (
                       <video src={m.url} poster={m.posterUrl ?? undefined} controls muted playsInline preload="metadata" className="size-full object-contain" aria-label={m.alt ?? `${exerciseName} video`} />
                     ) : (
@@ -93,7 +93,7 @@ export function ExerciseMedia({ exerciseId, exerciseName, media }: { exerciseId:
             ))}
           </ol>
         ) : (
-          <p className="mt-4 rounded-xs border border-dashed border-line-strong px-4 py-4 text-[13px] text-ink-2">No media yet. Without media, athletes see a muscle map.</p>
+          <p className="mt-4 rounded-soft border border-dashed border-line-strong px-4 py-4 text-[13px] text-ink-2">No media yet. Without media, athletes see a muscle map.</p>
         )}
 
         <div className="mt-4">

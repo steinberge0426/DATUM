@@ -97,7 +97,7 @@ export function ChoiceCard({
   description?: ReactNode;
 }) {
   return (
-    <label className="group relative flex cursor-pointer items-start gap-3 rounded-xs border border-line bg-surface p-4 transition-colors hover:border-line-strong has-[:checked]:border-signal has-[:checked]:bg-signal/8 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-signal">
+    <label className="group relative flex cursor-pointer items-start gap-3 rounded-soft border border-line bg-surface p-4 transition-colors hover:border-line-strong has-[:checked]:border-signal has-[:checked]:bg-signal/8 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-signal">
       <input
         type={type}
         name={name}
@@ -111,7 +111,7 @@ export function ChoiceCard({
         aria-hidden
         className={cn(
           "mt-0.5 grid size-5 shrink-0 place-items-center border border-line-strong bg-app transition-colors peer-checked:border-signal peer-checked:bg-signal",
-          type === "radio" ? "rounded-full" : "rounded-xs",
+          type === "radio" ? "rounded-full" : "rounded-soft",
         )}
       >
         <svg viewBox="0 0 24 24" className="size-3.5 text-signal-ink opacity-0 group-has-[:checked]:opacity-100" fill="none" stroke="currentColor" strokeWidth="3.5">

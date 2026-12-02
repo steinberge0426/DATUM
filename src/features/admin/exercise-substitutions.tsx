@@ -65,7 +65,7 @@ export function ExerciseSubstitutions({ exerciseId, exerciseName, subs }: { exer
           ))}
         </ol>
       ) : (
-        <p className="mx-5 mt-4 rounded-xs border border-dashed border-line-strong px-4 py-4 text-[13px] text-ink-2">
+        <p className="mx-5 mt-4 rounded-soft border border-dashed border-line-strong px-4 py-4 text-[13px] text-ink-2">
           No curated substitutes. Athletes are offered exercises with the same movement pattern and primary muscle instead.
         </p>
       )}

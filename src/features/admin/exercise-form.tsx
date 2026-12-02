@@ -125,7 +125,7 @@ export function ExerciseForm({ mode, exerciseId, initial }: { mode: "create" | "
         </Field>
         <Field label="Slug" htmlFor="ex-slug" error={errors.slug} hint="Used in the exercise address. Unique in the library.">
           <div className="flex items-stretch">
-            <span className="flex items-center rounded-l-xs border border-r-0 border-line bg-surface-2 px-2.5 text-[12px] text-ink-2">/exercises/</span>
+            <span className="flex items-center rounded-l-soft border border-r-0 border-line bg-surface-2 px-2.5 text-[12px] text-ink-2">/exercises/</span>
             <Input
               id="ex-slug"
               value={v.slug}
@@ -257,11 +257,11 @@ export function ExerciseForm({ mode, exerciseId, initial }: { mode: "create" | "
           <span
             aria-hidden
             className={cn(
-              "flex h-6 w-11 shrink-0 items-center rounded-xs border p-[2px] transition-colors",
+              "flex h-6 w-11 shrink-0 items-center rounded-soft border p-[2px] transition-colors",
               v.isPublished ? "justify-end border-signal bg-signal" : "justify-start border-line bg-surface-3",
             )}
           >
-            <span className={cn("block size-[18px] rounded-xs", v.isPublished ? "bg-signal-ink" : "bg-iron-400")} />
+            <span className={cn("block size-[18px] rounded-soft", v.isPublished ? "bg-signal-ink" : "bg-iron-400")} />
           </span>
           <span className="text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink">
             {v.isPublished ? "Published" : "Unpublished"}

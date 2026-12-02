@@ -98,7 +98,7 @@ function PickerBody({ onPick, excludeIds, busy }: { onPick: (hit: LibraryHit) =>
       {items && items.length === 0 && !loading ? (
         <p className="py-6 text-sm text-ink-2">No published exercises match. Add it to the library first, then come back.</p>
       ) : null}
-      <ul className={cn("divide-y divide-line rounded-xs border border-line", !items?.length && "hidden")}>
+      <ul className={cn("divide-y divide-line rounded-soft border border-line", !items?.length && "hidden")}>
         {(items ?? []).map((h) => (
           <li key={h.id}>
             <button

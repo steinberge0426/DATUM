@@ -12,7 +12,7 @@ export default function NewExercisePage(props: PageProps<"/exercises/new">) {
   return (
     <div className="mx-auto max-w-3xl">
       <header className="border-b border-line pb-5">
-        <Link href="/exercises" className="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-xs px-2 text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink hover:text-signal">
+        <Link href="/exercises" className="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-soft px-2 text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink hover:text-signal">
           <ArrowLeft className="size-4" /> Exercises
         </Link>
         <h1 className="mt-2.5 text-display text-[56px] text-ink sm:text-[64px]">

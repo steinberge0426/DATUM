@@ -118,7 +118,7 @@ function SavedFoods({ target, onDone, onQuickAdd }: { target: MealTarget; onDone
       ) : null}
 
       {results && results.length > 0 ? (
-        <ul className="mt-2 divide-y divide-line rounded-xs border border-line">
+        <ul className="mt-2 divide-y divide-line rounded-soft border border-line">
           {results.map((f) => (
             <li key={`${f.sourceId}:${f.ref}`}>
               <button
@@ -142,7 +142,7 @@ function SavedFoods({ target, onDone, onQuickAdd }: { target: MealTarget; onDone
       ) : null}
 
       {results && results.length === 0 && !searching ? (
-        <div className="mt-3 rounded-xs border border-line px-4 py-4">
+        <div className="mt-3 rounded-soft border border-line px-4 py-4">
           <p className="text-[15px] font-extrabold text-ink">{trimmed ? `No saved foods match “${trimmed}”` : "No saved foods yet"}</p>
           <p className="mt-1 text-sm leading-relaxed text-ink-2">Use quick add to log it, and tick “Save as a food” to find it here next time.</p>
           <Button variant="secondary" className="mt-3" onClick={() => onQuickAdd(trimmed)}>
@@ -182,7 +182,7 @@ function FoodDetail({ food, target, onBack, onDone }: { food: FoodCandidate; tar
 
   return (
     <form onSubmit={submit} noValidate>
-      <button type="button" onClick={onBack} className="-ml-2 mb-3 inline-flex h-11 items-center gap-1 rounded-xs px-2 text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink-2 hover:bg-surface-3 hover:text-ink">
+      <button type="button" onClick={onBack} className="-ml-2 mb-3 inline-flex h-11 items-center gap-1 rounded-soft px-2 text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink-2 hover:bg-surface-3 hover:text-ink">
         <ChevronLeft className="size-4" aria-hidden />
         Back to foods
       </button>
@@ -267,7 +267,7 @@ function QuickAdd({ target, onDone, initialName }: { target: MealTarget; onDone:
       </div>
       <p className="text-[12px] font-medium text-ink-3">Leave a macro empty if you do not know it; it counts as 0 g.</p>
 
-      <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xs text-[15px] font-bold text-ink">
+      <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-soft text-[15px] font-bold text-ink">
         <input type="checkbox" checked={saveAsFood} onChange={(e) => setSaveAsFood(e.target.checked)} className="size-5 accent-[var(--color-signal)]" />
         Save as a food for next time
       </label>

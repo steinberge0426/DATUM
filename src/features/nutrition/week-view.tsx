@@ -114,7 +114,7 @@ export function WeekView({ start, end, days, targetCalories, bodyweight, units }
             }
           />
         ) : (
-          <p className="rounded-xs border border-line px-4 py-3.5 text-sm leading-relaxed text-ink-2">
+          <p className="rounded-soft border border-line px-4 py-3.5 text-sm leading-relaxed text-ink-2">
             No weigh-ins in these 7 days.{" "}
             <Link href="/body" className="font-medium text-ink underline underline-offset-2">
               Log your bodyweight

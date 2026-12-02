@@ -4,7 +4,7 @@ import { fmtG, fmtKcal } from "./format";
 /** Four-up totals panel used in the add and edit sheets. Updates are announced. */
 export function MacroTotals({ totals }: { totals: Macros }) {
   return (
-    <dl className="grid grid-cols-4 gap-3 rounded-xs border border-line bg-surface-2 px-4 py-3.5" aria-live="polite">
+    <dl className="grid grid-cols-4 gap-3 rounded-soft border border-line bg-surface-2 px-4 py-3.5" aria-live="polite">
       <Total label="Calories" value={fmtKcal(totals.calories)} unit="kcal" />
       <Total label="Protein" value={fmtG(totals.proteinG)} unit="g" />
       <Total label="Carbs" value={fmtG(totals.carbsG)} unit="g" />

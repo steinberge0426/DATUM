@@ -84,7 +84,7 @@ export function ConfirmAction({
       >
         <div className="text-[15px] leading-relaxed text-ink-2">{body}</div>
         {error ? (
-          <p role="alert" className="mt-4 rounded-xs border border-bad/40 bg-bad/8 px-3.5 py-3 text-sm text-bad">
+          <p role="alert" className="mt-4 rounded-soft border border-bad/40 bg-bad/8 px-3.5 py-3 text-sm text-bad">
             {error}
           </p>
         ) : null}

@@ -294,7 +294,7 @@ export function WorkoutMode({ initial }: { initial: WorkoutState }) {
 
       <div className="mx-auto max-w-3xl px-5 pt-6">
         {snap.status === "offline" ? (
-          <div role="note" className="mb-6 rounded-xs border border-line bg-surface px-4.5 py-4 shadow-raise">
+          <div role="note" className="mb-6 rounded-soft border border-line bg-surface px-4.5 py-4 shadow-raise">
             <p className="text-[13px] font-extrabold uppercase tracking-[0.06em] text-ink">No signal. Keep lifting.</p>
             <p className="mt-2 text-[13px] leading-relaxed text-ink-2">Every set is saved on this device and syncs on its own when you are back online. Closing the app will not lose anything.</p>
           </div>
@@ -310,7 +310,7 @@ export function WorkoutMode({ initial }: { initial: WorkoutState }) {
             <ol className="mt-3.5 flex flex-wrap items-center gap-2.5 font-semicondensed text-[24px] font-black leading-none">
               {block.map((e, i) => (
                 <Fragment key={e.id}>
-                  <li className={cn("rounded-xs px-3 py-1.5", e.id === currentInBlock ? "bg-chalk text-iron-950" : "border border-chalk text-ink")}>
+                  <li className={cn("rounded-soft px-3 py-1.5", e.id === currentInBlock ? "bg-chalk text-iron-950" : "border border-chalk text-ink")}>
                     {block[0].groupKey}
                     {i + 1}
                   </li>
@@ -319,7 +319,7 @@ export function WorkoutMode({ initial }: { initial: WorkoutState }) {
                   </li>
                 </Fragment>
               ))}
-              <li className="rounded-xs border border-line px-3 py-1.5 uppercase text-ink-2">Rest {restLabel(roundRestSec)}</li>
+              <li className="rounded-soft border border-line px-3 py-1.5 uppercase text-ink-2">Rest {restLabel(roundRestSec)}</li>
             </ol>
             <p className="mt-3.5 text-[13px] text-ink-2">Go straight from {block.map((_, i) => `${block[0].groupKey}${i + 1}`).join(" to ")}; rest after the round.</p>
           </div>
@@ -376,7 +376,7 @@ export function WorkoutMode({ initial }: { initial: WorkoutState }) {
           <button
             type="button"
             onClick={() => go(active + 1)}
-            className="mt-7 flex w-full items-center justify-between gap-4 rounded-xs border border-line bg-surface px-5 py-4 text-left shadow-raise transition-colors hover:border-line-strong"
+            className="mt-7 flex w-full items-center justify-between gap-4 rounded-soft border border-line bg-surface px-5 py-4 text-left shadow-raise transition-colors hover:border-line-strong"
           >
             <span className="min-w-0">
               <span className="text-label block text-signal">Up next</span>
@@ -557,7 +557,7 @@ function WorkoutHeader({
       {/* Sticky strip: leave, mode / sync state, finish — and the set progress bar along its bottom edge. */}
       <header className="pt-safe sticky top-0 z-30 border-b border-line bg-[color-mix(in_srgb,var(--bg)_92%,transparent)] backdrop-blur-md">
         <div className="mx-auto grid h-14 max-w-3xl grid-cols-[auto_minmax(0,1fr)_auto] items-center px-5">
-          <Link href="/" aria-label="Leave workout mode (your workout keeps running)" className="-ml-3 inline-flex size-11 items-center justify-center rounded-xs text-ink-2 hover:bg-surface-3 hover:text-ink">
+          <Link href="/" aria-label="Leave workout mode (your workout keeps running)" className="-ml-3 inline-flex size-11 items-center justify-center rounded-soft text-ink-2 hover:bg-surface-3 hover:text-ink">
             <ChevronLeft className="size-6" />
           </Link>
           <div className="flex min-w-0 items-center justify-center gap-2.5">
@@ -568,7 +568,7 @@ function WorkoutHeader({
             <button
               type="button"
               onClick={onFinish}
-              className="inline-flex h-11 items-center rounded-xs border border-chalk px-3.5 text-[13px] font-extrabold uppercase tracking-[0.06em] text-ink transition-[background-color,transform] hover:bg-surface-3 active:scale-[0.98]"
+              className="inline-flex h-11 items-center rounded-soft border border-chalk px-3.5 text-[13px] font-extrabold uppercase tracking-[0.06em] text-ink transition-[background-color,transform] hover:bg-surface-3 active:scale-[0.98]"
             >
               Finish
             </button>
@@ -601,14 +601,14 @@ function SyncIndicator({ snap, onRetry }: { snap: Snapshot; onRetry: () => void 
   const n = snap.outbox.length;
   if (snap.status === "offline") {
     return (
-      <button type="button" onClick={onRetry} className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xs border border-warn/40 bg-warn/8 px-2.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-warn" aria-live="polite">
+      <button type="button" onClick={onRetry} className="inline-flex h-11 shrink-0 items-center gap-2 rounded-soft border border-warn/40 bg-warn/8 px-2.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-warn" aria-live="polite">
         <CloudOff className="size-3.5" /> Offline{n ? ` · ${n} queued` : ""}
       </button>
     );
   }
   if (snap.status === "error") {
     return (
-      <button type="button" onClick={onRetry} className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xs border border-bad/40 bg-bad/8 px-2.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-bad" aria-live="assertive" title={snap.lastError ?? undefined}>
+      <button type="button" onClick={onRetry} className="inline-flex h-11 shrink-0 items-center gap-2 rounded-soft border border-bad/40 bg-bad/8 px-2.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-bad" aria-live="assertive" title={snap.lastError ?? undefined}>
         <AlertTriangle className="size-3.5" /> Unable to save. Retry
       </button>
     );
@@ -697,7 +697,7 @@ function ExerciseCard({
     <article
       data-exercise-id={ex.id}
       aria-labelledby={`ex-${ex.id}`}
-      className={cn("scroll-mt-20", label && "rounded-xs border bg-surface p-5 shadow-raise", label && (current ? "border-line-strong" : "border-line"), skipped && "opacity-60")}
+      className={cn("scroll-mt-20", label && "rounded-soft border bg-surface p-5 shadow-raise", label && (current ? "border-line-strong" : "border-line"), skipped && "opacity-60")}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 pt-2">
@@ -727,7 +727,7 @@ function ExerciseCard({
       </p>
 
       {ex.technique !== "none" ? (
-        <div className="mt-5 rounded-xs border border-line bg-surface bar-left px-4.5 py-4">
+        <div className="mt-5 rounded-soft border border-line bg-surface bar-left px-4.5 py-4">
           <p className="text-[12px] font-extrabold uppercase tracking-[0.12em] text-signal">{TECHNIQUE_LABEL[ex.technique]}</p>
           <p className="mt-2 text-sm leading-relaxed text-ink-2 first-letter:uppercase">{techniqueHint(ex)}</p>
         </div>
@@ -755,7 +755,7 @@ function ExerciseCard({
       <TempoChip tempo={ex.tempo} pacer className="mt-3.5" />
 
       {skipped ? (
-        <p className="mt-5 rounded-xs border border-dashed border-line-strong p-4 text-sm text-ink-2">Skipped for today. Use the options menu to bring it back.</p>
+        <p className="mt-5 rounded-soft border border-dashed border-line-strong p-4 text-sm text-ink-2">Skipped for today. Use the options menu to bring it back.</p>
       ) : (
         <>
           {/* Inside a superset card the table bleeds to the card edges so the figure columns keep their width on a phone. */}
@@ -791,7 +791,7 @@ function ExerciseCard({
                     <button
                       type="button"
                       onClick={() => onAddChild(s, childKind!)}
-                      className="ml-7 mt-3 flex h-13 w-[calc(100%-1.75rem)] items-center justify-center gap-2 rounded-xs border border-dashed border-signal text-[13px] font-extrabold uppercase tracking-[0.08em] text-signal-soft transition-colors hover:bg-signal/8"
+                      className="ml-7 mt-3 flex h-13 w-[calc(100%-1.75rem)] items-center justify-center gap-2 rounded-soft border border-dashed border-signal text-[13px] font-extrabold uppercase tracking-[0.08em] text-signal-soft transition-colors hover:bg-signal/8"
                     >
                       <Plus className="size-4" /> Add {childKind === "drop" ? "drop set" : childKind === "myo" ? "myo-rep mini-set" : "rest-pause set"}
                     </button>
@@ -1176,7 +1176,7 @@ function SetMenuSheet({
                 aria-pressed={set.setType === t}
                 onClick={() => onType(t)}
                 className={cn(
-                  "h-11 rounded-xs border px-4 text-[12px] font-extrabold uppercase tracking-[0.08em] transition-colors",
+                  "h-11 rounded-soft border px-4 text-[12px] font-extrabold uppercase tracking-[0.08em] transition-colors",
                   set.setType === t ? "border-chalk bg-chalk text-iron-950" : "border-line text-ink-2 hover:border-line-strong hover:text-ink",
                 )}
               >
@@ -1213,7 +1213,7 @@ function FinishSheet({ snap, doneSets, totalSets, onClose, onFinish, onDiscard }
   return (
     <Sheet open onClose={onClose} title="Finish workout?" description={remaining > 0 ? `${remaining} planned set${remaining === 1 ? "" : "s"} not logged. They will not count.` : "Every planned set is logged."}>
       {snap.outbox.length ? (
-        <p className="mb-4 rounded-xs border border-line bg-surface-2 p-3.5 text-sm text-ink-2">
+        <p className="mb-4 rounded-soft border border-line bg-surface-2 p-3.5 text-sm text-ink-2">
           {snap.status === "offline" ? `You are offline with ${snap.outbox.length} unsaved change${snap.outbox.length === 1 ? "" : "s"}. Finishing needs a connection.` : "Saving your last changes first."}
         </p>
       ) : null}
@@ -1254,7 +1254,7 @@ function FinishSheet({ snap, doneSets, totalSets, onClose, onFinish, onDiscard }
 
 function PrCelebration({ c, onClose }: { c: Celebration; onClose: () => void }) {
   return (
-    <div role="status" className="relative mb-6 rounded-xs border border-line bg-surface px-5 pb-5 pt-5 shadow-raise animate-[var(--animate-rise)]">
+    <div role="status" className="relative mb-6 rounded-soft border border-line bg-surface px-5 pb-5 pt-5 shadow-raise animate-[var(--animate-rise)]">
       <div aria-hidden className="absolute inset-x-0 top-0 h-[3px] bg-signal" />
       <p className="text-[12px] font-extrabold uppercase tracking-[0.14em] text-signal">New personal record</p>
       <p className="mt-3 text-[14px] font-extrabold uppercase tracking-[0.06em] text-ink">{c.exercise}</p>

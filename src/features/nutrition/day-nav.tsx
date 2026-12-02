@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 
 const href = (date: string, today: string) => (date === today ? "/nutrition" : `/nutrition?date=${date}`);
 
-const step = "inline-flex size-11 items-center justify-center rounded-xs border border-line text-ink transition-colors hover:border-line-strong hover:bg-surface-2";
+const step = "inline-flex size-11 items-center justify-center rounded-soft border border-line text-ink transition-colors hover:border-line-strong hover:bg-surface-2";
 
 /** Previous / next day links. The log cannot move past today. */
 export function DayNav({ date, today }: { date: string; today: string }) {
@@ -16,7 +16,7 @@ export function DayNav({ date, today }: { date: string; today: string }) {
   return (
     <nav aria-label="Choose day" className="flex items-center gap-1.5">
       {!atToday ? (
-        <Link href="/nutrition" className="mr-1 inline-flex h-11 items-center rounded-xs px-2.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-signal-soft hover:bg-surface-2">
+        <Link href="/nutrition" className="mr-1 inline-flex h-11 items-center rounded-soft px-2.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-signal-soft hover:bg-surface-2">
           Today
         </Link>
       ) : null}

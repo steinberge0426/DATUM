@@ -60,7 +60,7 @@ function ChartFrame({ title, summary, table, children, className }: { title: str
       {children}
       <details className="mt-2 text-xs text-ink-3">
         <summary className="cursor-pointer select-none hover:text-ink-2">Show data table</summary>
-        <div className="mt-2 max-h-64 overflow-auto rounded-sm border border-line">{table}</div>
+        <div className="mt-2 max-h-64 overflow-auto rounded-soft border border-line">{table}</div>
       </details>
     </figure>
   );
@@ -144,7 +144,7 @@ export function LineChart({
   );
 
   if (!all.length) {
-    return <div className="grid h-40 place-items-center rounded-md border border-dashed border-line-strong text-sm text-ink-3">{emptyText}</div>;
+    return <div className="grid h-40 place-items-center rounded-soft border border-dashed border-line-strong text-sm text-ink-3">{emptyText}</div>;
   }
 
   const hx = hover != null ? xsUnique[hover] : null;
@@ -236,7 +236,7 @@ export function LineChart({
         ) : null}
         {geo && hx != null ? (
           <div
-            className="pointer-events-none absolute top-0 z-10 min-w-28 -translate-x-1/2 rounded-sm border border-line-strong bg-surface-3 px-2.5 py-1.5 text-xs shadow-float"
+            className="pointer-events-none absolute top-0 z-10 min-w-28 -translate-x-1/2 rounded-soft border border-line-strong bg-surface-3 px-2.5 py-1.5 text-xs shadow-float"
             style={{ left: Math.min(Math.max(geo.sx(hx), 60), width - 60) }}
           >
             <p className="text-ink-3">{xFormat(hx)}</p>
@@ -314,7 +314,7 @@ export function ColumnChart({
   );
 
   if (!data.length || max === 0) {
-    return <div className="grid h-40 place-items-center rounded-md border border-dashed border-line-strong text-sm text-ink-3">{emptyText}</div>;
+    return <div className="grid h-40 place-items-center rounded-soft border border-dashed border-line-strong text-sm text-ink-3">{emptyText}</div>;
   }
 
   return (
@@ -367,7 +367,7 @@ export function ColumnChart({
         ) : null}
         {hover != null && data[hover] ? (
           <div
-            className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-sm border border-line-strong bg-surface-3 px-2.5 py-1.5 text-xs shadow-float"
+            className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-soft border border-line-strong bg-surface-3 px-2.5 py-1.5 text-xs shadow-float"
             style={{ left: Math.min(Math.max(pad.l + band * hover + band / 2, 50), width - 50) }}
           >
             <p className="text-ink-3">{data[hover].sub ?? data[hover].label}</p>

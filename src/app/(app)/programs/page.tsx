@@ -64,10 +64,10 @@ async function Library({ searchParams }: { searchParams: PageProps<"/programs">[
       <ProgramFilters current={values} />
       <div className="min-w-0">
         {current && !filtered ? (
-          <Link href={`/programs/${current.slug}`} className="group mb-7 block rounded-xs border border-line shadow-float">
+          <Link href={`/programs/${current.slug}`} className="group mb-7 block rounded-soft border border-line shadow-float">
             <PhotoPanel label="Lifter walking out a squat">
               <div className="flex min-h-[300px] flex-col justify-between p-5">
-                <span className="inline-flex h-6 items-center self-start rounded-xs bg-signal px-2 text-[10px] font-extrabold uppercase tracking-[0.1em] text-signal-ink">Current</span>
+                <span className="inline-flex h-6 items-center self-start rounded-soft bg-signal px-2 text-[10px] font-extrabold uppercase tracking-[0.1em] text-signal-ink">Current</span>
                 <span className="block">
                   <span className="block break-words text-display text-[52px] text-ink group-hover:text-signal-soft">{current.name}</span>
                   <span className="mt-3 block text-[12px] font-bold uppercase tracking-[0.08em] text-ink-2">Started {formatDateLabel(current.startDate, { month: "short", day: "numeric" })}</span>

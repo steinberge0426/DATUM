@@ -74,7 +74,7 @@ export function PhotoUploader({ today }: { today: string }) {
         <label
           htmlFor={id}
           className={cn(
-            "flex h-12 cursor-pointer items-center gap-2 rounded-xs border border-dashed border-line-strong bg-surface-2 px-3.5 text-[13px] font-semibold text-ink-2 transition-colors hover:border-iron-400 hover:text-ink has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-signal",
+            "flex h-12 cursor-pointer items-center gap-2 rounded-soft border border-dashed border-line-strong bg-surface-2 px-3.5 text-[13px] font-semibold text-ink-2 transition-colors hover:border-iron-400 hover:text-ink has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-signal",
             busy && "pointer-events-none opacity-60",
           )}
         >

@@ -24,7 +24,7 @@ function useClearUserCache() {
 }
 
 /** Message box after an action succeeded: a card with the accent bar on its left edge. */
-const statusBox = "rounded-xs border border-line bg-surface px-[18px] py-4 text-[13px] leading-relaxed text-ink-2 shadow-[inset_3px_0_0_var(--color-signal),var(--shadow-raise)]";
+const statusBox = "rounded-soft border border-line bg-surface px-[18px] py-4 text-[13px] leading-relaxed text-ink-2 shadow-[inset_3px_0_0_var(--color-signal),var(--shadow-raise)]";
 
 export function LoginForm({ next }: { next?: string }) {
   const [state, action, pending] = useActionState(loginAction, undefined);

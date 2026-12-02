@@ -77,13 +77,13 @@ async function Notifications() {
             const open = openNotificationAction.bind(null, n.id);
             const body = (
               <>
-                <span aria-hidden className={cn("grid size-11 shrink-0 place-items-center rounded-xs border border-line", isUnread ? "text-ink" : "text-ink-3")}>
+                <span aria-hidden className={cn("grid size-11 shrink-0 place-items-center rounded-soft border border-line", isUnread ? "text-ink" : "text-ink-3")}>
                   <Icon className="size-5" />
                 </span>
                 <span className="min-w-0">
                   <span className="flex items-center gap-2">
                     <span className={cn("min-w-0 truncate text-[15px] font-extrabold", isUnread ? "text-ink" : "text-ink-2")}>{n.title}</span>
-                    {isUnread ? <span className="shrink-0 rounded-xs bg-signal px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.1em] text-signal-ink">New</span> : null}
+                    {isUnread ? <span className="shrink-0 rounded-soft bg-signal px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.1em] text-signal-ink">New</span> : null}
                   </span>
                   {n.body ? <span className={cn("mt-1 block text-[13px] leading-snug", isUnread ? "text-ink-2" : "text-ink-3")}>{n.body}</span> : null}
                   <span className="mt-1.5 block text-[11px] font-bold uppercase tracking-[0.06em] text-ink-3 tnum">

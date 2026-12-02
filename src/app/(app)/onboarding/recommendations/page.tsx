@@ -40,7 +40,7 @@ async function Recommendations() {
         </p>
       </header>
       {current ? (
-        <p className="mt-4 rounded-xs border border-warn/40 bg-warn/8 px-3.5 py-3 text-sm leading-relaxed text-ink">
+        <p className="mt-4 rounded-soft border border-warn/40 bg-warn/8 px-3.5 py-3 text-sm leading-relaxed text-ink">
           You are following {current.name}. Starting another program ends it; your logged workouts stay.
         </p>
       ) : null}
@@ -57,7 +57,7 @@ async function Recommendations() {
           <Card className="mt-6 overflow-hidden border-signal shadow-float">
             <PhotoPanel label={GOAL_LABEL[top.program.goal] ?? top.program.goal}>
               <div className="p-5 sm:p-6">
-                <span className="inline-flex h-6 items-center rounded-xs bg-signal px-2 text-[10px] font-extrabold uppercase tracking-[0.1em] text-signal-ink">Top pick</span>
+                <span className="inline-flex h-6 items-center rounded-soft bg-signal px-2 text-[10px] font-extrabold uppercase tracking-[0.1em] text-signal-ink">Top pick</span>
                 <h2 className="mt-[70px] break-words text-display text-[52px] text-ink sm:text-[64px]">{top.program.name}</h2>
                 <p className="mt-3 text-[12px] font-bold uppercase tracking-[0.08em] text-ink-2 tnum">
                   {top.program.durationWeeks} weeks · {top.program.daysPerWeek} days · {top.program.defaultWeekdays.map((d) => weekdayName(d)).join(" ")}

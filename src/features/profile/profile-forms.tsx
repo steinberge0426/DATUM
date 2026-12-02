@@ -81,7 +81,7 @@ export function AvatarEditor({ name, avatarUrl }: { name: string; avatarUrl: str
 
   return (
     <div className="flex shrink-0 flex-col items-start gap-3">
-      <div className="relative size-[88px] shrink-0 overflow-hidden rounded-xs border border-line-strong bg-surface-3 shadow-raise">
+      <div className="relative size-[88px] shrink-0 overflow-hidden rounded-soft border border-line-strong bg-surface-3 shadow-raise">
         {src ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={src} alt="" className={cn("size-full object-cover", working && "opacity-60")} />
@@ -238,7 +238,7 @@ export function TrainingProfileForm({
               <label
                 key={v}
                 className={cn(
-                  "inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-xs border px-3.5 text-[11px] font-extrabold uppercase tracking-[0.08em] transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-signal",
+                  "inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-soft border px-3.5 text-[11px] font-extrabold uppercase tracking-[0.08em] transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-signal",
                   on ? "border-chalk bg-chalk text-iron-950" : "border-line text-ink-2 hover:border-line-strong hover:text-ink",
                 )}
               >

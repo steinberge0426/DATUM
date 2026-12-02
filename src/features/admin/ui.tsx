@@ -315,7 +315,7 @@ export function ToggleChips<T extends string | number>({
             disabled={disabled}
             onClick={() => onChange(on ? value.filter((v) => v !== o.value) : [...value, o.value])}
             className={cn(
-              "inline-flex h-8 items-center justify-center gap-1.5 rounded-xs border px-2.5 text-[12px] font-bold tracking-[0.04em] transition-colors disabled:opacity-45",
+              "inline-flex h-8 items-center justify-center gap-1.5 rounded-soft border px-2.5 text-[12px] font-bold tracking-[0.04em] transition-colors disabled:opacity-45",
               on ? "border-signal bg-signal/12 text-ink" : "border-line bg-app text-ink-2 hover:border-line-strong hover:text-ink",
             )}
           >

@@ -319,7 +319,7 @@ function PhotoGrid({ photos }: { photos: ProgressPhoto[] }) {
   return (
     <ul className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
       {photos.map((p) => (
-        <li key={p.id} className="relative aspect-[3/4] overflow-hidden rounded-xs border border-line bg-surface-2">
+        <li key={p.id} className="relative aspect-[3/4] overflow-hidden rounded-soft border border-line bg-surface-2">
           <a href={p.url} target="_blank" rel="noopener" className="block h-full w-full bg-app">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={p.url} alt={`${POSE_LABEL[p.pose]} progress photo, ${formatDateLabel(p.date, { month: "long", day: "numeric", year: "numeric" })}`} loading="lazy" decoding="async" className="h-full w-full object-cover" />

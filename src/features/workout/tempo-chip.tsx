@@ -40,7 +40,7 @@ function Meter({ tempo, pacer, size, className }: { tempo: Tempo; pacer: boolean
 
   return (
     <div role="group" aria-label={running ? `${label}. Pacer running, now ${tempo.phases[phase.index].label.toLowerCase()}` : label} className={cn("flex items-center justify-between gap-2.5", className)}>
-      <p className="inline-flex items-stretch overflow-hidden rounded-xs border border-line bg-surface">
+      <p className="inline-flex items-stretch overflow-hidden rounded-soft border border-line bg-surface">
         <span className={cn("flex items-center border-r border-line text-ink-2", sm ? "px-2 text-[9px] font-extrabold tracking-[0.1em]" : "px-2.5 text-[10px] font-extrabold tracking-[0.1em]")}>TEMPO</span>
         {tempo.phases.map((p, i) => {
           const active = running && phase.index === i;
@@ -72,7 +72,7 @@ function Meter({ tempo, pacer, size, className }: { tempo: Tempo; pacer: boolean
           aria-pressed={running}
           aria-label={running ? "Stop tempo pacer" : "Start tempo pacer"}
           className={cn(
-            "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xs border px-3 text-[10px] font-extrabold uppercase tracking-[0.08em] transition-colors",
+            "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-soft border px-3 text-[10px] font-extrabold uppercase tracking-[0.08em] transition-colors",
             running ? "border-chalk bg-chalk text-iron-950" : "border-line text-ink hover:border-line-strong",
           )}
         >

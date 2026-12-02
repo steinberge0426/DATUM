@@ -10,7 +10,7 @@ export default function OfflinePage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-5">
       <Logo className="h-6" />
-      <span role="status" className="mt-12 inline-flex w-fit items-center gap-2 rounded-xs border border-warn/45 bg-warn/8 px-2.5 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-warn">
+      <span role="status" className="mt-12 inline-flex w-fit items-center gap-2 rounded-soft border border-warn/45 bg-warn/8 px-2.5 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-warn">
         <WifiOff className="size-3.5" aria-hidden /> Offline
       </span>
       <h1 className="text-display mt-5 text-[64px]">

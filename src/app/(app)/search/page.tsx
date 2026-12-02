@@ -22,7 +22,7 @@ export default function SearchPage(props: PageProps<"/search">) {
         <Suspense fallback={<SearchInputFallback />}>
           <SearchInput />
         </Suspense>
-        <Link href="/" className="inline-flex h-11 shrink-0 items-center rounded-xs px-2 text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink-2 hover:text-ink">
+        <Link href="/" className="inline-flex h-11 shrink-0 items-center rounded-soft px-2 text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink-2 hover:text-ink">
           Cancel
         </Link>
       </header>
@@ -53,7 +53,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
             <li key={s}>
               <Link
                 href={`/search?q=${encodeURIComponent(s.toLowerCase())}`}
-                className="inline-flex min-h-11 items-center rounded-xs border border-line px-3 text-[11px] font-extrabold uppercase tracking-[0.06em] text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
+                className="inline-flex min-h-11 items-center rounded-soft border border-line px-3 text-[11px] font-extrabold uppercase tracking-[0.06em] text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
               >
                 {s}
               </Link>

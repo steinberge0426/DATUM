@@ -45,7 +45,7 @@ async function Detail({ params }: { params: PageProps<"/history/[id]">["params"]
   return (
     <div className="animate-[var(--animate-rise)]">
       <header className="-mt-2 border-b border-line pb-6">
-        <Link href="/history" className="-ml-2 inline-flex h-11 items-center gap-1.5 rounded-xs px-2 text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink hover:text-signal-soft">
+        <Link href="/history" className="-ml-2 inline-flex h-11 items-center gap-1.5 rounded-soft px-2 text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink hover:text-signal-soft">
           <ArrowLeft className="size-4" aria-hidden /> History
         </Link>
         <p className="mt-2.5 text-label text-ink-2">

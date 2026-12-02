@@ -30,7 +30,7 @@ export function MonthCalendar({
   });
   const total = [...days.values()].reduce((a, l) => a + l.length, 0);
   const title = formatDateLabel(`${month}-01`, { month: "long", year: "numeric" });
-  const navClass = "inline-flex size-11 items-center justify-center rounded-xs border border-line text-ink transition-colors hover:border-line-strong hover:bg-surface-3";
+  const navClass = "inline-flex size-11 items-center justify-center rounded-soft border border-line text-ink transition-colors hover:border-line-strong hover:bg-surface-3";
 
   return (
     <div>
@@ -95,7 +95,7 @@ export function MonthCalendar({
                     )}
                   </>
                 );
-                const base = "flex h-11 w-full flex-col items-center justify-center gap-1 rounded-xs";
+                const base = "flex h-11 w-full flex-col items-center justify-center gap-1 rounded-soft";
                 return (
                   <td key={d} className="p-0">
                     {list.length ? (

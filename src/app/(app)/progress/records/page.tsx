@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Records" };
 export default function RecordsPage() {
   return (
     <>
-      <Link href="/progress" className="-ml-2 -mt-2 inline-flex h-11 items-center gap-1.5 rounded-xs px-2 text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink hover:text-signal-soft">
+      <Link href="/progress" className="-ml-2 -mt-2 inline-flex h-11 items-center gap-1.5 rounded-soft px-2 text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink hover:text-signal-soft">
         <ArrowLeft className="size-4" aria-hidden /> Progress
       </Link>
       <PageHeader eyebrow="Bests by exercise" title="Records" className="mt-2 border-b border-line" />

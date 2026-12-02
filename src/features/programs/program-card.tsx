@@ -40,7 +40,7 @@ export function ProgramCard({ program: p, coachName, isCurrent }: { program: Car
           isCurrent && "bar-left bg-surface",
         )}
       >
-        <span aria-hidden className="mt-0.5 grid size-12 place-items-center rounded-xs border border-line bg-surface text-ink">
+        <span aria-hidden className="mt-0.5 grid size-12 place-items-center rounded-soft border border-line bg-surface text-ink">
           <Icon className="size-6" strokeWidth={1.8} />
         </span>
         <span className="min-w-0">

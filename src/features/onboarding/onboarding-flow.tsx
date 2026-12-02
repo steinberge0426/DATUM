@@ -209,7 +209,7 @@ export function OnboardingFlow({ initial, firstName }: { initial: OnboardingInit
                   aria-label={`${d} days a week`}
                   onClick={() => pickAndNext(setDays, d)}
                   className={cn(
-                    "flex h-[104px] flex-col items-center justify-center gap-2 rounded-xs border transition-colors",
+                    "flex h-[104px] flex-col items-center justify-center gap-2 rounded-soft border transition-colors",
                     days === d ? "border-chalk bg-chalk text-iron-950 shadow-raise" : "border-line bg-surface text-ink hover:border-line-strong",
                   )}
                 >
@@ -245,7 +245,7 @@ export function OnboardingFlow({ initial, firstName }: { initial: OnboardingInit
                         setEquipment((list) => (on ? list.filter((x) => x !== e) : [...list, e]));
                       }}
                       className={cn(
-                        "flex min-h-13 items-center gap-3 rounded-xs border px-3.5 text-left text-[15px] font-bold transition-colors",
+                        "flex min-h-13 items-center gap-3 rounded-soft border px-3.5 text-left text-[15px] font-bold transition-colors",
                         on ? "border-chalk bg-chalk text-iron-950" : "border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink",
                       )}
                     >
@@ -371,7 +371,7 @@ function Options<T extends string>({
             aria-checked={on}
             onClick={() => onPick(o.value)}
             className={cn(
-              "flex min-h-16 w-full items-center gap-4 rounded-xs border px-4 py-3.5 text-left transition-colors",
+              "flex min-h-16 w-full items-center gap-4 rounded-soft border px-4 py-3.5 text-left transition-colors",
               on ? "border-chalk bg-chalk text-iron-950 shadow-raise" : "border-line bg-surface text-ink hover:border-line-strong",
             )}
           >

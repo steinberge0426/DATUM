@@ -45,7 +45,7 @@ export function WeekdayPicker({
                 else onChange([...value.slice(1), d]);
               }}
               className={cn(
-                "flex h-14 flex-col items-center justify-center gap-1 rounded-xs border text-[12px] font-extrabold uppercase tracking-[0.06em] transition-colors",
+                "flex h-14 flex-col items-center justify-center gap-1 rounded-soft border text-[12px] font-extrabold uppercase tracking-[0.06em] transition-colors",
                 on ? "border-chalk bg-chalk text-iron-950" : "border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink",
               )}
             >
@@ -112,7 +112,7 @@ export function EnrollPanel({
         <Input id="enroll-start" type="date" value={startDate} min={today} max={addDays(today, 60)} onChange={(e) => setStartDate(e.target.value)} required />
       </Field>
       {current ? (
-        <p className="flex gap-2.5 rounded-xs border border-warn/40 bg-warn/8 px-3.5 py-3 text-sm leading-relaxed text-ink">
+        <p className="flex gap-2.5 rounded-soft border border-warn/40 bg-warn/8 px-3.5 py-3 text-sm leading-relaxed text-ink">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden />
           <span>
             {current.isThisProgram

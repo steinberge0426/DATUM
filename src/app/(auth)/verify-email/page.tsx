@@ -24,7 +24,7 @@ async function Result({ searchParams }: { searchParams: Promise<{ token?: string
     <div className="flex flex-col items-start gap-6">
       <span
         aria-hidden
-        className={ok ? "grid size-[72px] place-items-center rounded-xs bg-signal text-signal-ink shadow-cta" : "grid size-[72px] place-items-center rounded-xs border border-bad/40 bg-bad/8 text-bad"}
+        className={ok ? "grid size-[72px] place-items-center rounded-soft bg-signal text-signal-ink shadow-cta" : "grid size-[72px] place-items-center rounded-soft border border-bad/40 bg-bad/8 text-bad"}
       >
         {ok ? <Check className="size-10" strokeWidth={3.2} /> : <X className="size-10" strokeWidth={3.2} />}
       </span>

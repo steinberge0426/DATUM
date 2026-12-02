@@ -68,7 +68,7 @@ async function Home() {
           {noProgram ? <WhatYouWillSee /> : null}
           {data.week.length ? (
             <Section
-              className="mt-0 md:rounded-xs md:border md:border-line md:p-5"
+              className="mt-0 md:rounded-soft md:border md:border-line md:p-5"
               title="This week"
               sub={data.progress ? `· week ${data.progress.currentWeek} of ${data.enrollment?.durationWeeks}` : undefined}
               action={
@@ -515,7 +515,7 @@ function RecentActivity({ data }: { data: TodayData }) {
               return (
                 <li key={a.id} className="border-b border-line">
                   {a.href ? (
-                    <Link href={a.href} className="-mx-2 flex items-start gap-3 rounded-xs px-2 py-3 transition-colors hover:bg-surface-2">
+                    <Link href={a.href} className="-mx-2 flex items-start gap-3 rounded-soft px-2 py-3 transition-colors hover:bg-surface-2">
                       {body}
                     </Link>
                   ) : (

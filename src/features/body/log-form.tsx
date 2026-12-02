@@ -73,7 +73,7 @@ export function BodyLogForm({ today, weightUnit, lengthUnit, loggedToday }: { to
         </Field>
       </div>
 
-      <details className="group rounded-xs border border-line bg-surface-2" open={!!measurementError}>
+      <details className="group rounded-soft border border-line bg-surface-2" open={!!measurementError}>
         <summary className="flex min-h-11 cursor-pointer select-none items-center justify-between px-3.5 text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink-2 hover:text-ink">
           Measurements · {lengthUnit}
           <span className="text-[11px] font-medium normal-case tracking-normal text-ink-3 group-open:hidden">Optional</span>

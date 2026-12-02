@@ -27,7 +27,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
         </Suspense>
       </div>
       {process.env.NODE_ENV !== "production" ? (
-        <p className="mb-8 mt-6 rounded-xs border border-dashed border-line-strong px-3.5 py-3 text-[12px] leading-relaxed text-ink-3">
+        <p className="mb-8 mt-6 rounded-soft border border-dashed border-line-strong px-3.5 py-3 text-[12px] leading-relaxed text-ink-3">
           Development: demo and admin credentials are in <code>.env.local</code> (DEMO_EMAIL / DEMO_PASSWORD) after running <code>npm run db:seed</code>.
         </p>
       ) : null}

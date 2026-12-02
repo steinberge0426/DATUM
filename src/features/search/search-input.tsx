@@ -94,7 +94,7 @@ export function SearchInput() {
               navigate("");
               inputRef.current?.focus();
             }}
-            className="inline-flex size-11 items-center justify-center rounded-xs text-ink-2 hover:bg-surface-3 hover:text-ink"
+            className="inline-flex size-11 items-center justify-center rounded-soft text-ink-2 hover:bg-surface-3 hover:text-ink"
           >
             <X className="size-5" aria-hidden />
           </button>

@@ -34,7 +34,7 @@ export function ProgramImage({ programId, imageUrl, accent, name }: { programId:
       </h2>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <div
-          className="relative aspect-[16/9] w-full max-w-[16rem] overflow-hidden rounded-xs border border-line bg-surface-3"
+          className="relative aspect-[16/9] w-full max-w-[16rem] overflow-hidden rounded-soft border border-line bg-surface-3"
           style={!imageUrl && accent ? { backgroundColor: accent } : undefined}
         >
           {imageUrl ? (

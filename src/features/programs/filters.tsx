@@ -32,7 +32,7 @@ export function activeFilterCount(current: FilterValues) {
 /* Filter chip: chalk on black when on, a hairline box when off. Never a pill. */
 const chip = (active: boolean) =>
   cn(
-    "inline-flex h-11 items-center whitespace-nowrap rounded-xs border px-3.5 text-[12px] font-extrabold uppercase tracking-[0.06em] transition-colors",
+    "inline-flex h-11 items-center whitespace-nowrap rounded-soft border px-3.5 text-[12px] font-extrabold uppercase tracking-[0.06em] transition-colors",
     active ? "border-chalk bg-chalk text-iron-950" : "border-line text-ink-2 hover:border-line-strong hover:text-ink",
   );
 
@@ -80,7 +80,7 @@ export function ProgramFilters({ current }: { current: FilterValues }) {
             <Options current={current} group={GROUPS[0]} />
           </ul>
         </nav>
-        <details className="group mb-6 mt-3 rounded-xs border border-line bg-surface" open={more > 0}>
+        <details className="group mb-6 mt-3 rounded-soft border border-line bg-surface" open={more > 0}>
           <summary className="flex h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink [&::-webkit-details-marker]:hidden">
             <span className="inline-flex items-center gap-2">
               <SlidersHorizontal className="size-4 text-ink-2" aria-hidden />

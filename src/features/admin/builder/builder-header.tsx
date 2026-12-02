@@ -164,7 +164,7 @@ function IssuesPanel({ programId, issues, status, highlighted }: { programId: st
   const [all, setAll] = useState(false);
   if (!issues.length) {
     return status === "published" ? null : (
-      <p id="program-issues" className="mt-4 flex items-center gap-2.5 rounded-xs border border-signal/40 bg-signal/8 px-3.5 py-2.5 text-[13px] text-ink">
+      <p id="program-issues" className="mt-4 flex items-center gap-2.5 rounded-soft border border-signal/40 bg-signal/8 px-3.5 py-2.5 text-[13px] text-ink">
         <Check className="size-4 shrink-0 text-signal-soft" aria-hidden strokeWidth={2.6} />
         <span>
           <strong className="font-extrabold text-signal-soft">Ready to publish:</strong> every week, day and exercise is complete.
