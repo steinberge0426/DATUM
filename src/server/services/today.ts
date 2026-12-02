@@ -17,7 +17,7 @@ import {
   type EnrollmentSchedule,
   type OverviewDay,
 } from "@/domain/schedule";
-import { incrementFor, isLightExposure, percentRecommendation, recommend, workingSets, type Recommendation } from "@/domain/progression";
+import { HISTORY_DEPTH, incrementFor, percentRecommendation, recommend, type Recommendation } from "@/domain/progression";
 import { getSettings, type ResolvedSettings } from "./settings";
 import { currentBests, recentExposures } from "./exercise-history";
 import { dayNamesForProgram, findDay, loadDays, prescriptionFor, type LoadedDay } from "./program-content";
@@ -183,7 +183,7 @@ export async function getToday(userId: string): Promise<TodayData> {
       const loaded = dayId ? (await loadDays([dayId])).get(dayId) : null;
       if (loaded) {
         const exIds = loaded.exercises.map((e) => e.exercise.id);
-        const [history, bests] = await Promise.all([recentExposures(userId, exIds, 4), currentBests(userId, exIds)]);
+        const [history, bests] = await Promise.all([recentExposures(userId, exIds, HISTORY_DEPTH), currentBests(userId, exIds)]);
         const doneRow = (
           await db
             .select({ id: workouts.id })
@@ -210,10 +210,12 @@ export async function getToday(userId: string): Promise<TodayData> {
             const hist = history.get(e.exercise.id) ?? [];
             const pctRec =
               e.exercise.trackingType === "weight_reps"
-                ? percentRecommendation(e.sets, bests.get(e.exercise.id)?.est_1rm ?? null, {
-                    units: settings.units,
-                    increment: incrementFor(e.exercise, settings.progressionPrefs),
-                  })
+                ? percentRecommendation(
+                    e.sets,
+                    bests.get(e.exercise.id)?.est_1rm ?? null,
+                    { units: settings.units, increment: incrementFor(e.exercise, settings.progressionPrefs) },
+                    hist,
+                  )
                 : null;
             const rec =
               pctRec ??
@@ -243,18 +245,14 @@ export async function getToday(userId: string): Promise<TodayData> {
         const hero = day.exercises.find((e) => e.exercise.trackingType === "weight_reps" && e.recommendation);
         if (hero) {
           const rec = hero.recommendation!;
-          // `rec.previous` is the top set of the exposure the engine judged (the latest real one:
-          // not a deload, at least one working set), so its date comes from that same exposure.
-          const judged = (history.get(hero.exercise.id) ?? []).find((x) => !isLightExposure(x) && workingSets(x.sets).length > 0);
+          // `rec.previous` is the top set of the exposure the engine judged (the latest real one, or
+          // on a rotating rep scheme the latest at today's rep target) and carries that session's date.
           const prev = rec.previous;
           heroLift = {
             name: hero.exercise.name,
             slug: hero.exercise.slug,
             recommendation: rec.weightKg != null ? { weightKg: rec.weightKg, reps: rec.reps } : null,
-            previousTop:
-              prev && prev.weightKg != null && prev.reps != null && judged
-                ? { weightKg: prev.weightKg, reps: prev.reps, date: dateInTz(judged.date, settings.timezone) }
-                : null,
+            previousTop: prev && prev.weightKg != null && prev.reps != null ? { weightKg: prev.weightKg, reps: prev.reps, date: dateInTz(prev.date, settings.timezone) } : null,
           };
         }
       }

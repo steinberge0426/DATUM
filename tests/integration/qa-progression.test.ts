@@ -231,31 +231,33 @@ describe("Peak (real program): deload week, top set and back-offs", () => {
     await session(user.id, enrollmentId, 5, 1, monday(5), () => ({ rir: 4 }));
   });
 
-  it("week 6: top set progresses from week 4 (deload ignored), back-offs derive from it", async () => {
+  it("week 6: the top triple is estimated from week 4's fives (deload ignored, new rep target: S-31), back-offs derive from it", async () => {
     const W = await import("@/server/services/workouts");
     const w6 = uid();
     await W.startWorkout(user.id, { workoutId: w6, kind: "program", enrollmentId, weekNumber: 6, dayNumber: 1 }, { now: at(monday(6), "17:00") });
     const sq6 = rec((await W.getWorkoutState(user.id, w6))!, "back-squat");
     expect(sq6.sets.map((s) => s.setType)).toEqual(["warmup", "warmup", "warmup", "top", "backoff", "backoff", "backoff"]);
     expect(sq6.prescription).toMatchObject({ sets: 4, repsMin: 3, repsMax: 3, targetRir: 2 });
-    expect(sq6.recommendation).toMatchObject({ action: "increase", weightKg: 145, reps: 3 });
+    // 140 x 5 at RIR 2 is a 7-rep capacity (e1RM 172.7); a triple at RIR 2 (5 in capacity) is 148 -> 147.5.
+    expect(sq6.recommendation).toMatchObject({ action: "start", weightKg: 147.5, reps: 3 });
+    expect(sq6.recommendation!.reason).toMatch(/New rep target: 3 instead of 5/);
     expect(sq6.recommendation!.previous).toMatchObject({ weightKg: 140, reps: 5 });
     // "Previous" shows the last session actually done (the deload); progression reads week 4.
     expect(sq6.previous!.date).toBe(at(monday(5), "17:00"));
     expect(sq6.previous!.sets.filter((s) => s.setType === "working").map((s) => s.weightKg)).toEqual([120, 120]);
     const top = sq6.sets.find((s) => s.setType === "top")!;
     const backoffs = sq6.sets.filter((s) => s.setType === "backoff");
-    expect([top.weightKg, top.reps]).toEqual([145, 3]);
-    expect(backoffs.map((s) => [s.weightKg, s.reps, s.targetRepsMin, s.targetRepsMax])).toEqual([[122.5, 5, 5, 5], [122.5, 5, 5, 5], [122.5, 5, 5, 5]]); // 85% of 145 = 123.25 -> 122.5
+    expect([top.weightKg, top.reps]).toEqual([147.5, 3]);
+    expect(backoffs.map((s) => [s.weightKg, s.reps, s.targetRepsMin, s.targetRepsMax])).toEqual([[125, 5, 5, 5], [125, 5, 5, 5], [125, 5, 5, 5]]); // 85% of 147.5 = 125.4 -> 125
     await W.discardWorkout(user.id, w6);
     await session(user.id, enrollmentId, 6, 1, monday(6));
-    // Week 7: only the top set counts. 145 x 3 at RIR 2 (target now 1) -> 150; back-offs 127.5.
+    // Week 7: only the top set counts. 147.5 x 3 at RIR 2 (target now 1) -> 152.5; back-offs 130.
     const w7 = uid();
     await W.startWorkout(user.id, { workoutId: w7, kind: "program", enrollmentId, weekNumber: 7, dayNumber: 1 }, { now: at(monday(7), "17:00") });
     const sq7 = rec((await W.getWorkoutState(user.id, w7))!, "back-squat");
-    expect(sq7.recommendation).toMatchObject({ action: "increase", weightKg: 150, reps: 3 });
-    expect(sq7.recommendation!.previous).toMatchObject({ weightKg: 145, reps: 3 });
-    expect(sq7.sets.filter((s) => s.setType === "backoff").every((s) => s.weightKg === 127.5)).toBe(true);
+    expect(sq7.recommendation).toMatchObject({ action: "increase", weightKg: 152.5, reps: 3 });
+    expect(sq7.recommendation!.previous).toMatchObject({ weightKg: 147.5, reps: 3 });
+    expect(sq7.sets.filter((s) => s.setType === "backoff").every((s) => s.weightKg === 130)).toBe(true);
     await W.discardWorkout(user.id, w7);
   });
 });

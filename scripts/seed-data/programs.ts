@@ -72,8 +72,14 @@ const times = (n: number, set: CustomSet): CustomSet[] => Array.from({ length: n
 const ramp = (rows: [number, number, number][], warm = 2, rir = 2): CustomSet[] =>
   rows.flatMap(([pct, reps, sets], i) => times(sets, { type: i < warm ? "warmup" : "working", reps: R(reps), pct, rir: i < warm ? 4 : rir }));
 
-/** Jim Wendler's percentages are of a "training max" (90% of your best); the app's are of your estimated max. */
-const tm = (pcts: number[]) => pcts.map((p) => Math.round(p * 0.9 * 10) / 10);
+/**
+ * Jim Wendler's percentages are of a "training max": 90% of your best, raised by a small step after
+ * every cycle (5 lb on the presses, 10 lb on squat and deadlift) whatever the last set did. The app's
+ * percentages are of your estimated max, so the training weight is 90% in cycle 1, 92.25% in cycle 2
+ * and 94.5% in cycle 3 (about 2.5% a cycle); a strong last set that raises the estimated max adds to that.
+ */
+const trainingMax = (w: number) => 0.9 * (1 + 0.025 * (Math.ceil(w / 4) - 1));
+const tm = (pcts: number[], w: number) => pcts.map((p) => Math.round(p * trainingMax(w) * 10) / 10);
 
 /** Easy-week names shared by the whole catalogue; the UI reads is_deload as "Easy". */
 const EASY = (notes = "Lighter week. Move well, recover and keep the habit.") => ({ name: "Easy", notes, deload: true });
@@ -128,8 +134,13 @@ const volumeSets = (w: number): CustomSets => ({ rest: 180, warmups: 3, sets: w 
 /** Wednesday: two sets of five at about 80% of Monday's weight. */
 const lightSquatSets = (w: number): CustomSets => ({ rest: 150, warmups: 2, sets: times(2, { type: "working", reps: R(5), pct: w === 6 ? 55 : 62, rir: 4 }) });
 const lightPressSets = (w: number): CustomSets => ({ rest: 120, warmups: 2, sets: times(3, { type: "working", reps: R(5), pct: w === 6 ? 60 : 70, rir: 3 }) });
-/** Friday: one set of five heavier than last Friday. 90% of the estimated max your last Friday set, which is a step above that set. */
-const heavyFive = (w: number): CustomSets => ({ rest: 300, warmups: 4, sets: [{ type: "top", reps: R(5), rir: w === 6 ? 3 : w === 12 ? 0 : 1, pct: w === 6 ? 75 : 90 }] });
+/**
+ * Friday: one set of five heavier than last Friday. The estimated max of a set of five is about 117% of
+ * its load (Epley), so 88% of it is 2.7% above last Friday's five: one plate step a week in the usual
+ * squat and press range, and the same weight again when Friday was missed (no new max, no new step).
+ * 90% would ask for a five at a load the model says is a triple, and compound 5% a week.
+ */
+const heavyFive = (w: number): CustomSets => ({ rest: 300, warmups: 4, sets: [{ type: "top", reps: R(5), rir: w === 6 ? 3 : w === 12 ? 0 : 1, pct: w === 6 ? 75 : 88 }] });
 const texasDeadlift = (w: number): CustomSets => ({ rest: 240, warmups: 3, sets: [{ type: "top", reps: R(5), rir: w === 6 ? 3 : 1 }] });
 
 const texasDays = (press: "barbell-bench-press" | "overhead-press"): DayTemplate[] => {
@@ -180,20 +191,20 @@ const waveSets = (w: number): CustomSets => {
   const last = (i: number): SetType => (i === 2 ? "amrap" : "working");
   if (w === 12) {
     // Cycle 3 ends with a test of the training weight: 5, 5, 3, then as many as you can at 100% of it.
-    const pcts = tm([70, 80, 90, 100]);
+    const pcts = tm([70, 80, 90, 100], w);
     const reps = [R(5), R(5), R(3), R(3, 5)];
     return { rest: 240, warmups: 2, sets: pcts.map((pct, i) => ({ type: i === 3 ? "amrap" : "working", reps: reps[i], rir: i === 3 ? 1 : 3, pct })) };
   }
-  if (c === 1) return { rest: 180, warmups: 2, sets: tm([65, 75, 85]).map((pct, i) => ({ type: last(i), reps: R(5), rir: i === 2 ? 1 : 3, pct })) };
-  if (c === 2) return { rest: 180, warmups: 2, sets: tm([70, 80, 90]).map((pct, i) => ({ type: last(i), reps: R(3), rir: i === 2 ? 1 : 3, pct })) };
+  if (c === 1) return { rest: 180, warmups: 2, sets: tm([65, 75, 85], w).map((pct, i) => ({ type: last(i), reps: R(5), rir: i === 2 ? 1 : 3, pct })) };
+  if (c === 2) return { rest: 180, warmups: 2, sets: tm([70, 80, 90], w).map((pct, i) => ({ type: last(i), reps: R(3), rir: i === 2 ? 1 : 3, pct })) };
   if (c === 3) {
     const reps = [R(5), R(3), R(1)];
-    return { rest: 210, warmups: 3, sets: tm([75, 85, 95]).map((pct, i) => ({ type: last(i), reps: reps[i], rir: i === 2 ? 1 : 2, pct })) };
+    return { rest: 210, warmups: 3, sets: tm([75, 85, 95], w).map((pct, i) => ({ type: last(i), reps: reps[i], rir: i === 2 ? 1 : 2, pct })) };
   }
-  return { rest: 120, warmups: 1, sets: tm([40, 50, 60]).map((pct) => ({ type: "working" as SetType, reps: R(5), rir: 5, pct })) };
+  return { rest: 120, warmups: 1, sets: tm([40, 50, 60], w).map((pct) => ({ type: "working" as SetType, reps: R(5), rir: 5, pct })) };
 };
-/** Boring But Big: five sets of ten at 50% of the training weight (45% of your estimated max); three sets in an easy week. */
-const bbbSets = (w: number): CustomSets => ({ rest: 90, sets: times(w % 4 === 0 ? 3 : 5, { type: "working", reps: R(10), rir: w % 4 === 0 ? 4 : 2, pct: 45 }) });
+/** Boring But Big: five sets of ten at 50% of the training weight (45% of your estimated max in cycle 1); three sets in an easy week. */
+const bbbSets = (w: number): CustomSets => ({ rest: 90, sets: times(w % 4 === 0 ? 3 : 5, { type: "working", reps: R(10), rir: w % 4 === 0 ? 4 : 2, pct: tm([50], w)[0] }) });
 const fiveThreeOneScheme: ProgramTemplate["scheme"] = (role, w) => {
   const easy = w % 4 === 0;
   if (role === "core") return { sets: easy ? 3 : 5, reps: R(10, 15), rir: 2, rest: 60 };
@@ -686,7 +697,7 @@ export const PROGRAMS: ProgramTemplate[] = [
     accent: "#7FA7D9",
     status: "published",
     scheme: pplScheme,
-    weekName: (w) => (w === 8 ? EASY() : { name: w <= 4 ? "Build" : "Load", notes: w === 5 ? "One more set on the big lifts, one rep closer to failure on the small ones." : undefined }),
+    weekName: (w) => (w === 8 ? EASY() : { name: w <= 4 ? "Build" : "Load", notes: w === 3 ? "One more set on the big lifts, one rep closer to failure everywhere." : w === 6 ? "One rep closer to failure again: the big lifts stop one short, the small ones go to the last clean rep." : undefined }),
     days: [
       { name: "Push A — Chest first", focus: "Chest, shoulders, triceps", items: [
         { slug: "barbell-bench-press", role: "main", notes: "Pause the first rep of each set on the chest." }, { slug: "incline-dumbbell-press", role: "secondary" },

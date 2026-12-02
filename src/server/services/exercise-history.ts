@@ -35,6 +35,9 @@ export async function recentExposures(
           targetRir: workoutSets.targetRir,
           targetRepsMin: workoutSets.targetRepsMin,
           targetRepsMax: workoutSets.targetRepsMax,
+          durationSec: workoutSets.durationSec,
+          distanceM: workoutSets.distanceM,
+          calories: workoutSets.calories,
         })
         .from(workoutSets)
         .innerJoin(workouts, eq(workouts.id, workoutSets.workoutId))
@@ -74,6 +77,9 @@ export async function recentExposures(
       targetRir: r.targetRir,
       targetRepsMin: r.targetRepsMin,
       targetRepsMax: r.targetRepsMax,
+      durationSec: r.durationSec,
+      distanceM: r.distanceM,
+      calories: r.calories,
     });
   }
   return out;

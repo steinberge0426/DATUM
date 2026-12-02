@@ -44,7 +44,16 @@ export type ExerciseSummary = {
 
 export type PreviousExposure = {
   date: number;
-  sets: { weightKg: number | null; reps: number | null; rir: number | null; setType: string }[];
+  sets: {
+    weightKg: number | null;
+    reps: number | null;
+    rir: number | null;
+    setType: string;
+    /** Measured work: the seconds held, metres carried or calories burned last time (null for rep-counted sets). */
+    durationSec?: number | null;
+    distanceM?: number | null;
+    calories?: number | null;
+  }[];
 };
 
 export type WorkoutExerciseState = {

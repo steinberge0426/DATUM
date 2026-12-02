@@ -24,7 +24,7 @@ import {
   workouts,
   workoutShares,
 } from "@/server/db/schema";
-import { recommend, incrementFor, percentRecommendation, roundToIncrement, type Exposure, type Recommendation } from "@/domain/progression";
+import { HISTORY_DEPTH, recommend, incrementFor, percentRecommendation, roundToIncrement, type Exposure, type Recommendation } from "@/domain/progression";
 import { estimateOneRm } from "@/domain/one-rm";
 import { celebratable, detectRecords, RECORD_LABELS, type Bests } from "@/domain/records";
 import { muscleFamilies, sessionTotals, setVolume } from "@/domain/summary";
@@ -69,7 +69,7 @@ type Ctx = {
 async function loadContext(userId: string, exerciseIds: string[], excludeWorkoutId?: string): Promise<Ctx> {
   const [settings, history, bests] = await Promise.all([
     getSettings(userId),
-    recentExposures(userId, exerciseIds, 4, excludeWorkoutId),
+    recentExposures(userId, exerciseIds, HISTORY_DEPTH, excludeWorkoutId),
     currentBests(userId, exerciseIds),
   ]);
   return { settings, history, bests };
@@ -84,7 +84,7 @@ function recommendationFor(
   if (ex.trackingType !== "weight_reps" || !prescription) return null;
   const prefs = ctx.settings.progressionPrefs;
   const pct = programSets
-    ? percentRecommendation(programSets, ctx.bests.get(ex.id)?.est_1rm ?? null, { units: ctx.settings.units, increment: incrementFor(ex, prefs) })
+    ? percentRecommendation(programSets, ctx.bests.get(ex.id)?.est_1rm ?? null, { units: ctx.settings.units, increment: incrementFor(ex, prefs) }, ctx.history.get(ex.id) ?? [])
     : null;
   if (pct) return pct;
   return recommend(prescription, ctx.history.get(ex.id) ?? [], {
@@ -105,7 +105,16 @@ function previousFor(ctx: Ctx, exerciseId: string): PreviousExposure | null {
     date: last.date,
     sets: last.sets
       .filter((s) => s.completed)
-      .map((s) => ({ weightKg: s.weightKg, reps: s.reps, rir: s.rir ?? null, setType: s.setType ?? "working" })),
+      .map((s) => ({
+        weightKg: s.weightKg,
+        reps: s.reps,
+        rir: s.rir ?? null,
+        setType: s.setType ?? "working",
+        // Timed holds, carries and intervals: what was done is the seconds, metres or calories.
+        durationSec: s.durationSec ?? null,
+        distanceM: s.distanceM ?? null,
+        calories: s.calories ?? null,
+      })),
   };
 }
 
