@@ -14,7 +14,7 @@ async function LoginWithNext({ searchParams }: { searchParams: Promise<{ next?: 
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="flex flex-1 flex-col lg:justify-center">
       <Suspense>
         <RedirectIfSignedIn />
       </Suspense>

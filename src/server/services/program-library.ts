@@ -7,7 +7,7 @@ import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/server/db";
 import { profiles, programDays, programEnrollments, programs, programWeeks, type Equipment } from "@/server/db/schema";
 import { todayInTz, weekdayName } from "@/domain/dates";
-import { orderedTrainingDays, programProgress, resolveToday, slotKey, type EnrollmentSchedule } from "@/domain/schedule";
+import { orderedTrainingDays, programCells, programProgress, resolveToday, type EnrollmentSchedule } from "@/domain/schedule";
 import { EQUIPMENT_LABEL, GOAL_LABEL, LEVEL_LABEL, relativeDayPhrase } from "@/lib/format";
 import { getProgramDetail, getProgramWeekDetail, listPrograms, scoreProgram } from "./programs";
 import { getActiveEnrollment, sessionToShow } from "./today";
@@ -112,13 +112,7 @@ export async function currentProgramHero(userId: string): Promise<ProgramHero | 
   const { schedule, completed, program } = active;
   const progress = programProgress(schedule, program.daysPerWeek, today, completed);
   const target = sessionToShow(resolveToday(schedule, program.daysPerWeek, today, completed));
-  const cells: HeroCell[] = [];
-  for (let w = 1; w <= program.durationWeeks; w++) {
-    for (let d = 1; d <= program.daysPerWeek; d++) {
-      // Every open workout of the week being trained is outlined (the board's "this week"), not just the next slot.
-      cells.push(completed.has(slotKey(w, d)) ? "done" : target && target.weekNumber === w ? "now" : "later");
-    }
-  }
+  const cells: HeroCell[] = programCells(program.durationWeeks, program.daysPerWeek, completed, target);
   let nextUp: ProgramHero["nextUp"] = null;
   if (target) {
     const names = await dayNamesForProgram(program.id);

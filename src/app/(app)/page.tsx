@@ -48,8 +48,10 @@ async function Home() {
   const monthDay = formatDateLabel(data.today, { month: "long", day: "numeric" });
   const noProgram = data.kind === "no_program" || !data.enrollment;
   const calm = data.kind === "rest" || data.kind === "done_today" || data.kind === "not_started";
-  // The lifts table stands beside the hot card only when there is a workout to start now.
+  // The lifts table stands beside the hot card when there is a workout to start now, and under the
+  // quiet card (as the next workout's exercises) on rest and done days.
   const live = !data.activeWorkoutId && !noProgram && !!data.day && !calm && data.kind !== "program_complete";
+  const preview = !data.activeWorkoutId && !noProgram && !!data.day && calm;
 
   return (
     <div className="animate-[var(--animate-rise)]">
@@ -66,6 +68,7 @@ async function Home() {
       <div className={cn("mt-[22px]", live && "lg:grid lg:grid-cols-2 lg:items-start lg:gap-6")}>
         <TodayCard data={data} />
         {live && data.day ? <LiftsTable day={data.day} units={data.settings.units} label="Exercises today" head="Today" className="mt-[18px] lg:mt-0" /> : null}
+        {preview && data.day ? <LiftsTable day={data.day} units={data.settings.units} label="Next workout's exercises" head="Target" className="mt-[18px]" /> : null}
       </div>
 
       <div className="mt-[26px] grid gap-[26px] lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-x-10">
@@ -225,7 +228,6 @@ function TodayCard({ data }: { data: TodayData }) {
               Week {day.weekNumber} of {data.enrollment.durationWeeks}, day {day.dayNumber}. About {day.estimatedMinutes} minutes, {day.exercises.length} exercises, {day.setCount} sets.
             </p>
             <HeroPills hero={data.heroLift} units={units} when="next" />
-            <LiftsTable day={day} units={units} label="Next workout's exercises" head="Target" className="mt-[18px]" />
             {day.notes ? <p className={SENTENCE}>{day.notes}</p> : null}
             <div className="mt-[18px] flex flex-col gap-2">
               {doneToday && data.doneToday ? (
@@ -290,10 +292,13 @@ function HeroPills({ hero, units, when }: { hero: HeroLift | null; units: UnitSy
   const unit = weightUnit(units);
   const rec = hero.recommendation;
   const prev = hero.previousTop;
+  // "102.5 kg × 12 reps" is too wide for the 40 px figure beside a second pill; step it down.
+  const wide = !!rec && !!prev && `${formatWeightValue(rec.weightKg, units)}${rec.reps}`.length > 6;
   return (
     <PillRow className="mt-[18px]">
       <Pill
         tone="hot"
+        size={wide ? "md" : "lg"}
         grow={prev ? 1.7 : 1}
         label={`${hero.name} ${when === "today" ? "today" : "next"}`}
         value={
@@ -413,10 +418,7 @@ function Snapshot({ data }: { data: TodayData }) {
 function ProgramSection({ data }: { data: TodayData }) {
   const p = data.progress!;
   const e = data.enrollment!;
-  const cells: SessionCell[] = [];
-  for (const w of [...p.weeks].sort((a, b) => a.weekNumber - b.weekNumber)) {
-    for (let i = 0; i < w.total; i++) cells.push(i < w.completed ? "done" : w.isCurrent ? "now" : "later");
-  }
+  const cells: SessionCell[] = data.cells;
   return (
     <section aria-labelledby="program-label">
       <SectionHeading

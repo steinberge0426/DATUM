@@ -39,7 +39,7 @@ export function StartWorkoutButton(props: Props) {
       onClick={start}
       disabled={pending}
       className={props.className}
-      icon={(props.variant ?? "primary") === "primary" ? <Play className="size-4" fill="currentColor" strokeWidth={0} /> : undefined}
+      icon={(props.variant ?? "primary") === "primary" ? <Play className="size-4 shrink-0" fill="currentColor" strokeWidth={0} /> : undefined}
     >
       {pending ? "Loading workout…" : props.label ?? "Start workout"}
     </Button>

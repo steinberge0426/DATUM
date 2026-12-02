@@ -26,7 +26,7 @@ export const metadata: Metadata = { title: "Workout complete" };
  */
 
 type Record_ = CompletionSummary["records"][number];
-const SMALL = "text-[14px] font-semibold text-ink-2 font-expanded [text-shadow:none]";
+const SMALL = "text-[14px] font-semibold normal-case tracking-normal text-ink-2 font-expanded [text-shadow:none]";
 
 const LIFT_COLS: readonly Column[] = [
   { key: "lift", head: "Lift", align: "left" },
@@ -94,7 +94,7 @@ async function Summary({ params }: { params: Promise<{ id: string }> }) {
       ) : null}
 
       {s.next || p?.programCompleted ? (
-        <section aria-labelledby="next-heading" className="mt-[26px] border-t border-line pt-[18px]">
+        <section aria-labelledby="next-heading" className={cn("mt-[26px]", headline || moreRecords.length ? "border-t border-line pt-[18px]" : "pt-0")}>
           <h2 id="next-heading" className="text-heading text-ink">
             Next workout
           </h2>
@@ -212,7 +212,8 @@ function RecordCard({ r, units }: { r: Record_; units: UnitSystem }) {
         <Link href={`/exercises/${r.exerciseSlug}`} className="mt-2.5 block text-[14px] font-extrabold tracking-[0.04em] text-ink hover:text-signal-strong">
           {r.exerciseName}
         </Link>
-        <p className="mt-1 whitespace-nowrap text-display text-[84px] text-ink text-lit tnum">{recordFigure(r, units, true)}</p>
+        {/* Wide figures ("102.5 kg × 12 reps") step down so the line never leaves the card at 390. */}
+        <p className={cn("mt-1 whitespace-nowrap text-display text-ink text-lit tnum", figureChars(r, units) > 9 ? "text-[60px]" : "text-[84px]")}>{recordFigure(r, units, true)}</p>
         <PillRow className="mt-4">
           <Pill tone="hot" size="md" grow={1.2} label={pillLabel(r)} value={pillValueNode(r, units)} />
           {was ? (
@@ -248,6 +249,12 @@ function recordFigure(r: Record_, units: UnitSystem, big = false) {
       {formatWeightValue(r.weightKg, units)} <span className={small}>{unit}</span> × {r.reps} <span className={small}>reps</span>
     </>
   );
+}
+
+/** The digits and signs of the big figure, without its small unit words. */
+function figureChars(r: Record_, units: UnitSystem) {
+  if (r.kind === "max_reps" || !r.weightKg) return String(r.reps ?? "").length;
+  return `${formatWeightValue(r.weightKg, units)} × ${r.reps}`.length;
 }
 
 function pillLabel(r: Record_) {

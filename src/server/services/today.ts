@@ -8,9 +8,11 @@ import { activityEvents, bodyMetrics, programEnrollments, programs, workouts } f
 import { addDays, dateInTz, startOfWeek, todayInTz } from "@/domain/dates";
 import {
   buildSchedule,
+  programCells,
   programProgress,
   resolveToday,
   weekOverview,
+  type ProgramCell,
   weeklyStreak,
   type EnrollmentSchedule,
   type OverviewDay,
@@ -97,6 +99,8 @@ export type TodayData = {
   doneToday: { id: string; name: string } | null;
   week: (OverviewDay & { name: string | null })[];
   progress: ReturnType<typeof programProgress> | null;
+  /** The program grid, week-major: the same cells the Programs hero draws (one source, see `programCells`). */
+  cells: ProgramCell[];
   snapshot: {
     bodyweightKg: number | null;
     bodyweightDeltaKg: number | null;
@@ -314,6 +318,7 @@ export async function getToday(userId: string): Promise<TodayData> {
     doneToday,
     week,
     progress,
+    cells: active ? programCells(active.program.durationWeeks, active.program.daysPerWeek, active.completed, sessionToShow(resolveToday(active.schedule, active.program.daysPerWeek, today, active.completed))) : [],
     snapshot: {
       bodyweightKg: latestBw,
       bodyweightDeltaKg: latestBw != null && older?.weightKg != null && older !== bw[0] ? latestBw - older.weightKg : null,

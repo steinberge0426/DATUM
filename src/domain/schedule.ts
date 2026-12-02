@@ -28,6 +28,21 @@ export type ProgramSlot = {
 
 export const slotKey = (week: number, day: number) => `${week}:${day}`;
 
+export type ProgramCell = "done" | "now" | "later";
+
+/**
+ * The program grid's cells, week-major (`cells[(week - 1) * daysPerWeek + (day - 1)]`): done
+ * slots in chalk, every open slot of the week being trained outlined ("now"), the rest quiet.
+ * Home and the Programs hero both draw from this so a made-up day reads the same everywhere.
+ */
+export function programCells(durationWeeks: number, daysPerWeek: number, completed: Set<string>, target: { weekNumber: number } | null | undefined): ProgramCell[] {
+  const cells: ProgramCell[] = [];
+  for (let w = 1; w <= durationWeeks; w++) {
+    for (let d = 1; d <= daysPerWeek; d++) cells.push(completed.has(slotKey(w, d)) ? "done" : target && target.weekNumber === w ? "now" : "later");
+  }
+  return cells;
+}
+
 export function weekdayOrder(iso: number, weekStartsOn: number): number {
   return ((iso % 7) - weekStartsOn + 7) % 7;
 }
