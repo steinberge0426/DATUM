@@ -122,6 +122,7 @@ export function BarcodeScanner({
 
       const detector = await makeDetector();
       if (!detector) return report("unavailable");
+      if (process.env.NODE_ENV !== "production") console.debug("barcode detector ready", { native: !!(globalThis as { BarcodeDetector?: unknown }).BarcodeDetector, video: `${video.videoWidth}x${video.videoHeight}`, readyState: video.readyState });
       report("ready");
 
       let busy = false;
@@ -135,8 +136,9 @@ export function BarcodeScanner({
             navigator.vibrate?.(20);
             onCodeRef.current(hit.rawValue.replace(/\D/g, ""));
           }
-        } catch {
-          /* a frame that could not be read */
+        } catch (e) {
+          // A frame that could not be read; surfaced in development only.
+          if (process.env.NODE_ENV !== "production") console.debug("barcode detect:", e);
         } finally {
           busy = false;
         }

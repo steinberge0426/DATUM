@@ -39,7 +39,7 @@ test("scan a barcode: typed code, found product, two pots added to Breakfast", a
     const card = page.getByRole("form", { name: "Greek yogurt, 0% fat" });
     await expect(card).toBeVisible();
     await expect(card.getByText(/^100/)).toBeVisible();
-    await expect(card.getByText("for 1 pot, 170 g")).toBeVisible();
+    await expect(card.getByText("for 1 pot (170 g)")).toBeVisible();
     await expect(card.getByRole("button", { name: /Serving size: 1 pot \(170 g\)/ })).toBeVisible();
     await expect(card.getByRole("img", { name: "Protein 18 g, carbs 6 g, fat 0.3 g" })).toBeVisible();
   });
@@ -49,7 +49,7 @@ test("scan a barcode: typed code, found product, two pots added to Breakfast", a
     await card.getByRole("button", { name: "More servings" }).click();
     await expect(card.getByRole("spinbutton", { name: "Number of servings" })).toHaveValue("1.5");
     await card.getByRole("button", { name: "More servings" }).click();
-    await expect(card.getByText("for 2 pot, 340 g")).toBeVisible();
+    await expect(card.getByText("for 2 × 1 pot (170 g)")).toBeVisible();
     await card.getByRole("button", { name: "Add" }).click();
     await expect(page).toHaveURL(/\/nutrition\?date=/);
     const breakfast = page.getByRole("region", { name: "Breakfast" });

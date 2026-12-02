@@ -178,6 +178,19 @@ describe("logging a scanned product", () => {
     expect([row.servings, row.calories, row.proteinG, row.servingLabel]).toEqual([1, 100, 18, "1 pot (170 g)"]);
   });
 
+  it("logs through the saved-foods path too, per 100 g, as a barcode entry", async () => {
+    as(me.id);
+    const A = await import("@/app/(app)/nutrition/actions");
+    const S = await import("@/server/db/schema");
+    const food = (await env.db.select().from(S.foods).where(and(eq(S.foods.ownerUserId, me.id), eq(S.foods.barcode, YOGURT))))[0];
+    const found = await A.searchFoodsAction("greek");
+    expect(found.ok && found.data?.some((f) => f.foodId === food.id && f.sourceId === "barcode")).toBe(true);
+    expect(await A.addFoodEntryAction({ date: today, mealName: "Snacks", mealId: null, sourceId: "barcode", ref: food.id, servings: 2 })).toMatchObject({ ok: true });
+    const row = (await env.db.select().from(S.nutritionEntries).where(and(eq(S.nutritionEntries.userId, me.id), eq(S.nutritionEntries.foodId, food.id), eq(S.nutritionEntries.date, today))))
+      .filter((r) => r.servingLabel == null)[0];
+    expect(row).toMatchObject({ source: "barcode", servings: 2, calories: 118 });
+  });
+
   it("copies a product entry with its serving label", async () => {
     as(me.id);
     const A = await import("@/app/(app)/nutrition/actions");

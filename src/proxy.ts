@@ -30,5 +30,5 @@ export function proxy(request: NextRequest) {
 export const config = {
   // /api/uploads is excluded: Proxy buffers request bodies (10 MB cap), which would
   // truncate video uploads. That route authenticates itself via route().
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|icons/|licenses/|sw.js|manifest.webmanifest|robots.txt|api/uploads$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|icons/|licenses/|vendor/|sw.js|manifest.webmanifest|robots.txt|api/uploads$).*)"],
 };

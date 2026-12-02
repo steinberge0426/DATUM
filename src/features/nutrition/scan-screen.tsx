@@ -46,12 +46,16 @@ export function ScanScreen({ date, mealName, mealId, back, initialCode, copyFrom
   const scannerRef = useRef<ScannerHandle>(null);
   const [, startTransition] = useTransition();
   const lastCode = useRef<string | null>(null);
+  const lastAt = useRef(0);
 
   const find = useCallback(
-    (raw: string) => {
+    (raw: string, opts: { force?: boolean } = {}) => {
       const code = raw.replace(/\D/g, "");
       if (!code) return;
+      // The camera sees the same label many times a second: one lookup per code per few seconds.
+      if (!opts.force && code === lastCode.current && Date.now() - lastAt.current < 5000) return;
       lastCode.current = code;
+      lastAt.current = Date.now();
       if (typeof navigator !== "undefined" && !navigator.onLine) {
         setLookup({ status: "offline", code });
         return;
@@ -77,12 +81,13 @@ export function ScanScreen({ date, mealName, mealId, back, initialCode, copyFrom
   useEffect(() => {
     if (lookup.status !== "offline") return;
     const code = lookup.code;
-    const again = () => find(code);
+    const again = () => find(code, { force: true });
     window.addEventListener("online", again);
     return () => window.removeEventListener("online", again);
   }, [lookup, find]);
 
-  const reading = lookup.status === "idle" || lookup.status === "error" || lookup.status === "offline";
+  // The camera reads only while nothing is showing; "Try again" and "scan again" bring it back.
+  const reading = lookup.status === "idle";
   const mealParam = `date=${encodeURIComponent(date)}&add=${encodeURIComponent(mealName)}`;
   const searchHref = `/nutrition?${mealParam}`;
   const typeHref = `/nutrition?${mealParam}&tab=quick`;
@@ -95,7 +100,7 @@ export function ScanScreen({ date, mealName, mealId, back, initialCode, copyFrom
       setLookup({ status: "error", code: raw, message: "Enter the 8, 12 or 13 digits printed under the barcode.", reason: "invalid" });
       return;
     }
-    find(raw);
+    find(raw, { force: true });
   }
 
   return (
@@ -177,8 +182,13 @@ export function ScanScreen({ date, mealName, mealId, back, initialCode, copyFrom
             <Button variant="secondary" size="lg" onClick={() => router.push(typeHref)}>
               Type it in
             </Button>
-            <Button variant="secondary" size="lg" onClick={() => find(lookup.code)}>
+            <Button variant="secondary" size="lg" onClick={() => find(lookup.code, { force: true })}>
               Try again
+            </Button>
+          </div>
+          <div className="mt-2 grid grid-cols-1">
+            <Button variant="quiet" size="md" onClick={() => setLookup({ status: "idle" })}>
+              Scan another
             </Button>
           </div>
         </section>
@@ -248,7 +258,7 @@ function FoundCard({
   const ck = totals.carbsG * 4;
   const fk = totals.fatG * 9;
   const tot = pk + ck + fk || 1;
-  const amount = `${n ?? 0} ${option.unit === "product" ? option.label.replace(/\s*\(.*\)$/, "").replace(/^1\s+/, "") : "× 100 g"}${option.unit === "product" ? `, ${Math.round(option.grams * (n ?? 0))} g` : ""}`;
+  const amount = n === 1 ? option.label : `${fmtServings(n ?? 0)} × ${option.label}`;
 
   const bump = (dir: 1 | -1) => {
     const base = n ?? 1;
