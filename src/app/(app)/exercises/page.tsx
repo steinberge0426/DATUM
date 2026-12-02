@@ -8,6 +8,7 @@ import { MUSCLE_LABELS } from "@/domain/summary";
 import { EQUIPMENT_LABEL } from "@/lib/format";
 import { ButtonLink } from "@/components/ui/button";
 import { Chip, EmptyState, PageHeader, Section, Skeleton } from "@/components/ui/primitives";
+import { RowList, SoftRow, Tile } from "@/components/ui/rows";
 import { ExerciseFilters } from "@/features/exercises/exercise-filters";
 
 export const metadata: Metadata = { title: "Exercises" };
@@ -19,7 +20,6 @@ export default function ExercisesPage(props: PageProps<"/exercises">) {
   return (
     <>
       <PageHeader
-        eyebrow="Library"
         title="Exercises"
         className="pb-5"
         action={
@@ -52,46 +52,43 @@ async function Library({ searchParams }: { searchParams: PageProps<"/exercises">
   return (
     <div>
       <ExerciseFilters initial={{ q, muscle, equipment, source }} muscles={MUSCLE_OPTIONS} equipment={EQUIPMENT_OPTIONS} />
-      <p className="mb-2.5 mt-5 text-[12px] font-bold uppercase tracking-[0.08em] text-ink-2 tnum" aria-live="polite">
+      <p className="mb-3.5 mt-5 text-meta text-ink-2 tnum" aria-live="polite">
         {results.length} {filtered ? "result" : "exercise"}
         {results.length === 1 ? "" : "s"}
         {q ? (
           <>
             {" "}
-            for <span className="text-ink">“{q}”</span>
+            for <span className="font-bold text-ink">“{q}”</span>
           </>
         ) : null}
       </p>
       {results.length ? (
-        <ol className="border-t border-line lg:grid lg:grid-cols-2 lg:gap-x-10">
+        /* One soft row per exercise (never hairline-divided); the name is read in full, the muscles wrap (QA V-38). */
+        <RowList as="ol" className="lg:grid lg:grid-cols-2 lg:gap-x-10 lg:gap-y-1.5">
           {results.map((e) => (
-            <li key={e.id} className="border-b border-line">
-              <Link
-                href={`/exercises/${e.slug}`}
-                className="grid min-h-[84px] grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-3.5 py-3 transition-colors hover:bg-surface"
-              >
-                <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-soft border border-line bg-surface-2 text-ink-2">
+            <SoftRow key={e.id} as="li" interactive className="p-0">
+              <Link href={`/exercises/${e.slug}`} className="grid min-h-[72px] grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-3.5 px-3.5 py-3 text-ink">
+                <Tile tone="ink" className="overflow-hidden">
                   {e.thumbnailUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={e.thumbnailUrl} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
                   ) : (
-                    <Dumbbell className="size-[26px]" strokeWidth={1.6} aria-hidden />
+                    <Dumbbell strokeWidth={1.6} aria-hidden />
                   )}
-                </span>
+                </Tile>
                 <span className="min-w-0">
-                  <span className="block truncate text-[17px] font-extrabold leading-[1.15] text-ink">{e.name}</span>
-                  <span className="mt-1 block truncate text-[12px] font-semibold uppercase tracking-[0.04em] text-ink-2">
+                  <span className="block text-[15px] font-bold leading-[1.2] text-ink [overflow-wrap:anywhere]">{e.name}</span>
+                  <span className="mt-0.5 block text-meta text-ink-2">
                     {e.primaryMuscles.map((m) => MUSCLE_LABELS[m] ?? m).join(", ")}
-                    <span aria-hidden> · </span>
-                    <span className="sr-only">, </span>
+                    {". "}
                     {EQUIPMENT_LABEL[e.equipment] ?? e.equipment}
                   </span>
                 </span>
                 <span className="text-right">{e.isCustom ? <Chip tone="signal">Yours</Chip> : null}</span>
               </Link>
-            </li>
+            </SoftRow>
           ))}
-        </ol>
+        </RowList>
       ) : filtered ? (
         <EmptyState
           title={source === "mine" && !q && !muscle && !equipment ? "No custom exercises yet" : "No exercises match"}

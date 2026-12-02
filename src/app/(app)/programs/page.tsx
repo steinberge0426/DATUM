@@ -116,7 +116,7 @@ function CurrentProgram({ hero, goal }: { hero: ProgramHero; goal: string | null
     <Card as="section" tone="hot" aria-labelledby="current-program-label" className="mt-[22px] lg:mt-0">
       <Emitter>
         <PlasmaBlob style={{ left: 60, top: 140, width: 260, height: 180 }} />
-        <Link href={`/programs/${hero.slug}`} className="relative block p-5 text-ink">
+        <Link href={`/programs/${hero.slug}`} className="group relative block p-5 text-ink">
           <p id="current-program-label" className="text-label tracking-[0.1em] text-signal-strong">
             Current program
           </p>
@@ -137,7 +137,7 @@ function CurrentProgram({ hero, goal }: { hero: ProgramHero; goal: string | null
             label={`Program grid: ${hero.totalWeeks} weeks of ${perWeek} workouts, ${hero.done} done, this week in progress`}
           />
           <span className="mt-4 block text-[13px] leading-[1.45] text-iron-200">{next}</span>
-          <span className={buttonClass("primary", "xl", "mt-4 flex w-full")}>Open program</span>
+          <span className={buttonClass("primary", "xl", "mt-4 flex w-full group-hover:bg-signal-strong")}>Open program</span>
         </Link>
       </Emitter>
     </Card>

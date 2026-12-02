@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowUpRight, SearchX, Trophy } from "lucide-react";
+import { SearchX, Trophy } from "lucide-react";
 import { requireUser } from "@/server/auth/dal";
 import { searchEverything } from "@/server/services/search";
 import { getSettings } from "@/server/services/settings";
 import { dateInTz, formatDateLabel } from "@/domain/dates";
 import { formatVolume } from "@/domain/units";
 import { MUSCLE_LABELS } from "@/domain/summary";
-import { EQUIPMENT_LABEL, GOAL_LABEL, LEVEL_LABEL } from "@/lib/format";
+import { EQUIPMENT_LABEL, LEVEL_LABEL } from "@/lib/format";
 import { Chip, EmptyState, Skeleton } from "@/components/ui/primitives";
 import { SearchInput, SearchInputFallback } from "@/features/search/search-input";
 
@@ -98,7 +98,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
               <Link href={`/exercises/${e.slug}`} className={rowClass}>
                 <span className="min-w-0">
                   <span className={titleClass}>{e.name}</span>
-                  <span className={metaClass}>{[...e.primaryMuscles.slice(0, 2).map((m) => MUSCLE_LABELS[m] ?? m), EQUIPMENT_LABEL[e.equipment] ?? e.equipment].join(" · ")}</span>
+                  <span className={metaClass}>{[...e.primaryMuscles.slice(0, 2).map((m) => MUSCLE_LABELS[m] ?? m), EQUIPMENT_LABEL[e.equipment] ?? e.equipment].join(", ")}</span>
                 </span>
                 {e.isCustom ? <Chip tone="signal">Yours</Chip> : <span />}
               </Link>
@@ -115,10 +115,10 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
                 <span className="min-w-0">
                   <span className={titleClass}>{p.name}</span>
                   <span className={metaClass}>
-                    {GOAL_LABEL[p.goal]} · {LEVEL_LABEL[p.difficulty]} · {p.durationWeeks} weeks · {p.daysPerWeek} days a week
+                    {LEVEL_LABEL[p.difficulty]}, {p.durationWeeks} weeks, {p.daysPerWeek} days a week
                   </span>
                 </span>
-                <ArrowUpRight className="size-4 shrink-0 text-ink-3" aria-hidden />
+                <span />
               </Link>
             </li>
           ))}
@@ -142,8 +142,8 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
                     <span className={titleClass}>{w.name}</span>
                     <span className={metaClass}>
                       {formatDateLabel(dateInTz(when, settings.timezone), { weekday: "short", month: "short", day: "numeric", year: "numeric" })}
-                      {w.totalSets != null ? ` · ${w.totalSets} sets` : ""}
-                      {w.totalVolumeKg ? ` · ${formatVolume(w.totalVolumeKg, settings.units)}` : ""}
+                      {w.totalSets != null ? `, ${w.totalSets} sets` : ""}
+                      {w.totalVolumeKg ? `, ${formatVolume(w.totalVolumeKg, settings.units)}` : ""}
                     </span>
                   </span>
                   {w.prCount ? (
@@ -188,7 +188,7 @@ function ResultSection({
         </h2>
         {more ? (
           <Link href={more.href} className="inline-flex h-11 items-center gap-1 text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink-2 hover:text-ink">
-            {more.label} <ArrowUpRight className="size-3.5" aria-hidden />
+            {more.label}
           </Link>
         ) : null}
       </div>
