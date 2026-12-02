@@ -6,6 +6,8 @@ import { useState } from "react";
 import { Apple, BarChart3, Dumbbell, History, House, LayoutGrid, Library, Search, Settings, Shield, User, Bell, Activity } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Logo } from "./logo";
+import { DOCK, RAIL, TOPBAR, TOPBAR_ROW } from "./chrome";
+import { GlassDock } from "@/components/ui/dock";
 import { Sheet } from "@/components/ui/sheet";
 
 const PRIMARY = [
@@ -32,11 +34,18 @@ function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/* Rail item: tracked caps, a 3px accent bar on the left when active (the "logged" mark). */
+/* Rail item: tracked caps in a soft row; the active one takes the hot fill. */
 const railItem = (active: boolean) =>
   cn(
-    "group flex h-11 items-center gap-3 rounded-xs px-3 text-[12px] font-extrabold uppercase tracking-[0.08em] transition-colors",
-    active ? "bar-left bg-surface text-ink" : "text-ink-2 hover:bg-surface hover:text-ink",
+    "group flex h-11 items-center gap-3 rounded-soft px-3 text-[12px] font-extrabold uppercase tracking-[0.08em] transition-colors",
+    active ? "bg-hot text-ink" : "text-ink-2 hover:bg-surface hover:text-ink",
+  );
+
+/* Dock item: 85 %-width caps so five words sit in 390 px with room; the active one is lit. */
+const dockItem = (active: boolean) =>
+  cn(
+    "flex h-[72px] w-full flex-col items-center justify-center gap-2 px-1 text-[11px] font-bold font-nav uppercase tracking-[0.04em] whitespace-nowrap",
+    active ? "text-signal-strong" : "text-ink-2",
   );
 
 export function AppNav({ isAdmin, unread }: { isAdmin: boolean; unread: number }) {
@@ -46,16 +55,16 @@ export function AppNav({ isAdmin, unread }: { isAdmin: boolean; unread: number }
   return (
     <>
       {/* Desktop / tablet rail */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-app px-3 py-6 lg:flex">
-        <Link href="/" className="mb-8 px-3" aria-label="DATUM home">
-          <Logo />
+      <aside className={RAIL}>
+        <Link href="/" className="mb-8 inline-flex h-11 items-center px-3" aria-label="DATUM home">
+          <Logo className="h-[22px]" />
         </Link>
         <nav aria-label="Main" className="flex flex-1 flex-col gap-0.5">
           {PRIMARY.map(({ href, label, icon: Icon }) => {
             const active = isActive(pathname, href);
             return (
               <Link key={href} href={href} aria-current={active ? "page" : undefined} className={railItem(active)}>
-                <Icon className={cn("size-[18px]", active ? "text-signal" : "text-ink-3 group-hover:text-ink-2")} strokeWidth={2} />
+                <Icon className={cn("size-[18px]", active ? "text-signal-strong" : "text-ink-3 group-hover:text-ink-2")} strokeWidth={1.8} />
                 {label}
               </Link>
             );
@@ -65,10 +74,10 @@ export function AppNav({ isAdmin, unread }: { isAdmin: boolean; unread: number }
             const active = isActive(pathname, href);
             return (
               <Link key={href} href={href} aria-current={active ? "page" : undefined} className={railItem(active)}>
-                <Icon className={cn("size-[18px]", active ? "text-signal" : "text-ink-3 group-hover:text-ink-2")} strokeWidth={2} />
+                <Icon className={cn("size-[18px]", active ? "text-signal-strong" : "text-ink-3 group-hover:text-ink-2")} strokeWidth={1.8} />
                 {label}
                 {href === "/notifications" && unread > 0 ? (
-                  <span className="ml-auto rounded-xs bg-signal px-1.5 py-0.5 text-[10px] font-black text-signal-ink tnum" aria-label={`${unread} unread`}>
+                  <span className="ml-auto rounded-soft bg-signal px-1.5 py-0.5 text-[10px] font-black text-signal-ink tnum" aria-label={`${unread} unread`}>
                     {unread}
                   </span>
                 ) : null}
@@ -77,61 +86,52 @@ export function AppNav({ isAdmin, unread }: { isAdmin: boolean; unread: number }
           })}
           {isAdmin ? (
             <Link href="/admin" aria-current={isActive(pathname, "/admin") ? "page" : undefined} className={railItem(isActive(pathname, "/admin"))}>
-              <Shield className={cn("size-[18px]", isActive(pathname, "/admin") ? "text-signal" : "text-ink-3 group-hover:text-ink-2")} strokeWidth={2} /> Admin
+              <Shield className={cn("size-[18px]", isActive(pathname, "/admin") ? "text-signal-strong" : "text-ink-3 group-hover:text-ink-2")} strokeWidth={1.8} /> Admin
             </Link>
           ) : null}
         </nav>
       </aside>
 
-      {/* Mobile top bar */}
-      <header className="pt-safe sticky top-0 z-30 border-b border-line bg-app lg:hidden">
-        <div className="flex h-14 items-center justify-between px-5">
-          <Link href="/" aria-label="DATUM home">
-            <Logo />
+      {/* Mobile top bar: solid ground, the wordmark in a 44 px target, two quiet icons */}
+      <header className={TOPBAR}>
+        <div className={TOPBAR_ROW}>
+          <Link href="/" aria-label="DATUM home" className="inline-flex h-11 items-center">
+            <Logo className="h-[22px]" />
           </Link>
           <div className="-mr-2 flex items-center">
-            <Link href="/search" aria-label="Search" className="inline-flex size-11 items-center justify-center rounded-xs text-ink-2 hover:bg-surface-3 hover:text-ink">
-              <Search className="size-5" />
+            <Link href="/search" aria-label="Search" className="inline-flex size-11 items-center justify-center rounded-soft text-ink-2 hover:bg-surface-3 hover:text-ink">
+              <Search className="size-[22px]" strokeWidth={1.8} />
             </Link>
-            <Link href="/notifications" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} className="relative inline-flex size-11 items-center justify-center rounded-xs text-ink-2 hover:bg-surface-3 hover:text-ink">
-              <Bell className="size-5" />
-              {unread > 0 ? <span className="absolute right-2.5 top-2.5 size-2 bg-signal" aria-hidden /> : null}
+            <Link href="/notifications" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} className="relative inline-flex size-11 items-center justify-center rounded-soft text-ink-2 hover:bg-surface-3 hover:text-ink">
+              <Bell className="size-[22px]" strokeWidth={1.8} />
+              {unread > 0 ? <span className="absolute right-2.5 top-2.5 size-2 bg-signal shadow-halo" aria-hidden /> : null}
             </Link>
           </div>
         </div>
       </header>
 
-      {/* Mobile bottom navigation: a bar above the active label, no icons */}
-      <nav aria-label="Main" className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-app shadow-dock lg:hidden">
+      {/* Mobile bottom navigation: the glass dock, a lit bar above the active label, no icons */}
+      <GlassDock as="nav" aria-label="Main" className={DOCK}>
         <ul className="mx-auto grid max-w-lg grid-cols-5">
           {PRIMARY.filter((p) => MOBILE.includes(p.href)).map(({ href, label }) => {
             const active = isActive(pathname, href);
             return (
               <li key={href}>
-                <Link
-                  href={href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn("flex h-[72px] flex-col items-center justify-center gap-2 text-[11px] font-bold uppercase tracking-[0.06em]", active ? "text-signal" : "text-ink-2")}
-                >
-                  <span aria-hidden className={cn("h-[2px] w-[18px]", active ? "bg-signal" : "bg-transparent")} />
+                <Link href={href} aria-current={active ? "page" : undefined} className={dockItem(active)}>
+                  <span aria-hidden className={cn("h-[2px] w-[18px] rounded-bar", active ? "bg-signal shadow-halo" : "bg-transparent")} />
                   {label}
                 </Link>
               </li>
             );
           })}
           <li>
-            <button
-              type="button"
-              onClick={() => setMore(true)}
-              className="flex h-[72px] w-full flex-col items-center justify-center gap-2 text-[11px] font-bold uppercase tracking-[0.06em] text-ink-2"
-              aria-haspopup="dialog"
-            >
+            <button type="button" onClick={() => setMore(true)} className={dockItem(false)} aria-haspopup="dialog">
               <span aria-hidden className="h-[2px] w-[18px] bg-transparent" />
               More
             </button>
           </li>
         </ul>
-      </nav>
+      </GlassDock>
 
       <Sheet open={more} onClose={() => setMore(false)} title="More">
         <ul className="grid grid-cols-2 gap-2 pb-2">
@@ -148,9 +148,9 @@ export function AppNav({ isAdmin, unread }: { isAdmin: boolean; unread: number }
               <Link
                 href={href}
                 onClick={() => setMore(false)}
-                className="flex h-14 items-center gap-3 rounded-xs border border-line px-4 text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink hover:border-line-strong"
+                className="flex h-14 items-center gap-3 rounded-soft border border-line bg-surface px-4 text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink hover:border-line-strong"
               >
-                <Icon className="size-5 text-ink-2" />
+                <Icon className="size-5 text-signal-strong" strokeWidth={1.8} />
                 {label}
               </Link>
             </li>

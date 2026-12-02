@@ -1,9 +1,10 @@
 @import "tailwindcss";
 
 /*
- * DATUM design tokens — gritty, premium, industrial. Dark only.
+ * DATUM design tokens — gritty, premium, industrial, with plasma glow. Dark only.
  * Near-black ground, three graphite surfaces, one hairline grey, chalk-white type and a
- * single blue accent for the one thing to do next. Flat: no gradients, no pills.
+ * single blue accent that emits a subtle light. One radius: 14 px soft rectangles everywhere;
+ * 2 px only on bars 8 px tall or less. No gradients except the plasma fields under an emitter.
  * Token names are kept from the first build so existing classes keep working:
  *   iron-*  surfaces/lines   chalk  primary type   signal  the accent
  */
@@ -71,19 +72,19 @@
   --color-macro-carbs: #8fd3a5;
   --color-macro-fat: #e8c547;
 
-  /* Corners: 0–6px. Nothing rounder. (Flipped to one 14 px radius in the next commit.) */
-  --radius-xs: 2px;
-  --radius-sm: 2px;
-  --radius-md: 4px;
-  --radius-lg: 6px;
-  --radius-xl: 6px;
+  /* Corners: one radius. The legacy scale names all resolve to it until their call sites are retired. */
+  --radius-xs: 14px;
+  --radius-sm: 14px;
+  --radius-md: 14px;
+  --radius-lg: 14px;
+  --radius-xl: 14px;
   --radius-soft: 14px; /* every rectangle */
   --radius-bar: 2px; /* thin bars only: progress filaments, timelines, check squares */
 
   /* Soft shadows: a card lifts off the ground, the CTA throws blue, the dock throws up. */
   --shadow-raise: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 24px 48px -28px rgb(0 0 0 / 0.95);
   --shadow-float: 0 1px 0 0 rgb(255 255 255 / 0.05) inset, 0 30px 60px -32px rgb(0 0 0 / 1);
-  --shadow-cta: 0 14px 32px -14px rgb(61 126 255 / 0.55), 0 2px 6px rgb(0 0 0 / 0.4);
+  --shadow-cta: 0 0 0 1px var(--color-signal-strong), 0 0 22px 3px rgb(61 126 255 / var(--glow-a)), inset 0 0 12px rgb(220 232 255 / 0.18);
   --shadow-dock: 0 -18px 40px -12px rgb(0 0 0 / 0.9);
   /* The accent emits light: hot = pill / now row, hero = the current-program band, halo = a bar or dot. */
   --shadow-hot: inset 0 0 20px rgb(61 126 255 / var(--glow-a)), 0 0 10px rgb(61 126 255 / 0.08);
@@ -250,7 +251,6 @@ body::after {
 :focus-visible:not([tabindex="-1"]) {
   outline: 2px solid var(--color-signal);
   outline-offset: 2px;
-  border-radius: 2px;
 }
 
 /* Number inputs: no spinners — we provide our own steppers. */

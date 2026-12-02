@@ -47,15 +47,15 @@ export function Sheet({
       }}
       aria-labelledby="sheet-title"
       className={cn(
-        "m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-hidden rounded-t-lg border border-line bg-surface p-0 text-ink shadow-float backdrop:bg-black/70",
-        "sm:m-auto sm:rounded-xs",
+        "m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-hidden rounded-t-soft border border-line bg-surface p-0 text-ink shadow-float backdrop:bg-black/70",
+        "sm:m-auto sm:rounded-soft",
         size === "lg" ? "sm:max-w-2xl" : "sm:max-w-lg",
         "open:animate-[var(--animate-rise)]",
       )}
     >
       {open ? (
         <div className="flex max-h-[92dvh] flex-col">
-          <div className="mx-auto mt-2.5 h-[3px] w-10 sm:hidden" aria-hidden style={{ backgroundColor: "var(--line-strong)" }} />
+          <div className="mx-auto mt-2.5 h-[3px] w-10 rounded-bar sm:hidden" aria-hidden style={{ backgroundColor: "var(--line-strong)" }} />
           <div className="flex items-start justify-between gap-4 px-5 pb-3 pt-4">
             <div className="min-w-0">
               <h2 id="sheet-title" className="text-display text-[28px]">
@@ -67,7 +67,7 @@ export function Sheet({
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="-mr-2 -mt-1 inline-flex size-11 shrink-0 items-center justify-center rounded-xs text-ink-2 hover:bg-surface-3 hover:text-ink"
+              className="-mr-2 -mt-1 inline-flex size-11 shrink-0 items-center justify-center rounded-soft text-ink-2 hover:bg-surface-3 hover:text-ink"
             >
               <X className="size-5" />
             </button>

@@ -8,7 +8,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
       <PhotoPanel label="Photo — rack, chalk, low light" className="hidden border-r border-line lg:block">
         <aside className="relative flex min-h-dvh flex-col justify-between p-12">
           <Link href="/" aria-label="DATUM home" className="text-ink">
-            <Logo split className="h-7" />
+            <Logo className="h-[35px]" />
           </Link>
           <div className="max-w-md">
             <p className="text-label text-signal">Strength, measured</p>
@@ -37,7 +37,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
       </PhotoPanel>
       <div className="flex flex-col px-5 py-8 sm:px-10">
         <Link href="/" className="mb-10 inline-flex text-ink lg:hidden" aria-label="DATUM home">
-          <Logo className="h-6" />
+          <Logo className="h-[35px]" />
         </Link>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center pb-10">{children}</div>
       </div>

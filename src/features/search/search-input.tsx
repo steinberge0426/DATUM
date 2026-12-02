@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
 const DEBOUNCE_MS = 250;
 
 const fieldClass =
-  "h-13 w-full rounded-xs border border-line bg-surface pl-10.5 text-[16px] text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] focus:border-signal focus:shadow-[0_0_0_3px_rgb(61_126_255/0.18)] focus:outline-none";
+  "h-14 w-full rounded-soft border border-line bg-surface pl-10.5 text-[16px] text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] focus:border-signal focus:shadow-[0_0_0_3px_rgb(61_126_255/0.18)] focus:outline-none";
 
 /** Search box that keeps ?q= in sync (debounced, replace so Back leaves search). */
 export function SearchInput() {

@@ -1,8 +1,13 @@
+import { useId } from "react";
 import { cn } from "@/lib/cn";
 
 /*
  * DATUM brand. Hand-drawn paths (no font dependency), one colour via currentColor.
  * Masters: public/brand/*.svg. Keep the geometry in step with those files.
+ *
+ * The wordmark is the respaced cut from the plasma-glow canvas (2 Dec): one 26-unit stroke, the
+ * T tucked over the A's shoulder, even optical gaps, the equilateral notch in the A's crossbar,
+ * and the brand's stencil split (a 6-unit gap at mid cap-height) applied as a mask.
  */
 
 /** The mark: a heavy bar with the equilateral notch cut from its top edge. 32-unit grid. */
@@ -15,34 +20,38 @@ export function Mark({ className, title }: { className?: string; title?: string 
   );
 }
 
-/** Nav wordmark: DATUM with the notch in the A, no stencil split (reads at 16–24px). */
-export function Wordmark({ className, split = false }: { className?: string; split?: boolean }) {
+/** The five letters on a 410 × 100 grid. */
+export function WordmarkPaths() {
   return (
-    <svg viewBox="0 0 396 100" className={cn("h-5 w-auto shrink-0", className)} fill="currentColor" role="img" aria-label="DATUM">
+    <>
+      <path fillRule="evenodd" d="M0 0H42A30 30 0 0 1 72 30V70A30 30 0 0 1 42 100H0ZM26 24H38A10 10 0 0 1 48 34V66A10 10 0 0 1 38 76H26Z" />
+      <path transform="translate(78 0)" fillRule="evenodd" d="M26 0H50L76 100H52L48 84H28L24 100H0ZM38 28L47 62L38 77.6L29 62Z" />
+      <path transform="translate(150 0)" fillRule="evenodd" d="M0 0H62V24H44V100H18V24H0Z" />
+      <path transform="translate(224 0)" fillRule="evenodd" d="M0 0H26V65A9 9 0 0 0 44 65V0H70V72A28 28 0 0 1 42 100H28A28 28 0 0 1 0 72Z" />
+      <path transform="translate(308 0)" fillRule="evenodd" d="M0 0H26L50 56L74 0H100V100H76V44L56 84H44L24 44V100H0Z" />
+    </>
+  );
+}
+
+/** The wordmark: DATUM with the notched A; `split` (default) cuts the stencil line through it. */
+export function Wordmark({ className, split = true }: { className?: string; split?: boolean }) {
+  // Several wordmarks mount per page (rail, top bar, fallback); the mask id must be unique and url()-safe.
+  const maskId = `wm-${useId().replace(/[^A-Za-z0-9_-]/g, "")}`;
+  return (
+    <svg viewBox="0 0 410 100" className={cn("h-5 w-auto shrink-0", className)} fill="currentColor" role="img" aria-label="DATUM">
       {split ? (
         <>
-              <g>
-                <path d="M0 0H42A30 30 0 0 1 72 30V47H48V34A10 10 0 0 0 38 24H26V47H0Z" />
-                <path transform="translate(76 0)" d="M22 0H48L58.34 47H39.35L35 27.3L30.65 47H11.66Z" />
-                <path transform="translate(150 0)" d="M2 0H64V24H46V47H20V24H2Z" />
-                <path transform="translate(218 0)" d="M0 0H26V47H0ZM44 0H70V47H44Z" />
-                <path transform="translate(296 0)" d="M0 0H26L46.14 47H53.86L74 0H100V47H76V44L74.5 47H25.5L24 44V47H0Z" />
-              </g>
-              <g>
-                <path d="M0 53H26V76H38A10 10 0 0 0 48 66V53H72V70A30 30 0 0 1 42 100H0Z" />
-                <path transform="translate(76 0)" fillRule="evenodd" d="M10.34 53H59.66L70 100H51L47.9 86H22.1L19 100H0ZM29.33 53H40.67L43.1 64L35 77.9L26.9 64Z" />
-                <path transform="translate(150 0)" d="M20 53H46V100H20Z" />
-                <path transform="translate(218 0)" d="M0 53H26V70A9 9 0 0 0 44 70V53H70V72A28 28 0 0 1 42 100H28A28 28 0 0 1 0 72Z" />
-                <path transform="translate(296 0)" d="M0 53H24V100H0ZM76 53H100V100H76ZM28.5 53H48.72L50 56L51.28 53H71.5L56 84H44Z" />
-              </g>
+          <mask id={maskId}>
+            <rect width="410" height="100" fill="#fff" />
+            <rect y="47" width="410" height="6" fill="#000" />
+          </mask>
+          <g mask={`url(#${maskId})`}>
+            <WordmarkPaths />
+          </g>
         </>
       ) : (
         <g>
-              <path fillRule="evenodd" d="M0 0H42A30 30 0 0 1 72 30V70A30 30 0 0 1 42 100H0ZM26 24H38A10 10 0 0 1 48 34V66A10 10 0 0 1 38 76H26Z" />
-              <path transform="translate(76 0)" fillRule="evenodd" d="M22 0H48L70 100H51L47.9 86H22.1L19 100H0ZM35 27.3L43.1 64L35 77.9L26.9 64Z" />
-              <path transform="translate(150 0)" fillRule="evenodd" d="M2 0H64V24H46V100H20V24H2Z" />
-              <path transform="translate(218 0)" fillRule="evenodd" d="M0 0H26V70A9 9 0 0 0 44 70V0H70V72A28 28 0 0 1 42 100H28A28 28 0 0 1 0 72Z" />
-              <path transform="translate(296 0)" fillRule="evenodd" d="M0 0H26L50 56L74 0H100V100H76V44L56 84H44L24 44V100H0Z" />
+          <WordmarkPaths />
         </g>
       )}
     </svg>
@@ -50,11 +59,11 @@ export function Wordmark({ className, split = false }: { className?: string; spl
 }
 
 /**
- * Logo as used in headers and sidebars: the nav wordmark alone (the word carries the mark).
- * `compact` renders only the mark (icon tiles, tight spaces). `split` is the full system
- * wordmark for splash/auth panels at 160px and wider.
+ * Logo as used in headers and sidebars: the wordmark (the word carries the mark).
+ * `compact` renders only the mark (icon tiles, tight spaces); `split` is on by default and can be
+ * turned off below 16 px tall, where the gap would vanish.
  */
-export function Logo({ className, compact = false, split = false }: { className?: string; compact?: boolean; split?: boolean }) {
+export function Logo({ className, compact = false, split = true }: { className?: string; compact?: boolean; split?: boolean }) {
   if (compact) return <Mark className={cn("size-6 text-ink", className)} title="DATUM" />;
   return <Wordmark split={split} className={cn("h-5 text-ink", className)} />;
 }

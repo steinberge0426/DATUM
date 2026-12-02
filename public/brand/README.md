@@ -2,13 +2,13 @@
 
 All marks are flat, single-colour SVG with hand-drawn paths. Nothing here depends on a font being installed. Marks that use fill="currentColor" take their colour from the CSS color of the element they sit in; the icon files carry their own colours.
 
-datum-wordmark.svg — The system wordmark: DATUM drawn in the spirit of Archivo 900 at 62% width, split by a stencil hairline at mid cap-height (a true 6-unit gap between an upper and a lower path group) with the equilateral notch cut into the A's crossbar. viewBox 0 0 396 100, currentColor. Use #F2F2F2 on #0A0A0A, or #0A0A0A on #F2F2F2 or #3D7EFF. Minimum width 160px; below that the gap closes up, so use the nav version.
+datum-wordmark.svg — The system wordmark: DATUM drawn in the spirit of Archivo 900 at 62% width with one 26-unit stroke, the T tucked over the A and even optical gaps (respaced 2 Dec on the plasma-glow canvas), split by a stencil hairline at mid cap-height (a 6-unit gap cut by a mask) with the equilateral notch in the A's crossbar. viewBox 0 0 410 100, currentColor. Use #F2F2F2 on #0A0A0A, or #0A0A0A on #F2F2F2 or #3D7EFF. The split is the default from 20px tall (82px wide); below 16px tall use the nav version.
 
-datum-wordmark-nav.svg — The same letterforms without the split, notch still in the A. viewBox 0 0 396 100, currentColor. For headers and sidebars at 20 to 24px tall (82 to 98px wide). Minimum height 16px.
+datum-wordmark-nav.svg — The same letterforms without the split, notch still in the A. viewBox 0 0 410 100, currentColor. For anything under 16px tall, where the split would vanish.
 
 datum-mark.svg — The symbol: a 12-unit bar with the 10-unit equilateral notch cut from its top edge. viewBox 0 0 32 32, currentColor. Same colours as the wordmark. Minimum size 16px; at 16px the notch is 5px wide.
 
-datum-lockup.svg — Horizontal lockup: mark on the left scaled so its 32-unit box equals the cap height, one notch width of gap, split wordmark on the right. viewBox 0 0 514.5 100, currentColor. Minimum width 200px (the wordmark inside it then measures 160px).
+datum-lockup.svg — Horizontal lockup: mark on the left scaled so its 32-unit box equals the cap height, one notch width of gap, split wordmark on the right. viewBox 0 0 528.5 100, currentColor. Minimum width 200px (the wordmark inside it then measures 160px).
 
 icon-maskable-512.svg — PWA maskable icon. #3D7EFF full-bleed square, mark in #0A0A0A at 12x scale (bar 336 x 144px) so every edge sits inside the central 80% safe zone and survives circle, squircle and rounded-square masks. Export at 512 and 192.
 
