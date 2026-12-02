@@ -53,12 +53,12 @@ test("rest day home, bodyweight log / edit / delete, meal log / edit / delete", 
     await page.goto("/body");
     const form = page.getByRole("region", { name: "Log today" });
     await expect(form.getByRole("textbox", { name: "Date" })).toHaveValue("2026-01-06");
-    await page.getByRole("textbox", { name: /^Weight · kg/ }).fill("82");
+    await page.getByRole("textbox", { name: /^Weight in kg/i }).fill("82");
     await page.getByRole("button", { name: "Save weigh-in" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
     const table = page.getByRole("table").first();
-    await expect(table.getByRole("row").filter({ hasText: "01.06" })).toContainText("82 kg");
-    await expect(page.getByText(/−0\.5 kg \/ 30 days/)).toBeVisible();
+    await expect(table.getByRole("row").filter({ hasText: "Jan 6" })).toContainText(/82\s*kg/i);
+    await expect(page.getByText(/−0\.5 kg in 30 days/)).toBeVisible();
     let entries = await rows<{ date: string; weight_kg: number }>("select date, weight_kg from body_metrics where user_id = ? and deleted_at is null order by date", [userId]);
     expect(entries).toEqual([
       { date: "2026-01-05", weight_kg: 82.5 },
@@ -66,9 +66,9 @@ test("rest day home, bodyweight log / edit / delete, meal log / edit / delete", 
     ]);
 
     await expect(page.getByText("Already logged today. Saving again updates it.")).toBeVisible();
-    await page.getByRole("textbox", { name: /^Weight · kg/ }).fill("81.6");
+    await page.getByRole("textbox", { name: /^Weight in kg/i }).fill("81.6");
     await page.getByRole("button", { name: "Save weigh-in" }).click();
-    await expect(table.getByRole("row").filter({ hasText: "01.06" })).toContainText("81.6 kg");
+    await expect(table.getByRole("row").filter({ hasText: "Jan 6" })).toContainText(/81\.6\s*kg/i);
     entries = await rows("select date, weight_kg from body_metrics where user_id = ? and deleted_at is null order by date", [userId]);
     expect(entries).toEqual([
       { date: "2026-01-05", weight_kg: 82.5 },
@@ -78,7 +78,7 @@ test("rest day home, bodyweight log / edit / delete, meal log / edit / delete", 
     await table.getByRole("button", { name: "Delete entry for Jan 6" }).click();
     await page.getByRole("dialog", { name: "Delete this entry?" }).getByRole("button", { name: "Delete entry" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Entry deleted" })).toBeVisible();
-    await expect(table.getByRole("row").filter({ hasText: "01.06" })).toHaveCount(0);
+    await expect(table.getByRole("row").filter({ hasText: "Jan 6" })).toHaveCount(0);
     entries = await rows("select date, weight_kg from body_metrics where user_id = ? and deleted_at is null order by date", [userId]);
     expect(entries).toEqual([{ date: "2026-01-05", weight_kg: 82.5 }]);
     const deleted = await rows<{ n: number }>("select count(*) as n from body_metrics where user_id = ? and deleted_at is not null", [userId]);
@@ -87,7 +87,7 @@ test("rest day home, bodyweight log / edit / delete, meal log / edit / delete", 
 
   await test.step("nutrition: quick-add a food, change servings, delete", async () => {
     await page.goto("/nutrition");
-    await expect(page.getByText("Tuesday 01.06")).toBeVisible();
+    await expect(page.getByText("Tuesday, January 6")).toBeVisible();
     await page.getByRole("button", { name: "Add food to Breakfast" }).first().click();
     const sheet = page.getByRole("dialog", { name: "Add to Breakfast" });
     await sheet.getByRole("tab", { name: "Quick add" }).click();

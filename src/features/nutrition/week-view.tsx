@@ -51,10 +51,10 @@ export function WeekView({ start, end, days, targetCalories, bodyweight, units }
   return (
     <Card className="px-5 pb-6 pt-5" aria-labelledby="week-title">
       <div className="mb-5 flex items-baseline justify-between gap-3">
-        <h2 id="week-title" className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-ink">
+        <h2 id="week-title" className="text-heading text-ink">
           Last 7 days
         </h2>
-        <span className="text-[12px] font-semibold text-ink-2 tnum">{range}</span>
+        <span className="text-hint text-ink-2 tnum">{range}</span>
       </div>
 
       <dl className="grid grid-cols-3 gap-4">

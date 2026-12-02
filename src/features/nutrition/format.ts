@@ -20,9 +20,6 @@ export const macroPills = (m: Pick<Macros, "proteinG" | "carbsG" | "fatG">): { k
   { key: "fat", text: `Fat ${fmtG(m.fatG)} g` },
 ];
 
-/** @deprecated Use `macroSentence`; kept until the nutrition screens migrate. */
-export const macroLine = macroSentence;
-
 /** Full words for screen readers. */
 export const macroLabel = (m: Macros) =>
   `${fmtKcal(m.calories)} kilocalories, ${fmtG(m.proteinG)} grams protein, ${fmtG(m.carbsG)} grams carbs, ${fmtG(m.fatG)} grams fat`;

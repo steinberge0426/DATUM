@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     // Design canvas sources and render tools (git-ignored; plain Node scripts, not app code).
     ".design-plasma/**",
     ".design-canvas/**",
+    // Playwright output (git-ignored): the HTML report ships minified bundles.
+    "test-results/**",
   ]),
 ]);
 

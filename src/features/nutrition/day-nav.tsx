@@ -27,7 +27,7 @@ export function DayNav({ date, today }: { date: string; today: string }) {
         {relativeDay(date, today)}
       </span>
       {atToday ? (
-        <span className={cn(step, "pointer-events-none text-ink-3 opacity-60")} aria-disabled="true" role="link" aria-label="Next day (not available)">
+        <span className={cn(step, "pointer-events-none border-iron-800 text-ink-3")} aria-disabled="true" role="link" aria-label="Next day (not available)">
           <ChevronRight className="size-[18px]" aria-hidden />
         </span>
       ) : (

@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState, useTransition, type ChangeEvent, type FormEvent } from "react";
-import { Target } from "lucide-react";
 import { Button, type ButtonVariant } from "@/components/ui/button";
 import { Field, FormError, Input } from "@/components/ui/form";
 import { Sheet } from "@/components/ui/sheet";
@@ -32,7 +31,7 @@ export function TargetsButton({ targets, estimate, label, variant = "secondary",
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant={variant} onClick={() => setOpen(true)} className={className} icon={variant === "quiet" ? <Target className="size-4" /> : undefined}>
+      <Button variant={variant} onClick={() => setOpen(true)} className={className}>
         {label}
       </Button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Daily targets" description="Used for what is left today and your weekly balance.">

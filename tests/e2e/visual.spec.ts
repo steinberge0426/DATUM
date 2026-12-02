@@ -17,7 +17,8 @@ let openWorkoutId = "c1f2fb6a-dcc8-497d-b06a-480e1d65b43c";
 /* The design boards are drawn for Tuesday 1 December 2026 (a session-due day); pin the clock so
  * captures show the same state as the boards. */
 const VISUAL_NOW = "2026-12-01T10:00:00Z";
-const BASE_HOST = new URL(process.env.E2E_BASE_URL ?? "http://localhost:3000").hostname;
+const BASE_URL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
+const BASE_HOST = new URL(BASE_URL).hostname;
 
 async function pinClock(ctx: BrowserContext) {
   await ctx.addCookies([{ name: "datum_test_now", value: String(Date.parse(VISUAL_NOW)), domain: BASE_HOST, path: "/" }]);
@@ -77,7 +78,7 @@ test.describe("visual capture", () => {
 
     // Demo sign-in, then discover links we need.
     const demo = demoCredentials();
-    const dctx = await browser.newContext({ baseURL: "http://localhost:3000", colorScheme: "dark", viewport: { width: 1440, height: 900 } });
+    const dctx = await browser.newContext({ baseURL: BASE_URL, colorScheme: "dark", viewport: { width: 1440, height: 900 } });
     await pinClock(dctx);
     const dpage = await dctx.newPage();
     await signIn(dpage, demo.email, demo.password);
@@ -109,7 +110,7 @@ test.describe("visual capture", () => {
     const adminEmail = process.env.ADMIN_EMAIL;
     const adminPassword = process.env.ADMIN_PASSWORD;
     expect(adminEmail && adminPassword, "ADMIN_EMAIL / ADMIN_PASSWORD in .env.local").toBeTruthy();
-    const actx = await browser.newContext({ baseURL: "http://localhost:3000", colorScheme: "dark", viewport: { width: 1440, height: 900 } });
+    const actx = await browser.newContext({ baseURL: BASE_URL, colorScheme: "dark", viewport: { width: 1440, height: 900 } });
     const apage = await actx.newPage();
     await signIn(apage, adminEmail!, adminPassword!);
     await apage.goto("/admin/programs");
@@ -352,7 +353,7 @@ function pageSpecs(): PageSpec[] {
 function ctxOptions(vp: { width: number; height: number }) {
   const mobile = isPhone(vp.width);
   return {
-    baseURL: "http://localhost:3000",
+    baseURL: BASE_URL,
     colorScheme: "dark" as const,
     viewport: { width: vp.width, height: vp.height },
     deviceScaleFactor: mobile ? 2 : 1,
@@ -394,7 +395,7 @@ function attachCollectors(page: Page) {
   });
   page.on("pageerror", (e) => errors.push(`pageerror: ${e.message.slice(0, 300)}`));
   page.on("response", (r) => {
-    if (r.status() >= 400 && !/_next\/webpack-hmr|\/favicon/.test(r.url())) failed.push({ url: r.url().replace("http://localhost:3000", ""), status: r.status() });
+    if (r.status() >= 400 && !/_next\/webpack-hmr|\/favicon/.test(r.url())) failed.push({ url: r.url().replace(BASE_URL, ""), status: r.status() });
   });
   return { errors: () => errors.slice(), failed: () => failed.slice() };
 }
