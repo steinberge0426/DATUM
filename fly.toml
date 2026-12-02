@@ -5,8 +5,8 @@
 # ticker (scripts/fly/start.mjs) that calls /api/cron/reminders every CRON_INTERVAL_MIN
 # minutes, so no second machine or external scheduler is needed.
 
-app = "datum"            # change to your app name (fly launch --copy-config --name <name>)
-primary_region = "ord"   # pick the region nearest you: fly platform regions
+app = "datum-dev"        # the Fly app (https://datum-dev.fly.dev); change for another app
+primary_region = "iad"   # Ashburn, Virginia; list others with: fly platform regions
 
 [build]
   dockerfile = "Dockerfile"
