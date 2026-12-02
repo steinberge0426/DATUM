@@ -14,8 +14,10 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Design canvas sources and render tools (git-ignored; plain Node scripts, not app code).
     ".design-plasma/**",
-    ".design-canvas/**", ".claude/**",
-  ]),
+    ".design-canvas/**",
+    // Session worktrees live under .claude/ (their .next builds are not app code).
+    ".claude/**",
+  ]),
 ]);
 
 export default eslintConfig;

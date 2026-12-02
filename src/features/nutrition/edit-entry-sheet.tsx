@@ -27,7 +27,7 @@ export function EditEntrySheet({ entry, mealName, onClose }: { entry: NutritionE
       open={!!entry}
       onClose={onClose}
       title={entry?.name ?? "Entry"}
-      description={entry ? `${mealName} · ${SOURCE_LABEL[entry.source]}${entry.servingLabel ? ` · ${entry.servingLabel} per serving` : ""}` : undefined}
+      description={entry ? `Logged in ${mealName} (${SOURCE_LABEL[entry.source]}).${entry.servingLabel ? ` One serving is ${entry.servingLabel}.` : ""}` : undefined}
     >
       {entry ? <EditEntryBody key={entry.id} entry={entry} onDone={onClose} /> : null}
     </Sheet>

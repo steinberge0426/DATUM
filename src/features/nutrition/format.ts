@@ -20,9 +20,6 @@ export const macroPills = (m: Pick<Macros, "proteinG" | "carbsG" | "fatG">): { k
   { key: "fat", text: `Fat ${fmtG(m.fatG)} g` },
 ];
 
-/** @deprecated "P 48 · C 70 · F 18" — use `macroSentence` / `macroPills`; the nutrition screens migrate in their own pass. */
-export const macroLine = (m: Pick<Macros, "proteinG" | "carbsG" | "fatG">) => `P ${fmtG(m.proteinG)} · C ${fmtG(m.carbsG)} · F ${fmtG(m.fatG)}`;
-
 /** Full words for screen readers. */
 export const macroLabel = (m: Macros) =>
   `${fmtKcal(m.calories)} kilocalories, ${fmtG(m.proteinG)} grams protein, ${fmtG(m.carbsG)} grams carbs, ${fmtG(m.fatG)} grams fat`;

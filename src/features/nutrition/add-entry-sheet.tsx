@@ -10,7 +10,7 @@ import { useToast } from "@/components/ui/toast";
 import { LIMITS, scaleMacros } from "@/domain/nutrition";
 import type { FoodCandidate } from "@/server/services/food-sources";
 import { addFoodEntryAction, quickAddEntryAction, searchFoodsAction } from "@/app/(app)/nutrition/actions";
-import { fmtKcal, macroLine } from "./format";
+import { fmtKcal, macroSentence } from "./format";
 import { MacroTotals } from "./macro-totals";
 import { parseServings, ServingsInput } from "./servings-input";
 
@@ -130,7 +130,7 @@ function SavedFoods({ target, onDone, onQuickAdd }: { target: MealTarget; onDone
                   <span className="block truncate text-[15px] font-semibold text-ink">{f.name}</span>
                   <span className="block truncate text-[12px] font-medium text-ink-2 tnum">
                     {f.brand ? `${f.brand} · ` : ""}
-                    {f.servingLabel} · {macroLine(f)}
+                    {f.servingLabel} · {macroSentence(f)}
                   </span>
                 </span>
                 <span className="shrink-0 font-semicondensed text-[18px] font-black tnum text-ink">{fmtKcal(f.calories)}</span>

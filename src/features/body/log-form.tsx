@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useTransition } from "react";
+import { useActionState, useEffect, useRef, useTransition, type ComponentProps, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { Field, FormError, Input } from "@/components/ui/form";
+import { FormError, Input } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
+import { cn } from "@/lib/cn";
 import { logBodyAction, type BodyFormState } from "@/app/(app)/body/actions";
 
 const MEASURES = [
@@ -17,6 +18,38 @@ const MEASURES = [
 
 function fe(state: BodyFormState, k: string) {
   return state?.fieldErrors?.[k]?.[0];
+}
+
+/* The caps label tier (measurement names and units), with the field's error under the control. */
+function Labelled({ htmlFor, label, aside, error, className, children }: { htmlFor: string; label: ReactNode; aside?: ReactNode; error?: string; className?: string; children: ReactNode }) {
+  return (
+    <div className={className}>
+      <div className="flex items-baseline justify-between gap-2">
+        <label htmlFor={htmlFor} className="text-label text-ink-2">
+          {label}
+        </label>
+        {aside ? <span className="text-[12px] font-medium text-ink-2">{aside}</span> : null}
+      </div>
+      <div className="mt-1.5">{children}</div>
+      {error ? (
+        <p id={`${htmlFor}-error`} role="alert" className="mt-1.5 text-sm text-bad">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/* A number input with its unit sitting inside the box, on the right. */
+function UnitInput({ unit, className, ...rest }: { unit: string } & ComponentProps<typeof Input>) {
+  return (
+    <div className="relative">
+      <Input {...rest} className={cn("h-13 bg-app pr-10 font-semicondensed text-[26px] font-black tnum", className)} />
+      <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-label text-ink-2">
+        {unit}
+      </span>
+    </div>
+  );
 }
 
 /** Weigh-in form. Values are typed in the user's units; the server converts to kg / cm. */
@@ -45,7 +78,6 @@ export function BodyLogForm({ today, weightUnit, lengthUnit, loggedToday }: { to
     <form
       ref={formRef}
       noValidate
-      className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
@@ -53,46 +85,54 @@ export function BodyLogForm({ today, weightUnit, lengthUnit, loggedToday }: { to
       }}
     >
       <FormError message={state?.error} />
-      <div className="grid grid-cols-2 gap-2.5">
-        <Field label={`Weight · ${weightUnit}`} htmlFor="bm-weight" error={fe(state, "weight")}>
-          <Input id="bm-weight" name="weight" type="text" inputMode="decimal" autoComplete="off" placeholder="—" aria-invalid={!!fe(state, "weight")} className="h-14 bg-app font-semicondensed text-[26px] font-black tnum" />
-        </Field>
-        <Field
+      <div className={cn("grid grid-cols-2 gap-2.5", state?.error && "mt-3")}>
+        <Labelled
+          htmlFor="bm-weight"
           label={
             <>
-              Body fat · % <span className="font-medium normal-case tracking-normal text-ink-3">optional</span>
+              Weight<span className="sr-only"> in {weightUnit}</span>
             </>
           }
+          error={fe(state, "weight")}
+        >
+          <UnitInput id="bm-weight" name="weight" unit={weightUnit} type="text" inputMode="decimal" autoComplete="off" aria-invalid={!!fe(state, "weight")} aria-describedby={fe(state, "weight") ? "bm-weight-error" : undefined} />
+        </Labelled>
+        <Labelled
           htmlFor="bm-bf"
+          label={
+            <>
+              Body fat<span className="sr-only"> in percent</span>
+            </>
+          }
+          aside="Optional"
           error={fe(state, "bodyFat")}
         >
-          <Input id="bm-bf" name="bodyFat" type="text" inputMode="decimal" autoComplete="off" placeholder="—" aria-invalid={!!fe(state, "bodyFat")} className="h-14 bg-app font-semicondensed text-[26px] font-black tnum" />
-        </Field>
-        <Field label="Date" htmlFor="bm-date" error={fe(state, "date")} className="col-span-2">
-          <Input id="bm-date" name="date" type="date" defaultValue={today} max={today} required aria-invalid={!!fe(state, "date")} className="bg-app" />
-        </Field>
+          <UnitInput id="bm-bf" name="bodyFat" unit="%" type="text" inputMode="decimal" autoComplete="off" aria-invalid={!!fe(state, "bodyFat")} aria-describedby={fe(state, "bodyFat") ? "bm-bf-error" : undefined} />
+        </Labelled>
       </div>
 
-      <details className="group rounded-soft border border-line bg-surface-2" open={!!measurementError}>
-        <summary className="flex min-h-11 cursor-pointer select-none items-center justify-between px-3.5 text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink-2 hover:text-ink">
+      <Labelled htmlFor="bm-date" label="Date" error={fe(state, "date")} className="mt-3">
+        <Input id="bm-date" name="date" type="date" defaultValue={today} max={today} required aria-invalid={!!fe(state, "date")} className="h-12 bg-app text-[15px] font-semibold" />
+      </Labelled>
+
+      <details className="group mt-3 rounded-soft border border-line bg-app" open={!!measurementError}>
+        <summary className="flex min-h-12 cursor-pointer select-none items-center justify-between px-3.5 text-label text-ink-2 hover:text-ink">
           Measurements · {lengthUnit}
-          <span className="text-[11px] font-medium normal-case tracking-normal text-ink-3 group-open:hidden">Optional</span>
+          <span className="text-[12px] font-medium normal-case tracking-normal group-open:hidden">Optional</span>
         </summary>
         <div className="grid grid-cols-2 gap-2.5 px-3.5 pb-4 sm:grid-cols-3">
           {MEASURES.map((m) => (
-            <Field key={m.key} label={m.label} htmlFor={`bm-${m.key}`} error={fe(state, m.key)}>
-              <Input id={`bm-${m.key}`} name={m.key} type="text" inputMode="decimal" autoComplete="off" aria-invalid={!!fe(state, m.key)} className="bg-app tnum" />
-            </Field>
+            <Labelled key={m.key} htmlFor={`bm-${m.key}`} label={m.label} error={fe(state, m.key)}>
+              <UnitInput id={`bm-${m.key}`} name={m.key} unit={lengthUnit} type="text" inputMode="decimal" autoComplete="off" aria-invalid={!!fe(state, m.key)} className="h-12 text-[20px]" />
+            </Labelled>
           ))}
         </div>
       </details>
 
-      <div>
-        <Button type="submit" variant="primary" size="lg" disabled={pending} className="h-13 w-full">
-          {pending ? "Saving…" : "Save weigh-in"}
-        </Button>
-        <p className="mt-2.5 text-[12px] text-ink-3">{loggedToday ? "Already logged today. Saving again updates it." : "One entry per day. Logging the same date again updates it."}</p>
-      </div>
+      <Button type="submit" variant="primary" size="lg" disabled={pending} className="mt-3.5 h-[54px] w-full font-cta text-[17px] font-black tracking-[0.04em]">
+        {pending ? "Saving…" : "Save weigh-in"}
+      </Button>
+      <p className="mt-2.5 text-[12px] font-medium text-ink-2">{loggedToday ? "Already logged today. Saving again updates it." : "One entry per day. Logging the same date again updates it."}</p>
     </form>
   );
 }

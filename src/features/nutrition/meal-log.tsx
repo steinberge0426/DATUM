@@ -1,18 +1,20 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import { Copy, Plus, Trash2, UtensilsCrossed } from "lucide-react";
+import { Copy, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { tableTemplate, type Column } from "@/components/ui/data-table";
 import { Field, Input } from "@/components/ui/form";
-import { EmptyState } from "@/components/ui/primitives";
+import { Chip, SectionHeading } from "@/components/ui/primitives";
 import { Sheet } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
 import { LIMITS } from "@/domain/nutrition";
 import type { MealView, NutritionEntryView } from "@/server/services/nutrition";
 import { addMealAction, copyMealAction, deleteMealAction } from "@/app/(app)/nutrition/actions";
+import { cn } from "@/lib/cn";
 import { AddEntrySheet, type MealTarget } from "./add-entry-sheet";
 import { EditEntrySheet } from "./edit-entry-sheet";
-import { fmtKcal, fmtServings, macroLabel, macroLine } from "./format";
+import { fmtKcal, fmtServings, macroLabel, macroPills, macroSentence } from "./format";
 
 type Props = {
   date: string;
@@ -24,7 +26,10 @@ type Props = {
   entryCount: number;
 };
 
-export function MealLog({ date, isToday, previousLabel, meals, unassigned, entryCount }: Props) {
+/* Every meal is a soft card like every other rectangle on the screen. */
+const MEAL_CARD = "rounded-soft border border-line px-3.5 pb-3.5 pt-3";
+
+export function MealLog({ date, previousLabel, meals, unassigned }: Props) {
   const [addTarget, setAddTarget] = useState<MealTarget | null>(null);
   const [editing, setEditing] = useState<{ entry: NutritionEntryView; mealName: string } | null>(null);
   const [addingMeal, setAddingMeal] = useState(false);
@@ -33,49 +38,28 @@ export function MealLog({ date, isToday, previousLabel, meals, unassigned, entry
 
   return (
     <section aria-labelledby="meals-title">
-      <div className="mb-2 flex items-center justify-between gap-3">
-        <h2 id="meals-title" className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-ink">
-          Meals
-        </h2>
-        <Button variant="quiet" className="-mr-3" icon={<Plus className="size-4" />} onClick={() => setAddingMeal(true)}>
-          Add meal
-        </Button>
-      </div>
+      <SectionHeading
+        id="meals-title"
+        title="Meals"
+        hint={
+          <button type="button" onClick={() => setAddingMeal(true)} className="-my-3 -mr-2.5 inline-flex h-11 items-center rounded-soft px-2.5 text-hint text-ink-2 transition-colors hover:text-ink">
+            Add meal
+          </button>
+        }
+      />
 
-      {entryCount === 0 ? (
-        <EmptyState
-          className="mb-6"
-          icon={<UtensilsCrossed className="size-6" />}
-          title={isToday ? "No meals logged today" : "Nothing logged on this day"}
-          body="Add your first food to any meal below. Saved foods take two taps; quick add covers everything else."
-          action={
-            <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => openAdd(meals[0] ?? { id: null, name: "Breakfast" })}>
-              Add food to {meals[0]?.name ?? "Breakfast"}
-            </Button>
-          }
-        />
-      ) : null}
-
-      <ul className="border-t border-line">
+      <ul className="mt-3.5 flex flex-col gap-3">
         {meals.map((m) => (
-          <li key={m.key} className="border-b border-line">
-            <MealCard
-              meal={m}
-              date={date}
-              previousLabel={previousLabel}
-              onAdd={() => openAdd(m)}
-              onEdit={(entry) => setEditing({ entry, mealName: m.name })}
-            />
+          <li key={m.key}>
+            <MealCard meal={m} date={date} previousLabel={previousLabel} onAdd={() => openAdd(m)} onEdit={(entry) => setEditing({ entry, mealName: m.name })} />
           </li>
         ))}
         {unassigned.length ? (
-          <li className="border-b border-line">
-            <section aria-label="Other entries">
-              <div className="pb-2.5 pt-[18px]">
-                <h3 className="text-[13px] font-extrabold uppercase tracking-[0.1em] text-ink">Other entries</h3>
-                <p className="mt-0.5 text-[12px] font-medium text-ink-2">Logged without a meal</p>
-              </div>
-              <EntryList entries={unassigned} onEdit={(entry) => setEditing({ entry, mealName: "Other entries" })} />
+          <li>
+            <section aria-label="Other entries" className={MEAL_CARD}>
+              <h3 className="text-[15px] font-extrabold leading-tight text-ink">Other entries</h3>
+              <p className="mt-[3px] text-[12px] font-medium leading-snug text-ink-2">Logged without a meal</p>
+              <FoodTable entries={unassigned} onEdit={(entry) => setEditing({ entry, mealName: "Other entries" })} className="mt-2.5" />
             </section>
           </li>
         ) : null}
@@ -129,52 +113,43 @@ function MealCard({
   }
 
   return (
-    <section aria-label={meal.name}>
-      <div className="flex items-center gap-3 pb-2.5 pt-[18px]">
-        <div className="min-w-0 flex-1">
-          <h3 className="truncate text-[13px] font-extrabold uppercase tracking-[0.1em] text-ink">
+    <section aria-label={meal.name} className={MEAL_CARD}>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="text-[15px] font-extrabold leading-tight text-ink">
             {meal.name}
-            {empty ? null : (
-              <span className="font-semibold normal-case tracking-normal text-ink-2 tnum">
-                {" "}
-                · {fmtKcal(meal.totals.calories)} kcal
-              </span>
-            )}
+            {empty ? null : <span className="font-semibold text-ink-2 tnum"> {fmtKcal(meal.totals.calories)} kcal</span>}
           </h3>
           {empty ? null : (
-            <p className="mt-0.5 text-[12px] font-medium text-ink-2 tnum" aria-label={`Meal total: ${macroLabel(meal.totals)}`}>
-              {macroLine(meal.totals)}
+            <p className="mt-[3px] text-[12px] font-medium leading-snug text-ink-2 tnum" aria-label={`Meal total: ${macroLabel(meal.totals)}`}>
+              {macroSentence(meal.totals)}
             </p>
           )}
         </div>
-        <Button variant="secondary" className="shrink-0" icon={<Plus className="size-4" />} onClick={onAdd} aria-label={`Add food to ${meal.name}`}>
+        <Button variant="secondary" className="shrink-0 bg-surface-2 px-3.5 text-[11px]" icon={<Plus className="size-3.5" strokeWidth={2.2} />} onClick={onAdd} aria-label={`Add food to ${meal.name}`}>
           Add
         </Button>
       </div>
 
-      {empty ? <p className="pb-3 text-[13px] text-ink-2">Nothing logged yet.</p> : <EntryList entries={meal.entries} onEdit={onEdit} />}
+      {empty ? <p className="mt-2 text-[13px] leading-snug text-ink-2">Nothing logged yet.</p> : <FoodTable entries={meal.entries} onEdit={onEdit} className="mt-2.5" />}
 
       {empty && meal.copyFrom ? (
-        <div className="pb-2">
-          {/* Not <Button>: the label must wrap on narrow screens, and Button is single-line. */}
-          <button
-            type="button"
-            onClick={copy}
-            disabled={copying}
-            className="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-soft px-2 py-2 text-left text-[12px] font-extrabold uppercase tracking-[0.06em] text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink disabled:opacity-45"
-          >
-            <Copy className="size-4 shrink-0" aria-hidden />
-            <span className="tnum">
-              {copying
-                ? "Copying…"
-                : `Copy from ${previousLabel} · ${meal.copyFrom.entries} ${meal.copyFrom.entries === 1 ? "item" : "items"}, ${fmtKcal(meal.copyFrom.calories)} kcal`}
-            </span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={copy}
+          disabled={copying}
+          className="-ml-2.5 mt-1 inline-flex min-h-11 items-center gap-2 rounded-soft px-2.5 text-left text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink disabled:opacity-45"
+        >
+          <Copy className="size-3.5 shrink-0" aria-hidden />
+          <span>{copying ? "Copying…" : `Copy from ${previousLabel}`}</span>
+          <span className="text-[12px] font-medium normal-case tracking-normal tnum">
+            {meal.copyFrom.entries} {meal.copyFrom.entries === 1 ? "item" : "items"}, {fmtKcal(meal.copyFrom.calories)} kcal
+          </span>
+        </button>
       ) : null}
 
       {!meal.isDefault && meal.id ? (
-        <div className="flex flex-wrap items-center justify-end gap-2 pb-2.5 pt-1">
+        <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
           {confirmRemove ? (
             <>
               <span className="mr-auto text-[13px] text-ink-2">
@@ -189,7 +164,7 @@ function MealCard({
               </Button>
             </>
           ) : (
-            <Button variant="quiet" className="-mr-3" icon={<Trash2 className="size-4" />} onClick={() => setConfirmRemove(true)}>
+            <Button variant="quiet" className="-mr-2.5" icon={<Trash2 className="size-4" />} onClick={() => setConfirmRemove(true)}>
               Remove meal
             </Button>
           )}
@@ -199,28 +174,60 @@ function MealCard({
   );
 }
 
-function EntryList({ entries, onEdit }: { entries: NutritionEntryView[]; onEdit: (e: NutritionEntryView) => void }) {
+/* ------------------------------------------------------------------ */
+
+const head = (text: string) => <span className="font-nav text-[10px] tracking-[0.06em]">{text}</span>;
+
+const FOOD_COLS: Column[] = [
+  { key: "food", head: head("Food"), align: "left" },
+  { key: "serving", head: head("Serving"), track: "92px" },
+  { key: "kcal", head: head("Kcal"), track: "52px" },
+];
+
+/**
+ * A meal's foods as a small table: FOOD / SERVING / KCAL on one line, the three macro pills in
+ * three fixed columns beneath. Each row is the button that opens the entry for editing, so it is
+ * laid out by hand on the same column template as the head rather than through `DataTable`,
+ * whose row role would replace the button's.
+ */
+function FoodTable({ entries, onEdit, className }: { entries: NutritionEntryView[]; onEdit: (e: NutritionEntryView) => void; className?: string }) {
+  const cols = tableTemplate(FOOD_COLS);
   return (
-    <ul className="pb-3">
-      {entries.map((e) => (
-        <li key={e.id}>
-          <button
-            type="button"
-            onClick={() => onEdit(e)}
-            className="-mx-2 grid min-h-14 w-[calc(100%+16px)] grid-cols-[1fr_auto] items-center gap-3 rounded-soft px-2 py-2 text-left transition-colors hover:bg-surface-2 focus-visible:bg-surface-2"
-            aria-label={`${e.name}, ${fmtServings(e.servings)} ${e.servings === 1 ? "serving" : "servings"}, ${macroLabel(e)}. Edit`}
-          >
-            <span className="min-w-0">
-              <span className="block truncate text-[15px] font-semibold text-ink">{e.name}</span>
-              <span className="mt-0.5 block truncate text-[12px] font-medium text-ink-2 tnum">
-                {fmtServings(e.servings)} × {e.servingLabel ?? "serving"} · {macroLine(e)}
+    <div className={className}>
+      <div aria-hidden className="grid gap-x-2.5 border border-transparent px-3.5 pb-1.5 text-label text-ink-2" style={{ gridTemplateColumns: cols }}>
+        {FOOD_COLS.map((c) => (
+          <span key={c.key} className={c.align === "left" ? "text-left" : "text-center"}>
+            {c.head}
+          </span>
+        ))}
+      </div>
+      <ul className="flex flex-col gap-1.5">
+        {entries.map((e) => (
+          <li key={e.id}>
+            <button
+              type="button"
+              onClick={() => onEdit(e)}
+              className="grid w-full items-center gap-x-2.5 rounded-soft border border-line bg-surface px-3.5 pb-3 pt-[11px] text-left transition-colors hover:border-line-strong focus-visible:border-line-strong"
+              style={{ gridTemplateColumns: cols }}
+              aria-label={`${e.name}, ${fmtServings(e.servings)} ${e.servings === 1 ? "serving" : "servings"}, ${macroLabel(e)}. Edit`}
+            >
+              <span className="min-w-0 break-words text-[14px] font-bold leading-tight text-ink">{e.name}</span>
+              <span className="truncate text-center text-[12px] font-semibold leading-none text-iron-200 tnum">
+                {fmtServings(e.servings)} × {e.servingLabel ?? "serving"}
               </span>
-            </span>
-            <span className="shrink-0 font-semicondensed text-[20px] font-black leading-none tnum text-ink">{fmtKcal(e.calories)}</span>
-          </button>
-        </li>
-      ))}
-    </ul>
+              <span className="text-center font-semicondensed text-[16px] font-extrabold leading-none text-ink tnum">{fmtKcal(e.calories)}</span>
+              <span className={cn("col-span-full mt-2 grid grid-cols-[repeat(3,78px)] gap-1.5")}>
+                {macroPills(e).map((p) => (
+                  <Chip key={p.key} tone={p.key} className="w-full">
+                    {p.text}
+                  </Chip>
+                ))}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
