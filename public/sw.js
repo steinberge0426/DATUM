@@ -1,9 +1,9 @@
 /* DATUM service worker.
  * - App shell + visited pages: network-first, falling back to the last cached copy, then /offline.
- * - Hashed build assets: cache-first (immutable).
+ * - Hashed build assets and /vendor/ (the barcode reader's WebAssembly): cache-first (immutable).
  * - API calls: never cached. Workout logging is offline-safe through the client outbox.
  */
-const VERSION = "datum-v2";
+const VERSION = "datum-v3";
 const SHELL = `${VERSION}-shell`;
 const PAGES = `${VERSION}-pages`;
 const ASSETS = `${VERSION}-assets`;
@@ -40,7 +40,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
 
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/vendor/")) {
     event.respondWith(
       caches.open(ASSETS).then(async (cache) => {
         const hit = await cache.match(req);

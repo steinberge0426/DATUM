@@ -346,6 +346,23 @@ async function main() {
     foodIds.set(f.name, fid);
     await db.insert(S.foods).values({ id: fid, ownerUserId: demoId, ...f, source: "manual" });
   }
+  // A product once scanned by the demo (what the Scan board shows): stored per 100 g with the maker's serving.
+  await db.insert(S.foods).values({
+    id: id(),
+    ownerUserId: demoId,
+    name: "Greek yogurt, 0% fat",
+    brand: null,
+    servingLabel: "100 g",
+    calories: 59,
+    proteinG: 10.6,
+    carbsG: 3.5,
+    fatG: 0.2,
+    barcode: "5000112637922",
+    source: "barcode",
+    externalRef: "5000112637922",
+    productServingLabel: "1 pot (170 g)",
+    productServingGrams: 170,
+  });
   const plan: Record<string, string[][]> = {
     Breakfast: [["Oats", "Greek yogurt, 0%", "Banana"], ["Eggs", "Sourdough toast", "Mixed berries"]],
     Lunch: [["Chicken breast, cooked", "Jasmine rice, cooked", "Olive oil"], ["Lean beef mince 5%", "Pasta, cooked"]],

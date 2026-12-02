@@ -352,6 +352,7 @@ function pageSpecs(): PageSpec[] {
     { name: "progress-records", url: "/progress/records", role: "demo" },
     { name: "body", url: "/body", role: "demo" },
     { name: "nutrition", url: "/nutrition", role: "demo" },
+    { name: "nutrition-scan", url: `/nutrition/scan?date=${VISUAL_NOW.slice(0, 10)}&meal=Breakfast&code=5000112637922`, role: "demo" },
     { name: "notifications", url: "/notifications", role: "demo" },
     { name: "search", url: "/search?q=bench", role: "demo" },
     { name: "profile", url: "/profile", role: "demo" },

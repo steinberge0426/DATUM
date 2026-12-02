@@ -705,6 +705,9 @@ export const foods = sqliteTable(
     barcode: text("barcode"),
     source: text("source", { enum: ["manual", "database", "barcode", "ai"] }).notNull().default("manual"),
     externalRef: text("external_ref"),
+    /** The maker's serving for a scanned product ("1 pot (170 g)", 170); the row's macros stay per `servingLabel`. */
+    productServingLabel: text("product_serving_label"),
+    productServingGrams: real("product_serving_grams"),
     createdAt: createdAt(),
     deletedAt: deletedAt(),
   },
@@ -739,6 +742,8 @@ export const nutritionEntries = sqliteTable(
     date: text("date").notNull(),
     name: text("name").notNull(),
     servings: real("servings").notNull().default(1),
+    /** What one serving of this entry was ("1 pot (170 g)", "100 g"); null means the food's own serving. */
+    servingLabel: text("serving_label"),
     calories: real("calories").notNull(),
     proteinG: real("protein_g").notNull().default(0),
     carbsG: real("carbs_g").notNull().default(0),

@@ -272,3 +272,12 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
     scroll-behavior: auto !important;
   }
 }
+
+/* The barcode scanner's sweeping line: top of the frame to its bottom and back. */
+@theme {
+  --animate-scan: scan 3.2s ease-in-out infinite;
+  @keyframes scan {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(174px); }
+  }
+}

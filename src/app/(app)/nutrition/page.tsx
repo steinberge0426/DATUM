@@ -34,6 +34,9 @@ async function Nutrition({ searchParams }: { searchParams: PageProps<"/nutrition
   // Invalid, too old or future dates fall back to today.
   const date = isISODate(raw) && raw >= MIN_LOG_DATE && raw <= today ? raw : today;
   const isToday = date === today;
+  // ?add=Breakfast(&tab=quick) opens the add sheet on arrival (the scan screen's other ways to add).
+  const addParam = Array.isArray(sp.add) ? sp.add[0] : sp.add;
+  const initialAdd = addParam ? { mealName: addParam.slice(0, 40), tab: ((Array.isArray(sp.tab) ? sp.tab[0] : sp.tab) === "quick" ? "quick" : "saved") as "saved" | "quick" } : null;
 
   const [day, targets, week, latestBw, profile] = await Promise.all([
     getNutritionDay(user.id, date),
@@ -70,7 +73,7 @@ async function Nutrition({ searchParams }: { searchParams: PageProps<"/nutrition
           <DailySummary totals={day.totals} targets={targetMacros} isToday={isToday} targetsSheet={{ targets: targetMacros, estimate }} />
         </div>
         <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
-          <MealLog date={date} isToday={isToday} previousLabel={previousLabel} meals={day.meals} unassigned={day.unassigned} entryCount={day.entryCount} />
+          <MealLog date={date} isToday={isToday} previousLabel={previousLabel} meals={day.meals} unassigned={day.unassigned} entryCount={day.entryCount} initialAdd={initialAdd} />
         </div>
         <div className="lg:col-start-2 lg:row-start-2">
           <WeekView

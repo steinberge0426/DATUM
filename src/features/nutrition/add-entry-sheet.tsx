@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, useTransition, type ChangeEvent, type FormEvent } from "react";
-import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, ScanBarcode, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, Input } from "@/components/ui/form";
 import { Sheet } from "@/components/ui/sheet";
@@ -16,21 +17,40 @@ import { parseServings, ServingsInput } from "./servings-input";
 
 export type MealTarget = { date: string; mealName: string; mealId: string | null };
 
-type Tab = "saved" | "quick";
+export type AddTab = "saved" | "quick";
+type Tab = AddTab;
 
-export function AddEntrySheet({ target, onClose }: { target: MealTarget | null; onClose: () => void }) {
+export function AddEntrySheet({ target, onClose, initialTab = "saved" }: { target: MealTarget | null; onClose: () => void; initialTab?: AddTab }) {
   return (
     <Sheet open={!!target} onClose={onClose} title={target ? `Add to ${target.mealName}` : "Add food"} size="lg">
-      {target ? <AddEntryBody key={`${target.date}:${target.mealName}`} target={target} onDone={onClose} /> : null}
+      {target ? <AddEntryBody key={`${target.date}:${target.mealName}`} target={target} onDone={onClose} initialTab={initialTab} /> : null}
     </Sheet>
   );
 }
 
-function AddEntryBody({ target, onDone }: { target: MealTarget; onDone: () => void }) {
-  const [tab, setTab] = useState<Tab>("saved");
+/** The scan screen for this meal: /nutrition/scan?date&meal&mealId. */
+export function scanHref(target: MealTarget) {
+  const q = new URLSearchParams({ date: target.date, meal: target.mealName });
+  if (target.mealId) q.set("mealId", target.mealId);
+  return `/nutrition/scan?${q.toString()}`;
+}
+
+function AddEntryBody({ target, onDone, initialTab }: { target: MealTarget; onDone: () => void; initialTab: AddTab }) {
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [prefillName, setPrefillName] = useState("");
   return (
     <div>
+      {/* Packaged food: the camera reads the label (design: the Scan board). */}
+      <Link href={scanHref(target)} onClick={onDone} className="mb-4 grid h-14 w-full grid-cols-[40px_minmax(0,1fr)_20px] items-center gap-3 rounded-soft border border-line bg-surface pl-2 pr-3.5 transition-colors hover:border-line-strong">
+        <span className="inline-flex size-10 items-center justify-center rounded-soft border border-tile-line bg-surface-2 text-signal-strong">
+          <ScanBarcode className="size-5" strokeWidth={1.8} aria-hidden />
+        </span>
+        <span className="min-w-0">
+          <span className="block text-[14px] font-bold leading-[1.2] text-ink">Scan a barcode</span>
+          <span className="mt-0.5 block text-[11px] font-medium text-ink-3">Packaged food, from its label</span>
+        </span>
+        <ChevronRight className="size-5 text-ink-3" aria-hidden />
+      </Link>
       <Segmented<Tab>
         label="How to add"
         value={tab}

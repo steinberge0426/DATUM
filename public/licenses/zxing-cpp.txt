@@ -1,0 +1,7 @@
+DATUM's barcode scanner falls back to the "barcode-detector" ponyfill (MIT, Copyright (c) 2023 Ze-Zheng Wu)
+when the browser has no BarcodeDetector. It runs the ZXing-C++ decoder compiled to WebAssembly
+by "zxing-wasm" (MIT, Copyright (c) 2023 Ze-Zheng Wu), served from /vendor/zxing/zxing_reader.wasm.
+
+ZXing-C++ (https://github.com/zxing-cpp/zxing-cpp) is licensed under the Apache License, Version 2.0.
+You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0. The software is
+distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.

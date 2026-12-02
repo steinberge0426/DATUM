@@ -4,8 +4,10 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/server/auth/dal";
 import { getSettings } from "@/server/services/settings";
-import { getFoodSource, type FoodCandidate } from "@/server/services/food-sources";
+import { BarcodeSource, FoodLookupError, getFoodSource, type FoodCandidate } from "@/server/services/food-sources";
+import { rateLimit } from "@/server/rate-limit";
 import {
+  addBarcodeEntry,
   addCandidateEntry,
   addManualEntry,
   copyMeal,
@@ -105,7 +107,7 @@ export async function searchFoodsAction(query: unknown): Promise<ActionResult<Fo
 /* ------------------------------------------------------------------ */
 
 const addFoodSchema = mealTarget.extend({
-  sourceId: z.enum(["saved"]),
+  sourceId: z.enum(["saved", "barcode"]),
   ref: z.string().min(1).max(200),
   servings,
 });
@@ -160,6 +162,65 @@ export async function quickAddEntryAction(input: unknown): Promise<ActionResult>
     await addManualEntry(user.id, meal, { ...macros, name: v.name, foodId });
     revalidatePath(PATH);
     return { ok: true, message: v.saveAsFood ? `Added ${v.name} and saved it to your foods` : `Added ${v.name} to ${meal.name}` };
+  } catch (e) {
+    return handle(e);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Barcode                                                             */
+/* ------------------------------------------------------------------ */
+
+const barcodeCode = z
+  .string()
+  .trim()
+  .max(40)
+  .transform((s) => s.replace(/\D/g, ""))
+  .refine((s) => /^\d{8}$|^\d{12,14}$/.test(s), "Enter the 8, 12 or 13 digits under the barcode.");
+
+/**
+ * Finds a product by barcode: the user's cached products first, then Open Food Facts. Only a
+ * cache miss counts against the limits (30 a minute per person, 12 a minute for everyone,
+ * under Open Food Facts' own ceiling).
+ */
+export async function lookupBarcodeAction(input: unknown): Promise<ActionResult<FoodCandidate> & { reason?: FoodLookupError["kind"] }> {
+  const user = await requireUser();
+  const parsed = barcodeCode.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Enter a barcode.", reason: "invalid" };
+  const source = new BarcodeSource(user.id);
+  try {
+    const found = await source.lookupBarcode(parsed.data, {
+      beforeFetch: async () => {
+        const mine = await rateLimit(`barcode:${user.id}`, 30, 60_000);
+        const all = mine.ok ? await rateLimit("barcode:all", 12, 60_000) : mine;
+        if (!mine.ok || !all.ok) throw new FoodLookupError("rate_limited", `Too many lookups. Try again in ${Math.max(1, Math.ceil((mine.ok ? all : mine).retryAfterSec))} seconds.`);
+      },
+    });
+    return { ok: true, data: found };
+  } catch (e) {
+    if (e instanceof FoodLookupError) return { ok: false, error: e.message, reason: e.kind };
+    throw e;
+  }
+}
+
+const addBarcodeSchema = mealTarget.extend({
+  foodId: id,
+  unit: z.enum(["product", "100g"]),
+  servings,
+});
+
+export async function addBarcodeEntryAction(input: unknown): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = addBarcodeSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const v = parsed.data;
+  const dateError = await checkDate(user.id, v.date);
+  if (dateError) return { ok: false, error: dateError };
+  try {
+    const meal = await resolveMealTarget(user.id, v);
+    const { name } = await addBarcodeEntry(user.id, meal, v.foodId, v.unit, v.servings);
+    revalidatePath(PATH);
+    return { ok: true, message: `Added ${name} to ${meal.name}` };
   } catch (e) {
     return handle(e);
   }

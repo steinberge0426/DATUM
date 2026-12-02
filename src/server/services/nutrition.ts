@@ -17,6 +17,7 @@ import {
   type DayIntake,
   type Macros,
 } from "@/domain/nutrition";
+import { macrosFor, type ServingUnit } from "@/domain/barcode";
 import type { EntrySource, FoodCandidate } from "./food-sources";
 
 /* ------------------------------------------------------------------ */
@@ -128,6 +129,7 @@ async function loadDays(userId: string, dates: string[]) {
       fatG: nutritionEntries.fatG,
       source: nutritionEntries.source,
       servingLabel: foods.servingLabel,
+      entryServingLabel: nutritionEntries.servingLabel,
     })
     .from(nutritionEntries)
     // Serving label only; the food row is joined on the same owner so nothing leaks.
@@ -150,7 +152,8 @@ export async function getNutritionDay(userId: string, date: string): Promise<Nut
       id: e.id,
       name: e.name,
       servings: e.servings,
-      servingLabel: e.servingLabel ?? null,
+      // A scanned entry carries the serving it was logged in ("1 pot (170 g)"); others use the food's.
+      servingLabel: e.entryServingLabel ?? e.servingLabel ?? null,
       calories: e.calories,
       proteinG: e.proteinG,
       carbsG: e.carbsG,
@@ -378,6 +381,7 @@ export async function copyMeal(userId: string, input: { date: string; fromDate: 
       date: target.date,
       name: e.name,
       servings: e.servings,
+      servingLabel: e.servingLabel,
       calories: e.calories,
       proteinG: e.proteinG,
       carbsG: e.carbsG,
@@ -410,7 +414,7 @@ type MealRow = NonNullable<Awaited<ReturnType<typeof getOwnedMeal>>>;
 async function insertEntry(
   userId: string,
   meal: MealRow,
-  values: Macros & { name: string; servings: number; foodId: string | null; source: EntrySource },
+  values: Macros & { name: string; servings: number; foodId: string | null; source: EntrySource; servingLabel?: string | null },
 ) {
   const id = crypto.randomUUID();
   await db.insert(nutritionEntries).values({
@@ -421,6 +425,7 @@ async function insertEntry(
     date: meal.date,
     name: values.name,
     servings: values.servings,
+    servingLabel: values.servingLabel ?? null,
     calories: values.calories,
     proteinG: values.proteinG,
     carbsG: values.carbsG,
@@ -441,6 +446,27 @@ export async function addCandidateEntry(userId: string, meal: MealRow, candidate
     foodId: candidate.foodId,
     source: candidate.entrySource,
   });
+}
+
+/**
+ * Logs a scanned product (stored per 100 g) in the chosen unit: the maker's serving or 100 g.
+ * The macros are computed here from the stored product, never taken from the client.
+ */
+export async function addBarcodeEntry(userId: string, meal: MealRow, foodId: string, unit: ServingUnit, servings: number) {
+  const food = (
+    await db
+      .select()
+      .from(foods)
+      .where(and(eq(foods.id, foodId), eq(foods.ownerUserId, userId), eq(foods.source, "barcode"), isNull(foods.deletedAt)))
+      .limit(1)
+  )[0];
+  if (!food) throw new NutritionNotFoundError("That product");
+  const grams = unit === "product" ? food.productServingGrams : 100;
+  const servingLabel = unit === "product" ? food.productServingLabel : "100 g";
+  if (!grams || !servingLabel) throw new NutritionNotFoundError("That product's serving size");
+  const totals = macrosFor(food, grams, servings);
+  const id = await insertEntry(userId, meal, { ...totals, name: food.name, servings, servingLabel, foodId: food.id, source: "barcode" });
+  return { id, name: food.name, servingLabel };
 }
 
 export async function addManualEntry(userId: string, meal: MealRow, input: Macros & { name: string; foodId?: string | null }) {
@@ -476,8 +502,9 @@ export async function updateEntryServings(userId: string, entryId: string, servi
   const entry = await getOwnedEntry(userId, entryId);
   if (!entry) throw new NutritionNotFoundError("That entry");
   // Recompute from the saved food when it still exists, so repeated edits never drift;
-  // otherwise rescale the entry's own snapshot.
-  const food = entry.foodId
+  // otherwise rescale the entry's own snapshot. An entry logged in its own serving (a scanned
+  // product's "1 pot (170 g)") is not per the food's serving, so it rescales its snapshot too.
+  const food = entry.foodId && !entry.servingLabel
     ? (await db
         .select()
         .from(foods)

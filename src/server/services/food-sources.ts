@@ -9,11 +9,12 @@
  *
  * Implemented
  * - `SavedFoodsSource` ("saved"): the signed-in user's own `foods` rows.
+ * - `BarcodeSource` ("barcode"): `lookupBarcode(code)` checks the user's `foods` for a cached
+ *   product, else asks Open Food Facts (`FOOD_LOOKUP_BASE_URL`) and stores the product per
+ *   100 g with `source: "barcode"`, `barcode`, `externalRef` and the maker's serving. Entries log
+ *   with source "barcode".
  *
  * Extension points (not implemented; no UI exists for them until they are)
- * - Barcode ("barcode"): implement `lookupBarcode(code)` against a product database,
- *   first checking `foods.barcode` for a cached row. Persist the product into `foods`
- *   with `source: "barcode"` and `externalRef`, and log with entry source "barcode".
  * - Food database ("database"): `search(query)` calls the provider; `resolve(ref)`
  *   fetches the item by provider id (the `ref`). Import into `foods` with
  *   `source: "database"` so later logs come from the user's own table.
@@ -31,8 +32,9 @@ import "server-only";
 import { and, asc, desc, eq, gte, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/server/db";
 import { foods, nutritionEntries } from "@/server/db/schema";
+import { normalizeBarcode, OFF_FIELDS, parseOffProduct, type ScannedProduct } from "@/domain/barcode";
 
-export type FoodSourceId = "saved";
+export type FoodSourceId = "saved" | "barcode";
 
 /** Values allowed in `nutrition_entries.source`. */
 export type EntrySource = (typeof nutritionEntries.$inferSelect)["source"];
@@ -54,6 +56,10 @@ export type FoodCandidate = {
   fatG: number;
   /** How an entry created from this candidate is recorded. */
   entrySource: EntrySource;
+  /** A scanned product's own serving ("1 pot (170 g)"), beside the per-100 g values above. */
+  productServing?: { label: string; grams: number } | null;
+  /** The barcode a scanned product was found by. */
+  barcode?: string | null;
 };
 
 export interface FoodSource {
@@ -62,7 +68,7 @@ export interface FoodSource {
   search(query: string, opts?: { limit?: number }): Promise<FoodCandidate[]>;
   /** Trusted, server-side lookup of a candidate previously returned by `search`. */
   resolve(ref: string): Promise<FoodCandidate | null>;
-  lookupBarcode?(code: string): Promise<FoodCandidate | null>;
+  lookupBarcode?(code: string, opts?: { beforeFetch?: () => Promise<void> }): Promise<FoodCandidate | null>;
 }
 
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
@@ -119,8 +125,9 @@ export class SavedFoodsSource implements FoodSource {
 }
 
 function toCandidate(f: typeof foods.$inferSelect): FoodCandidate {
+  const scanned = f.source === "barcode";
   return {
-    sourceId: "saved",
+    sourceId: scanned ? "barcode" : "saved",
     ref: f.id,
     foodId: f.id,
     name: f.name,
@@ -130,12 +137,144 @@ function toCandidate(f: typeof foods.$inferSelect): FoodCandidate {
     proteinG: f.proteinG,
     carbsG: f.carbsG,
     fatG: f.fatG,
-    entrySource: "food",
+    entrySource: scanned ? "barcode" : "food",
+    productServing: scanned && f.productServingLabel && f.productServingGrams ? { label: f.productServingLabel, grams: f.productServingGrams } : null,
+    barcode: f.barcode,
   };
 }
 
+/* ------------------------------------------------------------------ */
+/* Barcode                                                             */
+/* ------------------------------------------------------------------ */
+
+export type FoodLookupFailure = "invalid" | "not_found" | "no_data" | "offline" | "rate_limited";
+
+export class FoodLookupError extends Error {
+  constructor(
+    readonly kind: FoodLookupFailure,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/** Where product records come from; the tests point this at a stub. */
+export function foodLookupBase(): string {
+  return (process.env.FOOD_LOOKUP_BASE_URL ?? "https://world.openfoodfacts.org").replace(/\/$/, "");
+}
+
+/** Open Food Facts asks for a contact in the user agent; set APP_CONTACT_EMAIL to give one. */
+function userAgent(): string {
+  const contact = process.env.APP_CONTACT_EMAIL?.trim();
+  return contact ? `DATUM/0.1 (${contact})` : "DATUM/0.1";
+}
+
+const LOOKUP_TIMEOUT_MS = 6000;
+
+/** Scanned products: the user's cached `foods` rows first, then Open Food Facts. */
+export class BarcodeSource implements FoodSource {
+  readonly id = "barcode" as const;
+  readonly label = "Barcode";
+
+  constructor(private readonly userId: string) {}
+
+  async search(): Promise<FoodCandidate[]> {
+    return [];
+  }
+
+  async resolve(ref: string): Promise<FoodCandidate | null> {
+    const row = (
+      await db
+        .select()
+        .from(foods)
+        .where(and(eq(foods.id, ref), eq(foods.ownerUserId, this.userId), eq(foods.source, "barcode"), isNull(foods.deletedAt)))
+        .limit(1)
+    )[0];
+    return row ? toCandidate(row) : null;
+  }
+
+  private async cached(key: string) {
+    return (
+      await db
+        .select()
+        .from(foods)
+        .where(and(eq(foods.ownerUserId, this.userId), eq(foods.barcode, key), eq(foods.source, "barcode"), isNull(foods.deletedAt)))
+        .orderBy(asc(foods.createdAt))
+        .limit(1)
+    )[0];
+  }
+
+  /**
+   * Finds the product for a code. `beforeFetch` runs only on a cache miss (the place to count a
+   * rate limit). Throws `FoodLookupError` for an invalid code, an unknown product, a record
+   * without nutrition data, a network failure, or a refused fetch.
+   */
+  async lookupBarcode(code: string, opts: { beforeFetch?: () => Promise<void> } = {}): Promise<FoodCandidate> {
+    const key = normalizeBarcode(code);
+    if (!key) throw new FoodLookupError("invalid", "That is not a product barcode.");
+    const hit = await this.cached(key);
+    if (hit) return toCandidate(hit);
+
+    await opts.beforeFetch?.();
+    const product = await fetchProduct(key);
+
+    // Two quick scans of the same code must not store the product twice.
+    const again = await this.cached(key);
+    if (again) return toCandidate(again);
+    const id = crypto.randomUUID();
+    await db.insert(foods).values({
+      id,
+      ownerUserId: this.userId,
+      name: product.name,
+      brand: product.brand,
+      servingLabel: "100 g",
+      calories: product.per100.calories,
+      proteinG: product.per100.proteinG,
+      carbsG: product.per100.carbsG,
+      fatG: product.per100.fatG,
+      barcode: key,
+      source: "barcode",
+      externalRef: product.code || key,
+      productServingLabel: product.serving?.label ?? null,
+      productServingGrams: product.serving?.grams ?? null,
+    });
+    const row = (await db.select().from(foods).where(eq(foods.id, id)).limit(1))[0];
+    return toCandidate(row);
+  }
+}
+
+async function fetchProduct(key: string): Promise<ScannedProduct> {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), LOOKUP_TIMEOUT_MS);
+  let res: Response;
+  try {
+    res = await fetch(`${foodLookupBase()}/api/v2/product/${encodeURIComponent(key)}.json?fields=${OFF_FIELDS}`, {
+      headers: { "User-Agent": userAgent(), Accept: "application/json" },
+      signal: ctl.signal,
+      cache: "no-store",
+    });
+  } catch {
+    throw new FoodLookupError("offline", "Could not reach the product database. Check your connection and try again.");
+  } finally {
+    clearTimeout(timer);
+  }
+  if (res.status === 404) throw new FoodLookupError("not_found", "That product is not in the database yet.");
+  if (!res.ok) throw new FoodLookupError("offline", "The product database is not answering right now. Try again in a moment.");
+  let body: unknown;
+  try {
+    body = await res.json();
+  } catch {
+    throw new FoodLookupError("offline", "The product database sent an unreadable answer.");
+  }
+  const status = (body as { status?: unknown } | null)?.status;
+  if (status != null && Number(status) !== 1) throw new FoodLookupError("not_found", "That product is not in the database yet.");
+  const product = parseOffProduct(body, key);
+  if (!product) throw new FoodLookupError("no_data", "That product has no nutrition data yet. Type it in instead.");
+  return product;
+}
+
 export function getFoodSources(userId: string): FoodSource[] {
-  return [new SavedFoodsSource(userId)];
+  return [new SavedFoodsSource(userId), new BarcodeSource(userId)];
 }
 
 export function getFoodSource(userId: string, id: string): FoodSource | null {

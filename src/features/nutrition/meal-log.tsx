@@ -12,7 +12,7 @@ import { LIMITS } from "@/domain/nutrition";
 import type { MealView, NutritionEntryView } from "@/server/services/nutrition";
 import { addMealAction, copyMealAction, deleteMealAction } from "@/app/(app)/nutrition/actions";
 import { cn } from "@/lib/cn";
-import { AddEntrySheet, type MealTarget } from "./add-entry-sheet";
+import { AddEntrySheet, type AddTab, type MealTarget } from "./add-entry-sheet";
 import { EditEntrySheet } from "./edit-entry-sheet";
 import { fmtKcal, fmtServings, macroLabel, macroPills, macroSentence } from "./format";
 
@@ -24,13 +24,16 @@ type Props = {
   meals: MealView[];
   unassigned: NutritionEntryView[];
   entryCount: number;
+  /** Open the add sheet for this meal straight away (the scan screen's "Search by name" / "Type it in"). */
+  initialAdd?: { mealName: string; tab: AddTab } | null;
 };
 
 /* Every meal is a soft card like every other rectangle on the screen. */
 const MEAL_CARD = "rounded-soft border border-line px-3.5 pb-3.5 pt-3";
 
-export function MealLog({ date, previousLabel, meals, unassigned }: Props) {
-  const [addTarget, setAddTarget] = useState<MealTarget | null>(null);
+export function MealLog({ date, previousLabel, meals, unassigned, initialAdd = null }: Props) {
+  const initialMeal = initialAdd ? meals.find((m) => m.name.trim().toLowerCase() === initialAdd.mealName.trim().toLowerCase()) : undefined;
+  const [addTarget, setAddTarget] = useState<MealTarget | null>(initialMeal ? { date, mealName: initialMeal.name, mealId: initialMeal.id } : null);
   const [editing, setEditing] = useState<{ entry: NutritionEntryView; mealName: string } | null>(null);
   const [addingMeal, setAddingMeal] = useState(false);
 
@@ -65,7 +68,7 @@ export function MealLog({ date, previousLabel, meals, unassigned }: Props) {
         ) : null}
       </ul>
 
-      <AddEntrySheet target={addTarget} onClose={() => setAddTarget(null)} />
+      <AddEntrySheet target={addTarget} onClose={() => setAddTarget(null)} initialTab={initialAdd?.tab ?? "saved"} />
       <EditEntrySheet entry={editing?.entry ?? null} mealName={editing?.mealName ?? ""} onClose={() => setEditing(null)} />
       <AddMealSheet open={addingMeal} date={date} onClose={() => setAddingMeal(false)} />
     </section>
