@@ -5,11 +5,13 @@ import { useActionState, useEffect, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Field, FormError, Input } from "@/components/ui/form";
 import { PlasmaBlob } from "@/components/ui/plasma";
+import { Check, X } from "lucide-react";
 import {
   forgotPasswordAction,
   loginAction,
   resetPasswordAction,
   signupAction,
+  verifyEmailAction,
   type FormState,
 } from "./actions";
 
@@ -65,6 +67,19 @@ export function SignupForm() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setTz(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
   }, []);
+  if (state?.ok) {
+    // Shown when the address already has an account (the mail says so); the page never says it here.
+    return (
+      <div className="flex flex-col gap-5">
+        <div role="status" className={statusBox}>
+          {state.message}
+        </div>
+        <ButtonLink href="/login" variant="primary" size="xl" className="w-full">
+          Go to sign in
+        </ButtonLink>
+      </div>
+    );
+  }
   return (
     <form action={action} className="flex flex-col gap-5" noValidate>
       <input type="hidden" name="timezone" value={tz} />
@@ -102,6 +117,42 @@ export function ForgotForm() {
       </Field>
       <Button type="submit" variant="primary" size="xl" className="w-full" disabled={pending}>
         {pending ? "Sending…" : "Send reset link"}
+      </Button>
+    </form>
+  );
+}
+
+/**
+ * The email-verification link lands here; the token is only consumed when the person presses
+ * Confirm (a POST), never by the GET that renders the page (X-11).
+ */
+export function VerifyEmailForm({ token }: { token: string }) {
+  const [state, action, pending] = useActionState(verifyEmailAction, undefined);
+  if (state?.ok || state?.error) {
+    const ok = Boolean(state.ok);
+    return (
+      <div className="flex flex-col items-start gap-6">
+        <span
+          aria-hidden
+          className={ok ? "grid size-[72px] place-items-center rounded-soft bg-signal text-signal-ink shadow-cta" : "grid size-[72px] place-items-center rounded-soft border border-bad/40 bg-bad/8 text-bad"}
+        >
+          {ok ? <Check className="size-10" strokeWidth={3.2} /> : <X className="size-10" strokeWidth={3.2} />}
+        </span>
+        <p role="status" className={ok ? "max-w-[30ch] text-[17px] font-bold leading-snug text-ink" : "max-w-[30ch] text-[17px] font-bold leading-snug text-bad"}>
+          {ok ? state.message : state.error}
+        </p>
+        <ButtonLink href="/" variant="primary" size="xl" className="mt-2 w-full">
+          {ok ? "Continue to DATUM" : "Back to DATUM"}
+        </ButtonLink>
+      </div>
+    );
+  }
+  return (
+    <form action={action} className="flex flex-col gap-5" noValidate>
+      <input type="hidden" name="token" value={token} />
+      <p className="max-w-[32ch] text-[14px] leading-relaxed text-ink-2">Press the button to confirm this address belongs to you.</p>
+      <Button type="submit" variant="primary" size="xl" className="w-full" disabled={pending}>
+        {pending ? "Confirming…" : "Confirm email"}
       </Button>
     </form>
   );

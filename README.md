@@ -51,6 +51,9 @@ In development, emails (verification, password reset) go to a database outbox. R
 | `DEMO_EMAIL`, `DEMO_PASSWORD`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | seed only | Demo accounts created by `db:seed` |
 | `CRON_SECRET` | for reminders | Bearer secret for `GET /api/cron/reminders` (schedule every 15 min). Unset disables it |
 | `NEXT_PUBLIC_SW_DEV` | no | `1` registers the service worker in development |
+| `TRUSTED_PROXY_HOPS` | behind a proxy | How many trailing `X-Forwarded-For` entries your own infrastructure appends (default `1`; CDN + load balancer = `2`). Decides which address the per-client rate limits key on; see Security |
+| `FOOD_LOOKUP_BASE_URL` | no | Product database for barcode lookups (default `https://world.openfoodfacts.org`); point it at a stub in tests |
+| `APP_CONTACT_EMAIL` | no | Contact sent in the `User-Agent` of barcode lookups, as Open Food Facts asks |
 
 ## Deploy
 
@@ -67,6 +70,15 @@ npm ci && npm run build && npm run db:migrate && npm start
 4. Set `MAIL_TRANSPORT=resend` with `RESEND_API_KEY`, and set `APP_URL`.
 
 Sessions are httpOnly, SameSite=Lax cookies, marked Secure in production. Serve over HTTPS.
+
+### Security notes for operators
+
+- **Client address and rate limits.** Login, signup, password-reset and email-verification attempts are throttled per client address. The address is read from `X-Forwarded-For`, trusting only the entries appended by your own proxies: the **rightmost** one by default, or the entry `TRUSTED_PROXY_HOPS` from the right (set `2` behind a CDN plus a load balancer, otherwise every visitor shares the balancer's address and signup throttles at 5/hour globally). With **no** reverse proxy the header is client-supplied and a client can mint a fresh bucket per request; the per-account login throttle (20 failed attempts / 15 min) and the per-address caps on reset and "you already have an account" mails hold regardless. Put the app behind a proxy that overwrites or appends to the header.
+- **Login brute force.** 8 attempts per client+email and 20 failures per account in 15 minutes. An attacker who knows an email can lock password login for that account for 15 minutes; existing sessions are unaffected.
+- **Email links.** Verification and reset links are 256-bit single-use tokens stored hashed; the verification link only renders a Confirm button and the token is consumed by the POST, so mail scanners cannot use it up. Reset expires after 1 hour and signs out every device; changing the password signs out every other device.
+- **Signup does not reveal accounts.** Signing up with a taken address answers "check your inbox" and mails that address a note with sign-in and reset links instead of an error. A brand-new address still signs in straight away, so the two outcomes differ by the redirect; make signup verify-first if that distinction matters for your deployment.
+- **Production only.** `/dev/mail` (the outbox viewer) is admins-only outside production and 404 in production; the `datum_test_now` clock override is ignored in production; HSTS is sent only in production, so terminate TLS in front of the app.
+- **Barcode lookups** call `FOOD_LOOKUP_BASE_URL` with the normalised digits of a valid GS1 code only (never raw input), 30 cache misses a minute per person and 12 a minute in total. One person can exhaust the shared minute for everyone; raise the global bucket in `src/app/(app)/nutrition/actions.ts` if you run your own product mirror.
 
 ## Product tour (demo account)
 

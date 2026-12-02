@@ -234,7 +234,9 @@ export class BarcodeSource implements FoodSource {
       fatG: product.per100.fatG,
       barcode: key,
       source: "barcode",
-      externalRef: product.code || key,
+      // The upstream record's own code, only when it looks like one: the body is untrusted and
+      // this column must never carry arbitrary text from a third party.
+      externalRef: /^\d{8,14}$/.test(product.code) ? product.code : key,
       productServingLabel: product.serving?.label ?? null,
       productServingGrams: product.serving?.grams ?? null,
     });
