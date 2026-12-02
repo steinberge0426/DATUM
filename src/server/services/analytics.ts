@@ -60,8 +60,12 @@ export async function trainedLifts(userId: string): Promise<TrainedLift[]> {
 }
 
 export async function strengthSeries(userId: string, exerciseId: string, settings: ResolvedSettings) {
-  const sessions = (await exerciseLog(userId, exerciseId, settings.oneRmFormula)).filter((s) => s.bestE1rmKg != null);
+  const all = await exerciseLog(userId, exerciseId, settings.oneRmFormula);
+  const sessions = all.filter((s) => s.bestE1rmKg != null);
   const chronological = [...sessions].reverse();
+  // One row per workout that trained the lift (newest first), including sessions with no e1RM
+  // (bodyweight or unloaded sets). `at` is the local calendar date of the workout.
+  const rows = all.map((s) => ({ at: dateInTz(s.at, settings.timezone), e1rmKg: s.bestE1rmKg, topKg: s.topWeightKg, topReps: s.topReps }));
   const e1rm = chronological.map((s) => ({ x: s.at, y: s.bestE1rmKg! }));
   const top = chronological.filter((s) => s.topWeightKg != null).map((s) => ({ x: s.at, y: s.topWeightKg! }));
   const current = sessions[0] ?? null;
@@ -76,6 +80,7 @@ export async function strengthSeries(userId: string, exerciseId: string, setting
     bestE1rmKg: best,
     changeKg: current && ref ? current.bestE1rmKg! - ref.bestE1rmKg! : null,
     sessions: sessions.length,
+    rows,
   };
 }
 
@@ -177,7 +182,9 @@ export async function progressOverview(userId: string) {
     settings,
     today,
     totalWorkouts: done.length,
-    weeklyVolume: weeks.map((w, i) => ({ key: w, label: shortDate(w), sub: `Week of ${shortDate(w)}`, value: weeklyVolume[i] })),
+    /** The 12-week range the weekly series covers: first week start through today. */
+    window: { from: weeks[0], to: today },
+    weeklyVolume: weeks.map((w, i) => ({ key: w, label: shortDate(w), sub: `Week of ${shortDate(w)}`, value: weeklyVolume[i], workouts: weeklyCount[i] })),
     weeklyCount: weeks.map((w, i) => ({ key: w, label: shortDate(w), sub: `Week of ${shortDate(w)}`, value: weeklyCount[i] })),
     monthly: months.map((m, i) => ({
       key: m,

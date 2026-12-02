@@ -47,6 +47,9 @@ function workout(): WorkoutState {
         recommendation: null,
         previous: null,
         bests: {},
+        instructions: [],
+        primaryMuscles: ["chest"],
+        secondaryMuscles: [],
         clientUpdatedAt: now - 60_000,
         sets: [1, 2].map((n) => ({
           id: `33333333-3333-4333-8333-33333333333${n}`,

@@ -4,7 +4,13 @@ import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/server/db";
 import { exerciseMedia, exercises, exerciseSubstitutions, type Equipment, type MuscleGroup, type TrackingType } from "@/server/db/schema";
 import { newId } from "@/server/auth/tokens";
-import { toExerciseSummary, thumbnails } from "./program-content";
+import { todayInTz, weekdayName } from "@/domain/dates";
+import { orderedTrainingDays, programProgress } from "@/domain/schedule";
+import { nowDate } from "@/server/clock";
+import { prescriptionFor, toExerciseSummary, thumbnails } from "./program-content";
+import { getProgramWeekDetail } from "./programs";
+import { getSettings } from "./settings";
+import { getActiveEnrollment } from "./today";
 
 /** Exercises visible to a user: published global ones + their own. */
 export function visibleTo(userId: string) {
@@ -159,4 +165,46 @@ function mediaKind(mime: string | null | undefined, url: string): "video" | "gif
 export async function exercisesByIds(userId: string, ids: string[]) {
   if (!ids.length) return [];
   return db.select().from(exercises).where(and(visibleTo(userId), inArray(exercises.id, ids)));
+}
+
+export type ExerciseInProgram = {
+  programName: string;
+  programSlug: string;
+  weekNumber: number;
+  /** One row per time the exercise appears this week; empty when it is not on this week's plan. */
+  rows: {
+    dayName: string;
+    dayNumber: number;
+    /** "Monday": the weekday the lifter trains that day number on; null if the enrollment has no such day. */
+    weekday: string | null;
+    prescription: { sets: number; repsMin: number; repsMax: number; durationSec: number | null } | null;
+    restSec: number | null;
+  }[];
+};
+
+/** Where the exercise sits in the active enrollment's current week. Null without an active enrollment. */
+export async function exerciseInProgram(userId: string, exerciseId: string): Promise<ExerciseInProgram | null> {
+  const settings = await getSettings(userId);
+  const active = await getActiveEnrollment(userId, settings);
+  if (!active) return null;
+  const today = todayInTz(settings.timezone, await nowDate());
+  const { currentWeek } = programProgress(active.schedule, active.program.daysPerWeek, today, active.completed);
+  const week = await getProgramWeekDetail(active.program.id, currentWeek);
+  const weekdays = orderedTrainingDays(active.schedule);
+  const rows: ExerciseInProgram["rows"] = [];
+  for (const d of week?.days ?? []) {
+    for (const e of d.exercises) {
+      if (e.exercise.id !== exerciseId) continue;
+      const p = prescriptionFor(e.sets);
+      const iso = weekdays[d.dayNumber - 1];
+      rows.push({
+        dayName: d.name,
+        dayNumber: d.dayNumber,
+        weekday: iso != null ? weekdayName(iso, true) : null,
+        prescription: p ? { sets: p.sets, repsMin: p.repsMin, repsMax: p.repsMax, durationSec: p.durationSec } : null,
+        restSec: e.restSec,
+      });
+    }
+  }
+  return { programName: active.program.name, programSlug: active.program.slug, weekNumber: currentWeek, rows };
 }

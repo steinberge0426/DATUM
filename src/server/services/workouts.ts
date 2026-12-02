@@ -9,7 +9,7 @@
  *   and reports program progress. Re-finishing returns the stored summary.
  */
 import "server-only";
-import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { db } from "@/server/db";
 import {
   activityEvents,
@@ -28,8 +28,8 @@ import { recommend, incrementFor, percentRecommendation, roundToIncrement, type 
 import { estimateOneRm } from "@/domain/one-rm";
 import { celebratable, detectRecords, RECORD_LABELS, type Bests } from "@/domain/records";
 import { muscleFamilies, sessionTotals, setVolume } from "@/domain/summary";
-import { dateInTz, todayInTz } from "@/domain/dates";
-import { buildSchedule, dateForSlot, nextOpenSlot, slotKey } from "@/domain/schedule";
+import { addDays, dateInTz, todayInTz } from "@/domain/dates";
+import { buildSchedule, dateForSlot, nextOpenSlot, slotForDate, slotKey } from "@/domain/schedule";
 import { formatVolume, formatWeight } from "@/domain/units";
 import { newId } from "@/server/auth/tokens";
 import { getSettings, type ResolvedSettings } from "./settings";
@@ -357,6 +357,9 @@ export async function getWorkoutState(userId: string, workoutId: string): Promis
       bests: ctx.bests.get(ex.id) ?? {},
       sets: sets.filter((s) => s.workoutExerciseId === we.id).map(toSetState),
       clientUpdatedAt: we.clientUpdatedAt?.getTime() ?? we.updatedAt.getTime(),
+      instructions: (ex.instructions ?? []).slice(0, 3),
+      primaryMuscles: ex.primaryMuscles ?? [],
+      secondaryMuscles: ex.secondaryMuscles ?? [],
     };
   });
 
@@ -1182,6 +1185,7 @@ export async function getCompletionSummary(userId: string, workoutId: string): P
 
   let program: CompletionSummary["program"] = null;
   let next: CompletionSummary["next"] = null;
+  let restTomorrow = false;
   if (w.enrollmentId) {
     const enr = (await db.select().from(programEnrollments).where(and(eq(programEnrollments.id, w.enrollmentId), eq(programEnrollments.userId, userId))).limit(1))[0];
     const prog = enr ? (await db.select().from(programs).where(eq(programs.id, enr.programId)).limit(1))[0] : null;
@@ -1197,11 +1201,21 @@ export async function getCompletionSummary(userId: string, workoutId: string): P
         weekCompleted,
         programCompleted: done.size >= prog.durationWeeks * prog.daysPerWeek,
       };
+      // Tomorrow (after the completion date) is a rest day unless the schedule trains on it. Judged
+      // from the schedule alone so an old summary reads the same after later sessions.
+      const tomorrow = slotForDate(sched, addDays(today, 1));
+      restTomorrow = !(tomorrow.inProgram && tomorrow.dayNumber != null);
       const slot = nextOpenSlot(sched, prog.daysPerWeek, today, done) ?? null;
       if (slot) {
         const dayId = await findDay(prog.id, slot.weekNumber, slot.dayNumber);
-        const name = dayId ? (await loadDays([dayId])).get(dayId)?.name : null;
-        next = { name: name ?? `Day ${slot.dayNumber}`, date: slot.date, weekNumber: slot.weekNumber, dayNumber: slot.dayNumber };
+        const nextDay = dayId ? (await loadDays([dayId])).get(dayId) : null;
+        next = {
+          name: nextDay?.name ?? `Day ${slot.dayNumber}`,
+          date: slot.date,
+          weekNumber: slot.weekNumber,
+          dayNumber: slot.dayNumber,
+          headline: nextDay ? await nextHeadline(userId, nextDay.exercises) : null,
+        };
       }
     }
   }
@@ -1218,8 +1232,109 @@ export async function getCompletionSummary(userId: string, workoutId: string): P
     records,
     program,
     next,
+    lifts: await liftDeltas(userId, w),
+    restTomorrow,
     completedAt: w.completedAt!.getTime(),
   };
+}
+
+/**
+ * The next session's lead lift and the load the engine will suggest for it: the first loaded
+ * (weight + reps) exercise of the day, with this workout now part of its history. The program
+ * stores no "main lift" role, so position decides. Null when no load is known yet.
+ */
+async function nextHeadline(userId: string, dayExercises: DayExercise[]): Promise<NonNullable<CompletionSummary["next"]>["headline"]> {
+  const lead = dayExercises.find((e) => e.exercise.trackingType === "weight_reps" && prescriptionFor(e.sets));
+  if (!lead) return null;
+  const ctx = await loadContext(userId, [lead.exercise.id]);
+  const rec = recommendationFor(ctx, lead.exercise, prescriptionFor(lead.sets), lead.sets);
+  return rec?.weightKg != null ? { exerciseName: lead.exercise.name, weightKg: rec.weightKg, reps: rec.reps } : null;
+}
+
+type TopSet = { weightKg: number | null; reps: number | null };
+
+/** Heaviest completed working set; at equal load the one with more reps (the exercise log's rule). */
+function topSetOf(rows: TopSet[]): TopSet | null {
+  let top: TopSet | null = null;
+  for (const r of rows) {
+    if (!top) top = r;
+    else if ((r.weightKg ?? 0) > (top.weightKg ?? 0) || ((r.weightKg ?? 0) === (top.weightKg ?? 0) && (r.reps ?? 0) > (top.reps ?? 0))) top = r;
+  }
+  return top;
+}
+
+/**
+ * Top set per lift in the workout against the previous exposure of that lift: the latest completed
+ * workout started before this one (not merely "another" workout, so an old summary stays true after
+ * later sessions). Sets are grouped by the exercise they were performed on, so a substitution
+ * compares like with like. Lifts without a completed working set are left out.
+ */
+async function liftDeltas(userId: string, w: typeof workouts.$inferSelect): Promise<CompletionSummary["lifts"]> {
+  const mine = await db
+    .select({ exerciseId: workoutSets.exerciseId, weightKg: workoutSets.weightKg, reps: workoutSets.reps, name: exercises.name, slug: exercises.slug })
+    .from(workoutSets)
+    .innerJoin(workoutExercises, eq(workoutExercises.id, workoutSets.workoutExerciseId))
+    .innerJoin(exercises, eq(exercises.id, workoutSets.exerciseId))
+    .where(
+      and(
+        eq(workoutSets.workoutId, w.id),
+        eq(workoutSets.userId, userId),
+        eq(workoutSets.isCompleted, true),
+        isNull(workoutSets.deletedAt),
+        sql`${workoutSets.setType} <> 'warmup'`,
+      ),
+    )
+    .orderBy(asc(workoutExercises.position), asc(workoutSets.position));
+  if (!mine.length) return [];
+  const order: string[] = [];
+  const byExercise = new Map<string, { name: string; slug: string; sets: TopSet[] }>();
+  for (const r of mine) {
+    let g = byExercise.get(r.exerciseId);
+    if (!g) {
+      g = { name: r.name, slug: r.slug, sets: [] };
+      byExercise.set(r.exerciseId, g);
+      order.push(r.exerciseId);
+    }
+    g.sets.push({ weightKg: r.weightKg, reps: r.reps });
+  }
+
+  const earlier = await db
+    .select({ exerciseId: workoutSets.exerciseId, workoutId: workoutSets.workoutId, weightKg: workoutSets.weightKg, reps: workoutSets.reps })
+    .from(workoutSets)
+    .innerJoin(workouts, eq(workouts.id, workoutSets.workoutId))
+    .where(
+      and(
+        eq(workoutSets.userId, userId),
+        inArray(workoutSets.exerciseId, order),
+        eq(workoutSets.isCompleted, true),
+        isNull(workoutSets.deletedAt),
+        sql`${workoutSets.setType} <> 'warmup'`,
+        eq(workouts.userId, userId),
+        eq(workouts.status, "completed"),
+        isNull(workouts.deletedAt),
+        lt(workouts.startedAt, w.startedAt),
+      ),
+    )
+    .orderBy(desc(workouts.startedAt), asc(workoutSets.position));
+  // Only the latest earlier workout per lift counts as "previous".
+  const previous = new Map<string, { workoutId: string; sets: TopSet[] }>();
+  for (const r of earlier) {
+    const p = previous.get(r.exerciseId);
+    if (!p) previous.set(r.exerciseId, { workoutId: r.workoutId, sets: [{ weightKg: r.weightKg, reps: r.reps }] });
+    else if (p.workoutId === r.workoutId) p.sets.push({ weightKg: r.weightKg, reps: r.reps });
+  }
+
+  return order.map((exerciseId) => {
+    const g = byExercise.get(exerciseId)!;
+    const top = topSetOf(g.sets)!;
+    const prev = previous.has(exerciseId) ? topSetOf(previous.get(exerciseId)!.sets) : null;
+    let delta: CompletionSummary["lifts"][number]["delta"];
+    if (!prev) delta = { kind: "first", value: 0 };
+    else if (top.weightKg != null && prev.weightKg != null && Math.abs(top.weightKg - prev.weightKg) > 0.001) delta = { kind: "weight", value: top.weightKg - prev.weightKg };
+    else if (top.reps != null && prev.reps != null && top.reps !== prev.reps) delta = { kind: "reps", value: top.reps - prev.reps };
+    else delta = { kind: "held", value: 0 };
+    return { name: g.name, slug: g.slug, topWeightKg: top.weightKg, topReps: top.reps, delta };
+  });
 }
 
 /** Snapshot for share cards (rendered later as an image). */

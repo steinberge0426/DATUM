@@ -15,7 +15,7 @@ import {
   type EnrollmentSchedule,
   type OverviewDay,
 } from "@/domain/schedule";
-import { incrementFor, percentRecommendation, recommend, type Recommendation } from "@/domain/progression";
+import { incrementFor, isLightExposure, percentRecommendation, recommend, workingSets, type Recommendation } from "@/domain/progression";
 import { getSettings, type ResolvedSettings } from "./settings";
 import { currentBests, recentExposures } from "./exercise-history";
 import { dayNamesForProgram, findDay, loadDays, prescriptionFor, type LoadedDay } from "./program-content";
@@ -56,13 +56,42 @@ export type PlannedExercise = LoadedDay["exercises"][number] & {
   prescription: ReturnType<typeof prescriptionFor>;
 };
 
+/**
+ * The session the home screen shows for a resolved day: today's slot (or the make-up), and on a
+ * rest day, before the program starts or once today is done, the next open session instead.
+ * Every screen that needs "the session the lifter is looking at" goes through this so they agree.
+ */
+export function sessionToShow(resolved: ReturnType<typeof resolveToday>) {
+  return resolved.kind === "done_today" || resolved.kind === "rest" || resolved.kind === "not_started" ? resolved.next : resolved.slot;
+}
+
+/** The lift the home hero leads with: the first loaded (weight + reps) exercise of the session shown. */
+export type HeroLift = {
+  name: string;
+  slug: string;
+  /** The load the engine suggests; null until a load is known (first exposure without an e1RM). */
+  recommendation: { weightKg: number; reps: number } | null;
+  /** Top working set of the last real exposure (date in the user's calendar). */
+  previousTop: { weightKg: number; reps: number; date: string } | null;
+};
+
 export type TodayData = {
   settings: ResolvedSettings;
   today: string;
   activeWorkoutId: string | null;
   enrollment: { id: string; programName: string; programSlug: string; durationWeeks: number; daysPerWeek: number } | null;
   kind: ReturnType<typeof resolveToday>["kind"] | "no_program";
-  day: (Omit<LoadedDay, "exercises"> & { date: string; exercises: PlannedExercise[]; completedWorkoutId: string | null }) | null;
+  day:
+    | (Omit<LoadedDay, "exercises"> & {
+        date: string;
+        exercises: PlannedExercise[];
+        completedWorkoutId: string | null;
+        /** Working sets planned for the session (warm-ups excluded). `estimatedMinutes` comes with the day. */
+        setCount: number;
+      })
+    | null;
+  /** Follows `day`: on a rest day or once today is done it describes the previewed next session. */
+  heroLift: HeroLift | null;
   nextUp: { name: string; date: string; weekNumber: number; dayNumber: number } | null;
   /** Today's finished session, when the plan for today is already done. */
   doneToday: { id: string; name: string } | null;
@@ -89,6 +118,7 @@ export async function getToday(userId: string): Promise<TodayData> {
 
   let kind: TodayData["kind"] = "no_program";
   let day: TodayData["day"] = null;
+  let heroLift: TodayData["heroLift"] = null;
   let nextUp: TodayData["nextUp"] = null;
   let week: TodayData["week"] = [];
   let progress: TodayData["progress"] = null;
@@ -124,7 +154,7 @@ export async function getToday(userId: string): Promise<TodayData> {
       nextUp = { ...resolved.next, name: nameOf(resolved.next.weekNumber, resolved.next.dayNumber) ?? `Day ${resolved.next.dayNumber}` };
     }
     // Show today's slot; on a rest day or once today is done, preview the next session.
-    const target = resolved.kind === "done_today" || resolved.kind === "rest" || resolved.kind === "not_started" ? resolved.next : resolved.slot;
+    const target = sessionToShow(resolved);
     if (resolved.kind === "done_today" && resolved.slot) {
       const doneRow = (
         await db
@@ -170,6 +200,7 @@ export async function getToday(userId: string): Promise<TodayData> {
           ...loaded,
           date: target.date,
           completedWorkoutId: doneRow?.id ?? null,
+          setCount: loaded.exercises.reduce((a, e) => a + e.sets.filter((s) => s.setType !== "warmup").length, 0),
           exercises: loaded.exercises.map((e) => {
             const prescription = prescriptionFor(e.sets);
             const hist = history.get(e.exercise.id) ?? [];
@@ -205,6 +236,23 @@ export async function getToday(userId: string): Promise<TodayData> {
             return { ...e, prescription, recommendation: rec, previousTop };
           }),
         };
+        const hero = day.exercises.find((e) => e.exercise.trackingType === "weight_reps" && e.recommendation);
+        if (hero) {
+          const rec = hero.recommendation!;
+          // `rec.previous` is the top set of the exposure the engine judged (the latest real one:
+          // not a deload, at least one working set), so its date comes from that same exposure.
+          const judged = (history.get(hero.exercise.id) ?? []).find((x) => !isLightExposure(x) && workingSets(x.sets).length > 0);
+          const prev = rec.previous;
+          heroLift = {
+            name: hero.exercise.name,
+            slug: hero.exercise.slug,
+            recommendation: rec.weightKg != null ? { weightKg: rec.weightKg, reps: rec.reps } : null,
+            previousTop:
+              prev && prev.weightKg != null && prev.reps != null && judged
+                ? { weightKg: prev.weightKg, reps: prev.reps, date: dateInTz(judged.date, settings.timezone) }
+                : null,
+          };
+        }
       }
     }
   }
@@ -261,6 +309,7 @@ export async function getToday(userId: string): Promise<TodayData> {
       : null,
     kind,
     day,
+    heroLift,
     nextUp,
     doneToday,
     week,

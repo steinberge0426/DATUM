@@ -4,7 +4,7 @@
  */
 import type { Recommendation } from "@/domain/progression";
 import type { Bests } from "@/domain/records";
-import type { GroupType, SetType, Technique, TechniqueConfig, TrackingType } from "@/server/db/schema";
+import type { GroupType, MuscleGroup, SetType, Technique, TechniqueConfig, TrackingType } from "@/server/db/schema";
 import type { UnitSystem } from "@/domain/units";
 import type { OneRmFormula } from "@/domain/one-rm";
 
@@ -68,6 +68,10 @@ export type WorkoutExerciseState = {
   bests: Bests;
   sets: SetState[];
   clientUpdatedAt: number;
+  /** The exercise's first three how-to steps, so the workout screen can show them without a fetch. */
+  instructions: string[];
+  primaryMuscles: MuscleGroup[];
+  secondaryMuscles: MuscleGroup[];
 };
 
 export type WorkoutState = {
@@ -129,6 +133,27 @@ export type CompletionSummary = {
     reps: number | null;
   }[];
   program: { name: string; weekNumber: number | null; dayNumber: number | null; weekCompleted: boolean; programCompleted: boolean } | null;
-  next: { name: string; date: string; weekNumber: number; dayNumber: number } | null;
+  next: {
+    name: string;
+    date: string;
+    weekNumber: number;
+    dayNumber: number;
+    /** The next session's first loaded lift and the load the engine will suggest for it; null when no load is known yet. */
+    headline: { exerciseName: string; weightKg: number; reps: number } | null;
+  } | null;
+  /**
+   * Top set per lift in this workout against the lift's previous exposure (the latest completed
+   * workout started before this one). `first` = no earlier exposure; `held` = same load and reps.
+   * Values are kg for `weight`, reps for `reps`, 0 otherwise.
+   */
+  lifts: {
+    name: string;
+    slug: string;
+    topWeightKg: number | null;
+    topReps: number | null;
+    delta: { kind: "weight" | "reps" | "held" | "first"; value: number };
+  }[];
+  /** The enrollment schedule has no training day on the day after this workout's completion date. False without an enrollment. */
+  restTomorrow: boolean;
   completedAt: number;
 };

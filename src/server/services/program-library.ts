@@ -3,16 +3,16 @@
  * Builds on programs.ts (catalogue + enrollment) without changing it.
  */
 import "server-only";
-import { and, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/server/db";
-import { profiles, programEnrollments, programs, type Equipment } from "@/server/db/schema";
-import { todayInTz } from "@/domain/dates";
-import { programProgress } from "@/domain/schedule";
-import { EQUIPMENT_LABEL, GOAL_LABEL, LEVEL_LABEL } from "@/lib/format";
+import { profiles, programDays, programEnrollments, programs, programWeeks, type Equipment } from "@/server/db/schema";
+import { todayInTz, weekdayName } from "@/domain/dates";
+import { orderedTrainingDays, programProgress, resolveToday, slotKey, type EnrollmentSchedule } from "@/domain/schedule";
+import { EQUIPMENT_LABEL, GOAL_LABEL, LEVEL_LABEL, relativeDayPhrase } from "@/lib/format";
 import { getProgramDetail, getProgramWeekDetail, listPrograms, scoreProgram } from "./programs";
-import { getActiveEnrollment } from "./today";
+import { getActiveEnrollment, sessionToShow } from "./today";
 import { getSettings } from "./settings";
-import { prescriptionFor } from "./program-content";
+import { dayNamesForProgram, prescriptionFor } from "./program-content";
 import { nowDate } from "@/server/clock";
 
 /** Equipment you can own at home or find in any hotel gym. */
@@ -30,15 +30,120 @@ export type LibraryFilters = {
   maxWeeks?: number;
 };
 
+export type LibraryWeek = { weekNumber: number; name: string | null; isDeload: boolean };
+
+/** "Push — Bench focus" is listed as "Push": the part before the em dash is the day's name. */
+export function shortDayName(name: string) {
+  return name.split(" — ")[0].trim() || name;
+}
+
+/**
+ * Catalogue rows with the week list and week-1 day names each card needs. The extra fields
+ * sit on the row and on `program` (what ProgramCard receives), from two batched queries.
+ */
 export async function libraryPrograms(filters: LibraryFilters) {
-  const rows = await listPrograms({
+  const listed = await listPrograms({
     goal: filters.goal,
     difficulty: filters.level,
     daysPerWeek: filters.days,
     maxWeeks: filters.maxWeeks,
     equipment: filters.equipment === "minimal" ? "minimal" : undefined,
   });
-  return filters.equipment === "full" ? rows.filter((r) => !isMinimalProgram(r.program.equipment)) : rows;
+  const rows = filters.equipment === "full" ? listed.filter((r) => !isMinimalProgram(r.program.equipment)) : listed;
+  const ids = rows.map((r) => r.program.id);
+  const [weekRows, dayRows] = ids.length
+    ? await Promise.all([
+        db
+          .select({ programId: programWeeks.programId, weekNumber: programWeeks.weekNumber, name: programWeeks.name, isDeload: programWeeks.isDeload })
+          .from(programWeeks)
+          .where(inArray(programWeeks.programId, ids))
+          .orderBy(asc(programWeeks.weekNumber)),
+        db
+          .select({ programId: programDays.programId, dayNumber: programDays.dayNumber, name: programDays.name })
+          .from(programDays)
+          .innerJoin(programWeeks, eq(programWeeks.id, programDays.weekId))
+          .where(and(inArray(programDays.programId, ids), eq(programWeeks.weekNumber, 1)))
+          .orderBy(asc(programDays.dayNumber)),
+      ])
+    : [[], []];
+  const weeksByProgram = new Map<string, LibraryWeek[]>();
+  for (const w of weekRows) {
+    const list = weeksByProgram.get(w.programId) ?? [];
+    list.push({ weekNumber: w.weekNumber, name: w.name, isDeload: w.isDeload });
+    weeksByProgram.set(w.programId, list);
+  }
+  const dayNamesByProgram = new Map<string, string[]>();
+  for (const d of dayRows) {
+    const list = dayNamesByProgram.get(d.programId) ?? [];
+    list.push(shortDayName(d.name));
+    dayNamesByProgram.set(d.programId, list);
+  }
+  return rows.map((r) => {
+    const weeks = weeksByProgram.get(r.program.id) ?? [];
+    const dayNames = dayNamesByProgram.get(r.program.id) ?? [];
+    return { ...r, program: { ...r.program, weeks, dayNames }, weeks, dayNames };
+  });
+}
+
+export type LibraryProgram = Awaited<ReturnType<typeof libraryPrograms>>[number];
+
+/** Cell of the home hero's week × day grid. Missed and upcoming slots are both "later". */
+export type HeroCell = "done" | "now" | "later";
+
+export type ProgramHero = {
+  name: string;
+  slug: string;
+  currentWeek: number;
+  totalWeeks: number;
+  done: number;
+  total: number;
+  /** Week-major: weeks × daysPerWeek, index = (weekNumber - 1) * daysPerWeek + (dayNumber - 1). */
+  cells: HeroCell[];
+  /** The session the home page shows (today's, the make-up, or the next one); null once nothing is left. */
+  nextUp: { dayName: string; dayNumber: number; weekNumber: number; relativeDay: "today" | "tomorrow" | string } | null;
+};
+
+/** The active enrollment as the home hero shows it, resolved with the same "today" rule as getToday. */
+export async function currentProgramHero(userId: string): Promise<ProgramHero | null> {
+  const settings = await getSettings(userId);
+  const active = await getActiveEnrollment(userId, settings);
+  if (!active) return null;
+  const today = todayInTz(settings.timezone, await nowDate());
+  const { schedule, completed, program } = active;
+  const progress = programProgress(schedule, program.daysPerWeek, today, completed);
+  const target = sessionToShow(resolveToday(schedule, program.daysPerWeek, today, completed));
+  const cells: HeroCell[] = [];
+  for (let w = 1; w <= program.durationWeeks; w++) {
+    for (let d = 1; d <= program.daysPerWeek; d++) {
+      cells.push(completed.has(slotKey(w, d)) ? "done" : target && target.weekNumber === w && target.dayNumber === d ? "now" : "later");
+    }
+  }
+  let nextUp: ProgramHero["nextUp"] = null;
+  if (target) {
+    const names = await dayNamesForProgram(program.id);
+    const name = names.find((n) => n.weekNumber === target.weekNumber && n.dayNumber === target.dayNumber)?.name;
+    nextUp = {
+      dayName: name ?? `Day ${target.dayNumber}`,
+      dayNumber: target.dayNumber,
+      weekNumber: target.weekNumber,
+      relativeDay: relativeDayPhrase(target.date, today),
+    };
+  }
+  return {
+    name: program.name,
+    slug: program.slug,
+    currentWeek: progress.currentWeek,
+    totalWeeks: program.durationWeeks,
+    done: progress.completed,
+    total: progress.total,
+    cells,
+    nextUp,
+  };
+}
+
+/** Day number -> weekday name ("Monday") from the weekdays the lifter chose when enrolling. */
+export function weekdayByDay(schedule: Pick<EnrollmentSchedule, "trainingWeekdays" | "weekStartsOn">): Record<number, string> {
+  return Object.fromEntries(orderedTrainingDays(schedule).map((iso, i) => [i + 1, weekdayName(iso, true)]));
 }
 
 /** The user's current (active) enrollment, without schedule maths. */
@@ -63,6 +168,9 @@ export async function programPage(userId: string, slug: string) {
   const today = todayInTz(settings.timezone, await nowDate());
   const active = await getActiveEnrollment(userId, settings);
   const enrolledHere = active?.program.id === detail.program.id;
+  const here = enrolledHere && active ? active : null;
+  const progress = here ? programProgress(here.schedule, here.program.daysPerWeek, today, here.completed) : null;
+  const resolved = here ? resolveToday(here.schedule, here.program.daysPerWeek, today, here.completed) : null;
   return {
     ...detail,
     settings,
@@ -77,7 +185,23 @@ export async function programPage(userId: string, slug: string) {
         }
       : null,
     enrolledHere,
-    progress: enrolledHere && active ? programProgress(active.schedule, active.program.daysPerWeek, today, active.completed) : null,
+    progress,
+    /**
+     * Today's own slot (or the make-up offered today) with how today resolved, plus the weekday of
+     * every day number. Null unless enrolled in this program; week/day null on a rest day, before
+     * the program starts and after it ends. The next session lives in currentProgramHero().nextUp.
+     */
+    todaySlot:
+      here && resolved
+        ? {
+            weekNumber: resolved.slot?.weekNumber ?? null,
+            dayNumber: resolved.slot?.dayNumber ?? null,
+            kind: resolved.kind,
+            weekdayByDay: weekdayByDay(here.schedule),
+          }
+        : null,
+    /** The enrollment's current week in programWeek() shape; null unless enrolled in this program. */
+    currentWeek: here && progress ? await programWeek(detail.program.id, progress.currentWeek) : null,
   };
 }
 
