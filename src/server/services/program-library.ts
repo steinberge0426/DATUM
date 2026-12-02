@@ -115,7 +115,8 @@ export async function currentProgramHero(userId: string): Promise<ProgramHero | 
   const cells: HeroCell[] = [];
   for (let w = 1; w <= program.durationWeeks; w++) {
     for (let d = 1; d <= program.daysPerWeek; d++) {
-      cells.push(completed.has(slotKey(w, d)) ? "done" : target && target.weekNumber === w && target.dayNumber === d ? "now" : "later");
+      // Every open workout of the week being trained is outlined (the board's "this week"), not just the next slot.
+      cells.push(completed.has(slotKey(w, d)) ? "done" : target && target.weekNumber === w ? "now" : "later");
     }
   }
   let nextUp: ProgramHero["nextUp"] = null;

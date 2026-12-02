@@ -86,7 +86,7 @@ describe("home: hero lift and program grid", () => {
     setClock(d(7)); // Monday of week 2
     const hero = (await currentProgramHero(user.id))!;
     expect(hero).toMatchObject({ name: "Hero Program", slug: "hero-prog", currentWeek: 2, totalWeeks: 2, done: 3, total: 6 });
-    expect(hero.cells).toEqual(["done", "done", "done", "now", "later", "later"]);
+    expect(hero.cells).toEqual(["done", "done", "done", "now", "now", "now"]);
     expect(hero.nextUp).toEqual({ dayName: "Push — Bench focus", dayNumber: 1, weekNumber: 2, relativeDay: "today" });
     expect(await currentProgramHero(loner.id)).toBeNull();
 
@@ -111,7 +111,7 @@ describe("home: hero lift and program grid", () => {
     const { currentProgramHero } = await import("@/server/services/program-library");
     setClock(d(9)); // Wednesday of week 2: Monday and Tuesday were missed
     const hero = (await currentProgramHero(user.id))!;
-    expect(hero.cells).toEqual(["done", "done", "done", "now", "later", "later"]);
+    expect(hero.cells).toEqual(["done", "done", "done", "now", "now", "now"]);
     expect(hero.nextUp).toEqual({ dayName: "Push — Bench focus", weekNumber: 2, dayNumber: 1, relativeDay: "Mon, Aug 10" });
     setClock(d(7));
   });
