@@ -99,18 +99,23 @@ test("beating a stored best is a PR everywhere, exactly once", async ({ page, cl
     await expect(recent).toContainText("01.09");
 
     await page.goto("/exercises/barbell-bench-press");
+    // The hero and its two pills share one <dl>: estimated 1-rep max, then the bests.
     const stats = page.locator("dl").first();
-    await expect(stats).toContainText(/Current e1RM\s*60\s*kg/);
-    await expect(stats).toContainText(/Best e1RM\s*60\s*kg/);
-    await expect(stats).toContainText(/Heaviest set\s*50×6/);
-    await expect(page.getByRole("img", { name: /estimated 1RM/i }).first()).toBeVisible();
-    await expect(page.getByRole("heading", { name: /Records/ }).first()).toBeVisible();
+    await expect(stats).toContainText(/Estimated 1-rep max\s*60\s*kg/i);
+    await expect(stats).toContainText(/Best 1-rep max\s*60\s*kg/i);
+    await expect(stats).toContainText(/Heaviest set\s*50 kg × 6 reps/i);
+    // On a phone the chart and the records sit behind the HISTORY / RECORDS switch.
+    const sections = page.getByRole("group", { name: "Exercise sections" });
+    if (await sections.isVisible()) await sections.getByRole("button", { name: "History" }).click();
+    await expect(page.getByRole("img", { name: /estimated 1-rep max/i }).first()).toBeVisible();
+    if (await sections.isVisible()) await sections.getByRole("button", { name: "Records" }).click();
+    await expect(page.getByRole("heading", { name: /^Records$/ }).first()).toBeVisible();
 
     await page.goto("/progress?exercise=barbell-bench-press");
-    await expect(page.getByText(/Est\. 1RM\s*60\s*kg/)).toBeVisible();
-    await expect(page.locator("main").getByText("Best e1RM")).toBeVisible();
-    await expect(page.getByRole("img", { name: /Barbell Bench Press: estimated 1RM/ })).toBeVisible();
-    await expect(page.getByText(/Last top set\s*50 × 6/)).toBeVisible();
+    await expect(page.getByText(/Estimated 1-rep max\s*60\s*kg/i)).toBeVisible();
+    await expect(page.locator("main").getByText("Best 1-rep max")).toBeVisible();
+    await expect(page.getByRole("img", { name: /Barbell Bench Press, estimated 1-rep max/ })).toBeVisible();
+    await expect(page.getByText(/Last top set\s*50 kg × 6 reps/)).toBeVisible();
     await expect(exerciseCard(page, BENCH)).toHaveCount(0);
   });
 });

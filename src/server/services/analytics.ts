@@ -17,23 +17,32 @@ import { getActiveEnrollment } from "./today";
 import { exerciseLog, headlineRecords } from "./history";
 import { now, nowDate } from "@/server/clock";
 
-const completedBy = (userId: string) =>
-  and(eq(workouts.userId, userId), eq(workouts.status, "completed"), isNull(workouts.deletedAt));
+const completedBy = (userId: string) => and(eq(workouts.userId, userId), eq(workouts.status, "completed"), isNull(workouts.deletedAt));
 
 /* ------------------------------------------------------------------ */
 /* Strength                                                            */
 /* ------------------------------------------------------------------ */
 
-export type TrainedLift = { id: string; slug: string; name: string; sessions: number; lastAt: number };
+export type TrainedLift = {
+  id: string;
+  slug: string;
+  name: string;
+  sessions: number;
+  maxKg: number;
+  lastAt: number;
+  barbell: boolean;
+};
 
-/** Loaded lifts the user has logged, most-trained first. */
+/** Loaded lifts the user has logged: barbell lifts first, heaviest first. */
 export async function trainedLifts(userId: string): Promise<TrainedLift[]> {
   const rows = await db
     .select({
       id: exercises.id,
       slug: exercises.slug,
       name: exercises.name,
+      equipment: exercises.equipment,
       sessions: sql<number>`count(distinct ${workoutSets.workoutId})`,
+      maxKg: sql<number>`max(${workoutSets.weightKg})`,
       lastAt: sql<number>`max(${workouts.startedAt})`,
     })
     .from(workoutSets)
@@ -53,10 +62,19 @@ export async function trainedLifts(userId: string): Promise<TrainedLift[]> {
         completedBy(userId),
       ),
     )
-    .groupBy(exercises.id, exercises.slug, exercises.name);
+    .groupBy(exercises.id, exercises.slug, exercises.name, exercises.equipment);
+  // The barbell lifts lead the picker (the numbers a lifter tracks), heaviest first; accessories follow.
   return rows
-    .map((r) => ({ ...r, sessions: Number(r.sessions), lastAt: Number(r.lastAt) }))
-    .sort((a, b) => b.sessions - a.sessions || b.lastAt - a.lastAt || a.name.localeCompare(b.name));
+    .map((r) => ({
+      id: r.id,
+      slug: r.slug,
+      name: r.name,
+      sessions: Number(r.sessions),
+      maxKg: Number(r.maxKg),
+      lastAt: Number(r.lastAt),
+      barbell: r.equipment === "barbell",
+    }))
+    .sort((a, b) => Number(b.barbell) - Number(a.barbell) || b.maxKg - a.maxKg || b.sessions - a.sessions || b.lastAt - a.lastAt || a.name.localeCompare(b.name));
 }
 
 export async function strengthSeries(userId: string, exerciseId: string, settings: ResolvedSettings) {
@@ -65,7 +83,12 @@ export async function strengthSeries(userId: string, exerciseId: string, setting
   const chronological = [...sessions].reverse();
   // One row per workout that trained the lift (newest first), including sessions with no e1RM
   // (bodyweight or unloaded sets). `at` is the local calendar date of the workout.
-  const rows = all.map((s) => ({ at: dateInTz(s.at, settings.timezone), e1rmKg: s.bestE1rmKg, topKg: s.topWeightKg, topReps: s.topReps }));
+  const rows = all.map((s) => ({
+    at: dateInTz(s.at, settings.timezone),
+    e1rmKg: s.bestE1rmKg,
+    topKg: s.topWeightKg,
+    topReps: s.topReps,
+  }));
   const e1rm = chronological.map((s) => ({ x: s.at, y: s.bestE1rmKg! }));
   const top = chronological.filter((s) => s.topWeightKg != null).map((s) => ({ x: s.at, y: s.topWeightKg! }));
   const current = sessions[0] ?? null;
@@ -103,7 +126,12 @@ export async function progressOverview(userId: string) {
 
   const [done, active] = await Promise.all([
     db
-      .select({ startedAt: workouts.startedAt, completedAt: workouts.completedAt, vol: workouts.totalVolumeKg, sets: workouts.totalSets })
+      .select({
+        startedAt: workouts.startedAt,
+        completedAt: workouts.completedAt,
+        vol: workouts.totalVolumeKg,
+        sets: workouts.totalSets,
+      })
       .from(workouts)
       .where(completedBy(userId)),
     getActiveEnrollment(userId, settings),
@@ -115,29 +143,42 @@ export async function progressOverview(userId: string) {
     sets: w.sets ?? 0,
   }));
 
-  const weeklyVolume = sumByWeek(dated.map((d) => ({ date: d.date, value: d.vol })), weeks, wso);
-  const weeklyCount = sumByWeek(dated.map((d) => ({ date: d.date, value: 1 })), weeks, wso);
-  const monthlyVolume = sumByMonth(dated.map((d) => ({ date: d.date, value: d.vol })), months);
-  const monthlyCount = sumByMonth(dated.map((d) => ({ date: d.date, value: 1 })), months);
-  const monthlySets = sumByMonth(dated.map((d) => ({ date: d.date, value: d.sets })), months);
+  const weeklyVolume = sumByWeek(
+    dated.map((d) => ({ date: d.date, value: d.vol })),
+    weeks,
+    wso,
+  );
+  const weeklyCount = sumByWeek(
+    dated.map((d) => ({ date: d.date, value: 1 })),
+    weeks,
+    wso,
+  );
+  const monthlyVolume = sumByMonth(
+    dated.map((d) => ({ date: d.date, value: d.vol })),
+    months,
+  );
+  const monthlyCount = sumByMonth(
+    dated.map((d) => ({ date: d.date, value: 1 })),
+    months,
+  );
+  const monthlySets = sumByMonth(
+    dated.map((d) => ({ date: d.date, value: d.sets })),
+    months,
+  );
 
   // Working sets per muscle family, this week vs last.
   const since = parseISODate(addDays(lastWeek, -2));
   const setRows = await db
-    .select({ startedAt: workouts.startedAt, completedAt: workouts.completedAt, primary: exercises.primaryMuscles, secondary: exercises.secondaryMuscles })
+    .select({
+      startedAt: workouts.startedAt,
+      completedAt: workouts.completedAt,
+      primary: exercises.primaryMuscles,
+      secondary: exercises.secondaryMuscles,
+    })
     .from(workoutSets)
     .innerJoin(workouts, eq(workouts.id, workoutSets.workoutId))
     .innerJoin(exercises, eq(exercises.id, workoutSets.exerciseId))
-    .where(
-      and(
-        eq(workoutSets.userId, userId),
-        eq(workoutSets.isCompleted, true),
-        isNull(workoutSets.deletedAt),
-        sql`${workoutSets.setType} <> 'warmup'`,
-        gte(workouts.startedAt, since),
-        completedBy(userId),
-      ),
-    );
+    .where(and(eq(workoutSets.userId, userId), eq(workoutSets.isCompleted, true), isNull(workoutSets.deletedAt), sql`${workoutSets.setType} <> 'warmup'`, gte(workouts.startedAt, since), completedBy(userId)));
   const famThis = new Map<string, number>();
   const famLast = new Map<string, number>();
   let setsThis = 0;
@@ -156,9 +197,7 @@ export async function progressOverview(userId: string) {
       if (!primaryFams.has(fam)) target.set(fam, (target.get(fam) ?? 0) + 0.5);
     }
   }
-  const families = [...new Set([...famThis.keys(), ...famLast.keys()])].sort(
-    (a, b) => (famThis.get(b) ?? 0) - (famThis.get(a) ?? 0) || (famLast.get(b) ?? 0) - (famLast.get(a) ?? 0) || a.localeCompare(b),
-  );
+  const families = [...new Set([...famThis.keys(), ...famLast.keys()])].sort((a, b) => (famThis.get(b) ?? 0) - (famThis.get(a) ?? 0) || (famLast.get(b) ?? 0) - (famLast.get(a) ?? 0) || a.localeCompare(b));
 
   const program = active
     ? (() => {
@@ -184,8 +223,19 @@ export async function progressOverview(userId: string) {
     totalWorkouts: done.length,
     /** The 12-week range the weekly series covers: first week start through today. */
     window: { from: weeks[0], to: today },
-    weeklyVolume: weeks.map((w, i) => ({ key: w, label: shortDate(w), sub: `Week of ${shortDate(w)}`, value: weeklyVolume[i], workouts: weeklyCount[i] })),
-    weeklyCount: weeks.map((w, i) => ({ key: w, label: shortDate(w), sub: `Week of ${shortDate(w)}`, value: weeklyCount[i] })),
+    weeklyVolume: weeks.map((w, i) => ({
+      key: w,
+      label: shortDate(w),
+      sub: `Week of ${shortDate(w)}`,
+      value: weeklyVolume[i],
+      workouts: weeklyCount[i],
+    })),
+    weeklyCount: weeks.map((w, i) => ({
+      key: w,
+      label: shortDate(w),
+      sub: `Week of ${shortDate(w)}`,
+      value: weeklyCount[i],
+    })),
     monthly: months.map((m, i) => ({
       key: m,
       label: monthLabel(m, { month: "short" }),
@@ -195,8 +245,16 @@ export async function progressOverview(userId: string) {
       sets: monthlySets[i],
     })),
     muscleSets: {
-      thisWeek: families.map((f) => ({ key: f, label: f, value: famThis.get(f) ?? 0 })),
-      lastWeek: families.map((f) => ({ key: f, label: f, value: famLast.get(f) ?? 0 })),
+      thisWeek: families.map((f) => ({
+        key: f,
+        label: f,
+        value: famThis.get(f) ?? 0,
+      })),
+      lastWeek: families.map((f) => ({
+        key: f,
+        label: f,
+        value: famLast.get(f) ?? 0,
+      })),
       totalThis: setsThis,
       totalLast: setsLast,
     },
@@ -215,10 +273,22 @@ export async function progressOverview(userId: string) {
 /* Personal records                                                    */
 /* ------------------------------------------------------------------ */
 
-export type BestRecord = { value: number; weightKg: number | null; reps: number | null; achievedAt: number; workoutId: string | null };
+export type BestRecord = {
+  value: number;
+  weightKg: number | null;
+  reps: number | null;
+  achievedAt: number;
+  workoutId: string | null;
+};
 
 export type ExerciseRecords = {
-  exercise: { id: string; slug: string; name: string; trackingType: string; deleted: boolean };
+  exercise: {
+    id: string;
+    slug: string;
+    name: string;
+    trackingType: string;
+    deleted: boolean;
+  };
   est1rm: BestRecord | null;
   maxWeight: BestRecord | null;
   maxReps: BestRecord | null;
@@ -227,27 +297,56 @@ export type ExerciseRecords = {
 };
 
 function bestOf(rows: (typeof personalRecords.$inferSelect)[], kind: RecordKind): BestRecord | null {
-  let best: (typeof personalRecords.$inferSelect) | null = null;
+  let best: typeof personalRecords.$inferSelect | null = null;
   for (const r of rows) {
     if (r.kind !== kind) continue;
     if (!best || r.value > best.value || (r.value === best.value && r.achievedAt < best.achievedAt)) best = r;
   }
-  return best ? { value: best.value, weightKg: best.weightKg, reps: best.reps, achievedAt: best.achievedAt.getTime(), workoutId: best.workoutId } : null;
+  return best
+    ? {
+        value: best.value,
+        weightKg: best.weightKg,
+        reps: best.reps,
+        achievedAt: best.achievedAt.getTime(),
+        workoutId: best.workoutId,
+      }
+    : null;
 }
 
 /** Current bests per exercise plus the timeline of improvements, newest first. */
 export async function recordsOverview(userId: string, opts: { exerciseId?: string; timelineLimit?: number } = {}) {
   const rows = await db
-    .select({ pr: personalRecords, ex: { id: exercises.id, slug: exercises.slug, name: exercises.name, trackingType: exercises.trackingType, deletedAt: exercises.deletedAt } })
+    .select({
+      pr: personalRecords,
+      ex: {
+        id: exercises.id,
+        slug: exercises.slug,
+        name: exercises.name,
+        trackingType: exercises.trackingType,
+        deletedAt: exercises.deletedAt,
+      },
+    })
     .from(personalRecords)
     .innerJoin(exercises, eq(exercises.id, personalRecords.exerciseId))
     .where(and(eq(personalRecords.userId, userId), opts.exerciseId ? eq(personalRecords.exerciseId, opts.exerciseId) : undefined))
     .orderBy(desc(personalRecords.achievedAt));
 
-  const byExercise = new Map<string, { ex: ExerciseRecords["exercise"]; rows: (typeof personalRecords.$inferSelect)[] }>();
+  const byExercise = new Map<
+    string,
+    {
+      ex: ExerciseRecords["exercise"];
+      rows: (typeof personalRecords.$inferSelect)[];
+    }
+  >();
   for (const r of rows) {
     const g = byExercise.get(r.ex.id) ?? {
-      ex: { id: r.ex.id, slug: r.ex.slug, name: r.ex.name, trackingType: r.ex.trackingType, deleted: r.ex.deletedAt != null },
+      ex: {
+        id: r.ex.id,
+        slug: r.ex.slug,
+        name: r.ex.name,
+        trackingType: r.ex.trackingType,
+        deleted: r.ex.deletedAt != null,
+      },
       rows: [],
     };
     g.rows.push(r.pr);

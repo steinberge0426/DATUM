@@ -1,20 +1,40 @@
 "use client";
 
 /**
- * Lightweight SVG charts: one axis, thin marks, recessive grid, crosshair/tooltip on
- * hover and touch, and a data table for screen readers and anyone who prefers numbers.
+ * Lightweight SVG charts the way the plasma-glow boards draw them: 2 px lines, a hairline grid,
+ * 10 px / 600 labels in the quiet grey, a legend as the figure's caption and the numbers behind the
+ * picture in a soft data table that stays collapsed behind "Show data table" (owner decision).
  *
- * Colour: single-series charts use the brand signal. Multi-series charts take hues
- * from CATEGORICAL in fixed order (validated for CVD separation on the dark surface).
+ * Colour: single-series charts use the brand signal. Multi-series charts take hues from
+ * CATEGORICAL in fixed order (validated for CVD separation on the dark surface).
  */
 import { useId, useRef, useState, useEffect, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { Cell, DataTable, TableRow, TimedRow, type Column } from "@/components/ui/data-table";
+import type { HotRowState } from "@/components/ui/rows";
 
 export const CATEGORICAL = ["#3d7eff", "#d95926", "#199e70", "#c98500", "#d55181"];
 export const SIGNAL = "var(--color-signal)";
 
 export type Point = { x: number; y: number };
-export type Series = { id: string; name: string; points: Point[]; color?: string };
+export type Series = {
+  id: string;
+  name: string;
+  points: Point[];
+  color?: string;
+};
+
+/** The numbers behind a chart: column heads and one soft row per record, optionally time-stated. */
+export type ChartTable = {
+  label: string;
+  columns: readonly Column[];
+  rows: { key: string; cells: ReactNode[]; state?: HotRowState }[];
+};
+
+const AXIS_TEXT = "fill-[var(--text-2)] text-[10px] font-semibold tnum";
+/** A 13 px date cell and a 16 px figure cell, the two cell styles every board table uses. */
+export const TABLE_DATE = "text-[13px] font-semibold text-iron-200 tnum";
+export const TABLE_FIGURE = "text-[16px] font-extrabold leading-none font-semicondensed tnum";
 
 function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null);
@@ -47,37 +67,88 @@ export function niceTicks(min: number, max: number, count = 4): number[] {
   return ticks;
 }
 
-export const compact = (n: number) =>
-  Math.abs(n) >= 10_000 ? `${Math.round(n / 1000)}K` : new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(n);
+export const compact = (n: number) => (Math.abs(n) >= 10_000 ? `${Math.round(n / 1000)}K` : new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(n));
 
-const dayFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+const dayFmt = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+});
 export const fmtDay = (ms: number) => dayFmt.format(ms);
 
-function ChartFrame({ title, summary, table, children, className }: { title: string; summary?: ReactNode; table: ReactNode; children: ReactNode; className?: string }) {
+/**
+ * The figure around a chart: the legend (one 14 × 3 swatch per series) and a right-hand note as
+ * its caption, the plot, then the collapsed data table. The table is not rendered while closed so
+ * it stays out of the accessibility tree.
+ */
+export function ChartFrame({ title, legend, caption, table, children, className }: { title: string; legend?: { name: string; color: string }[]; caption?: ReactNode; table: ChartTable; children: ReactNode; className?: string }) {
+  const [open, setOpen] = useState(false);
+  const tableId = `${useId().replace(/:/g, "")}-table`;
+  const hasCaption = Boolean((legend && legend.length > 0) || caption);
   return (
     <figure className={cn("min-w-0", className)}>
-      {summary ? <figcaption className="mb-3">{summary}</figcaption> : <figcaption className="sr-only">{title}</figcaption>}
-      {children}
-      <details className="mt-2 text-xs text-ink-3">
-        <summary className="cursor-pointer select-none hover:text-ink-2">Show data table</summary>
-        <div className="mt-2 max-h-64 overflow-auto rounded-soft border border-line">{table}</div>
-      </details>
+      {hasCaption ? (
+        <figcaption className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-meta text-ink-2">
+          {legend?.map((l) => (
+            <span key={l.name} className="inline-flex items-center gap-1.5">
+              <span aria-hidden className="h-[3px] w-3.5 rounded-bar" style={{ background: l.color }} />
+              {l.name}
+            </span>
+          ))}
+          {caption ? <span className={cn(legend && legend.length > 0 && "ml-auto")}>{caption}</span> : null}
+        </figcaption>
+      ) : (
+        <figcaption className="sr-only">{title}</figcaption>
+      )}
+      <div className={cn(hasCaption && "mt-2.5")}>{children}</div>
+      <button type="button" aria-expanded={open} aria-controls={tableId} onClick={() => setOpen((o) => !o)} className="-ml-1 mt-0.5 inline-flex h-11 items-center rounded-soft px-1 text-hint text-ink-2 hover:text-ink">
+        {open ? "Hide data table" : "Show data table"}
+      </button>
+      {open ? (
+        <div id={tableId} className="mb-1.5">
+          <DataTable as="ol" label={table.label} columns={table.columns}>
+            {table.rows.map((r) => {
+              const cells = r.cells.map((c, i) => (
+                <Cell key={table.columns[i]?.key ?? i} column={table.columns[i]} data-num={r.state && i > 0 ? "" : undefined}>
+                  {c}
+                </Cell>
+              ));
+              const rowClass = "min-h-[50px] text-center whitespace-nowrap";
+              return r.state ? (
+                <TimedRow key={r.key} columns={table.columns} state={r.state} className={rowClass}>
+                  {cells}
+                </TimedRow>
+              ) : (
+                <TableRow key={r.key} columns={table.columns} className={rowClass}>
+                  {cells}
+                </TableRow>
+              );
+            })}
+          </DataTable>
+        </div>
+      ) : null}
     </figure>
   );
 }
 
+function Empty({ text }: { text: string }) {
+  return <div className="grid h-40 place-items-center rounded-soft border border-dashed border-line-strong text-sm text-ink-3">{text}</div>;
+}
+
 /* ------------------------------------------------------------------ */
-/* Line / area chart over time                                         */
+/* Line chart over time                                                */
 /* ------------------------------------------------------------------ */
 
 export function LineChart({
   series,
   title,
-  height = 220,
+  height = 200,
   yFormat = (v) => compact(v),
   xFormat = fmtDay,
-  area = true,
+  caption,
   summary,
+  legend,
+  table,
+  xDomain,
   zeroBased = false,
   emptyText = "Not enough data yet.",
 }: {
@@ -86,26 +157,36 @@ export function LineChart({
   height?: number;
   yFormat?: (v: number) => string;
   xFormat?: (ms: number) => string;
-  area?: boolean;
+  /** The right-hand note in the caption ("lb per workout"). */
+  caption?: ReactNode;
+  /** @deprecated alias of `caption`, kept for the callers the boards have not reached yet. */
   summary?: ReactNode;
+  /** Show the series key; defaults to on when there is more than one series. */
+  legend?: boolean;
+  /** The numbers behind the chart; defaults to one row per date with a column per series. */
+  table?: ChartTable;
+  /** Stretch the x axis to this range (ms) so the plot spans the period the heading names. */
+  xDomain?: [number, number];
   zeroBased?: boolean;
   emptyText?: string;
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
-  const gid = useId().replace(/:/g, "");
   const [hover, setHover] = useState<number | null>(null);
   const multi = series.length > 1;
-  const colored = series.map((s, i) => ({ ...s, color: s.color ?? (multi ? CATEGORICAL[i % CATEGORICAL.length] : SIGNAL) }));
+  const colored = series.map((s, i) => ({
+    ...s,
+    color: s.color ?? (multi ? CATEGORICAL[i % CATEGORICAL.length] : SIGNAL),
+  }));
   const all = colored.flatMap((s) => s.points);
-  const pad = { l: 44, r: 16, t: 12, b: 26 };
+  const pad = { l: 42, r: 8, t: 12, b: 25 };
 
   const geo = (() => {
     if (!all.length || width < 50) return null;
     const xs = all.map((p) => p.x);
     const ys = all.map((p) => p.y);
-    const xMin = Math.min(...xs);
-    const xMax = Math.max(...xs);
-    const ticks = niceTicks(zeroBased ? 0 : Math.min(...ys), Math.max(...ys), 4);
+    const xMin = Math.min(...xs, xDomain?.[0] ?? Infinity);
+    const xMax = Math.max(...xs, xDomain?.[1] ?? -Infinity);
+    const ticks = niceTicks(zeroBased ? 0 : Math.min(...ys), Math.max(...ys), 3);
     const yMin = ticks[0];
     const yMax = ticks[ticks.length - 1];
     const iw = width - pad.l - pad.r;
@@ -119,33 +200,28 @@ export function LineChart({
   // Unique x positions for crosshair snapping
   const xsUnique = [...new Set(all.map((p) => p.x))].sort((a, b) => a - b);
 
-  const table = (
-    <table className="w-full text-left">
-      <thead className="bg-surface-2 text-ink-2">
-        <tr>
-          <th className="px-2 py-1 font-medium">Date</th>
-          {colored.map((s) => (
-            <th key={s.id} className="px-2 py-1 font-medium">{s.name}</th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {xsUnique.map((x) => (
-          <tr key={x} className="border-t border-line">
-            <td className="px-2 py-1">{xFormat(x)}</td>
-            {colored.map((s) => {
-              const p = s.points.find((q) => q.x === x);
-              return <td key={s.id} className="px-2 py-1 tnum">{p ? yFormat(p.y) : "—"}</td>;
-            })}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
+  const defaultTable: ChartTable = {
+    label: `${title}, as a table`,
+    columns: [{ key: "date", head: "Date" }, ...colored.map((s) => ({ key: s.id, head: s.name }))],
+    rows: xsUnique.map((x) => ({
+      key: String(x),
+      cells: [
+        <span key="d" className={TABLE_DATE}>
+          {xFormat(x)}
+        </span>,
+        ...colored.map((s) => {
+          const p = s.points.find((q) => q.x === x);
+          return (
+            <span key={s.id} className={TABLE_FIGURE}>
+              {p ? yFormat(p.y) : "—"}
+            </span>
+          );
+        }),
+      ],
+    })),
+  };
 
-  if (!all.length) {
-    return <div className="grid h-40 place-items-center rounded-soft border border-dashed border-line-strong text-sm text-ink-3">{emptyText}</div>;
-  }
+  if (!all.length) return <Empty text={emptyText} />;
 
   const hx = hover != null ? xsUnique[hover] : null;
 
@@ -165,17 +241,7 @@ export function LineChart({
   }
 
   return (
-    <ChartFrame title={title} summary={summary} table={table}>
-      {multi ? (
-        <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2" aria-label="Legend">
-          {colored.map((s) => (
-            <li key={s.id} className="flex items-center gap-1.5">
-              <span className="h-0.5 w-4" style={{ background: s.color }} aria-hidden />
-              {s.name}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+    <ChartFrame title={title} legend={(legend ?? multi) ? colored.map((s) => ({ name: s.name, color: s.color })) : undefined} caption={caption ?? summary} table={table ?? defaultTable}>
       <div ref={ref} className="relative w-full" style={{ height }}>
         {geo ? (
           <svg
@@ -183,43 +249,33 @@ export function LineChart({
             height={height}
             role="img"
             aria-label={title}
-            className="touch-pan-y overflow-visible"
+            className="block touch-pan-y overflow-visible"
             onPointerMove={(e) => onMove(e.clientX, e.currentTarget.getBoundingClientRect())}
             onPointerDown={(e) => onMove(e.clientX, e.currentTarget.getBoundingClientRect())}
             onPointerLeave={() => setHover(null)}
           >
-            <defs>
-              {colored.map((s, i) => (
-                <linearGradient key={s.id} id={`${gid}-a${i}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={s.color} stopOpacity={0.14} />
-                  <stop offset="100%" stopColor={s.color} stopOpacity={0} />
-                </linearGradient>
-              ))}
-            </defs>
             {geo.ticks.map((t) => (
               <g key={t}>
                 <line x1={pad.l} x2={width - pad.r} y1={geo.sy(t)} y2={geo.sy(t)} stroke="var(--line)" strokeWidth={1} />
-                <text x={pad.l - 8} y={geo.sy(t)} dy="0.32em" textAnchor="end" className="fill-[var(--text-3)] text-[11px] tnum">
+                <text x={pad.l - 14} y={geo.sy(t)} dy="0.35em" textAnchor="end" className={AXIS_TEXT}>
                   {yFormat(t)}
                 </text>
               </g>
             ))}
             {geo.xTicks.map((t, i) => (
-              <text key={i} x={geo.sx(t)} y={height - 6} textAnchor={i === 0 ? "start" : i === geo.xTicks.length - 1 ? "end" : "middle"} className="fill-[var(--text-3)] text-[11px]">
+              <text key={i} x={geo.sx(t)} y={height - 5} textAnchor={i === 0 ? "start" : i === geo.xTicks.length - 1 ? "end" : "middle"} className={AXIS_TEXT}>
                 {xFormat(t)}
               </text>
             ))}
-            {colored.map((s, i) => {
+            {colored.map((s) => {
               const pts = [...s.points].sort((a, b) => a.x - b.x);
               if (!pts.length) return null;
               const d = pts.map((p, j) => `${j ? "L" : "M"}${geo.sx(p.x).toFixed(1)},${geo.sy(p.y).toFixed(1)}`).join("");
               const last = pts[pts.length - 1];
               return (
                 <g key={s.id}>
-                  {area && !multi ? <path d={`${d}L${geo.sx(last.x)},${pad.t + geo.ih}L${geo.sx(pts[0].x)},${pad.t + geo.ih}Z`} fill={`url(#${gid}-a${i})`} /> : null}
                   <path d={d} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-                  {pts.length === 1 ? <circle cx={geo.sx(last.x)} cy={geo.sy(last.y)} r={4} fill={s.color} stroke="var(--surface)" strokeWidth={2} /> : null}
-                  <circle cx={geo.sx(last.x)} cy={geo.sy(last.y)} r={4} fill={s.color} stroke="var(--surface)" strokeWidth={2} />
+                  <circle cx={geo.sx(last.x)} cy={geo.sy(last.y)} r={3.5} fill={s.color} />
                 </g>
               );
             })}
@@ -228,7 +284,7 @@ export function LineChart({
                 <line x1={geo.sx(hx)} x2={geo.sx(hx)} y1={pad.t} y2={pad.t + geo.ih} stroke="var(--line-strong)" strokeWidth={1} />
                 {colored.map((s) => {
                   const p = s.points.find((q) => q.x === hx);
-                  return p ? <circle key={s.id} cx={geo.sx(p.x)} cy={geo.sy(p.y)} r={5} fill={s.color} stroke="var(--surface)" strokeWidth={2} /> : null;
+                  return p ? <circle key={s.id} cx={geo.sx(p.x)} cy={geo.sy(p.y)} r={5} fill={s.color} stroke="var(--bg)" strokeWidth={2} /> : null;
                 })}
               </g>
             ) : null}
@@ -239,12 +295,12 @@ export function LineChart({
             className="pointer-events-none absolute top-0 z-10 min-w-28 -translate-x-1/2 rounded-soft border border-line-strong bg-surface-3 px-2.5 py-1.5 text-xs shadow-float"
             style={{ left: Math.min(Math.max(geo.sx(hx), 60), width - 60) }}
           >
-            <p className="text-ink-3">{xFormat(hx)}</p>
+            <p className="text-ink-2">{xFormat(hx)}</p>
             {colored.map((s) => {
               const p = s.points.find((q) => q.x === hx);
               return p ? (
                 <p key={s.id} className="flex items-center gap-1.5 font-semibold text-ink tnum">
-                  {multi ? <span className="size-2" style={{ background: s.color }} aria-hidden /> : null}
+                  {multi ? <span className="size-2 rounded-bar" style={{ background: s.color }} aria-hidden /> : null}
                   {multi ? `${s.name}: ` : ""}
                   {yFormat(p.y)}
                 </p>
@@ -264,9 +320,11 @@ export function LineChart({
 export function ColumnChart({
   data,
   title,
-  height = 200,
+  height = 164,
   yFormat = (v) => compact(v),
+  caption,
   summary,
+  table,
   highlightLast = true,
   emptyText = "Not enough data yet.",
   target,
@@ -277,55 +335,57 @@ export function ColumnChart({
   title: string;
   height?: number;
   yFormat?: (v: number) => string;
+  caption?: ReactNode;
+  /** @deprecated alias of `caption`. */
   summary?: ReactNode;
+  table?: ChartTable;
   highlightLast?: boolean;
   emptyText?: string;
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
-  const pad = { l: 44, r: 8, t: 12, b: 26 };
+  const pad = { l: 42, r: 8, t: 10, b: 24 };
   const max = Math.max(0, ...data.map((d) => d.value), target?.value ?? 0);
   const ticks = niceTicks(0, max || 1, 3);
   const top = ticks[ticks.length - 1];
   const iw = Math.max(0, width - pad.l - pad.r);
   const ih = height - pad.t - pad.b;
   const band = data.length ? iw / data.length : 0;
-  const bw = Math.min(24, Math.max(4, band - 6));
+  const bw = Math.min(16, Math.max(4, Math.round(band * 0.6)));
   const sy = (v: number) => pad.t + ih - (v / (top || 1)) * ih;
-  const labelEvery = Math.max(1, Math.ceil(data.length / Math.max(1, Math.floor(iw / 56))));
+  const labelEvery = Math.max(1, Math.ceil(data.length / Math.max(1, Math.floor(iw / 72))));
 
-  const table = (
-    <table className="w-full text-left">
-      <thead className="bg-surface-2 text-ink-2">
-        <tr>
-          <th className="px-2 py-1 font-medium">Period</th>
-          <th className="px-2 py-1 font-medium">Value</th>
-        </tr>
-      </thead>
-      <tbody>
-        {data.map((d) => (
-          <tr key={d.key} className="border-t border-line">
-            <td className="px-2 py-1">{d.sub ?? d.label}</td>
-            <td className="px-2 py-1 tnum">{yFormat(d.value)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
+  const defaultTable: ChartTable = {
+    label: `${title}, as a table`,
+    columns: [
+      { key: "period", head: "Period" },
+      { key: "value", head: "Value" },
+    ],
+    rows: data.map((d, i) => ({
+      key: d.key,
+      state: highlightLast && i === data.length - 1 ? "now" : "done",
+      cells: [
+        <span key="p" className={TABLE_DATE}>
+          {d.sub ?? d.label}
+        </span>,
+        <span key="v" className={TABLE_FIGURE}>
+          {yFormat(d.value)}
+        </span>,
+      ],
+    })),
+  };
 
-  if (!data.length || max === 0) {
-    return <div className="grid h-40 place-items-center rounded-soft border border-dashed border-line-strong text-sm text-ink-3">{emptyText}</div>;
-  }
+  if (!data.length || max === 0) return <Empty text={emptyText} />;
 
   return (
-    <ChartFrame title={title} summary={summary} table={table}>
+    <ChartFrame title={title} caption={caption ?? summary} table={table ?? defaultTable}>
       <div ref={ref} className="relative w-full" style={{ height }}>
         {width ? (
-          <svg width={width} height={height} role="img" aria-label={title} onPointerLeave={() => setHover(null)}>
+          <svg width={width} height={height} role="img" aria-label={title} className="block" onPointerLeave={() => setHover(null)}>
             {ticks.map((t) => (
               <g key={t}>
-                <line x1={pad.l} x2={width - pad.r} y1={sy(t)} y2={sy(t)} stroke="var(--line)" strokeWidth={1} />
-                <text x={pad.l - 8} y={sy(t)} dy="0.32em" textAnchor="end" className="fill-[var(--text-3)] text-[11px] tnum">
+                <line x1={pad.l} x2={width - pad.r} y1={sy(t)} y2={sy(t)} stroke={t === 0 ? "var(--line-strong)" : "var(--line)"} strokeWidth={1} />
+                <text x={pad.l - 14} y={sy(t)} dy="0.35em" textAnchor="end" className={AXIS_TEXT}>
                   {yFormat(t)}
                 </text>
               </g>
@@ -333,7 +393,7 @@ export function ColumnChart({
             {target ? (
               <g>
                 <line x1={pad.l} x2={width - pad.r} y1={sy(target.value)} y2={sy(target.value)} stroke="var(--text-2)" strokeWidth={1} strokeDasharray="4 3" />
-                <text x={width - pad.r} y={sy(target.value) - 5} textAnchor="end" className="fill-[var(--text-2)] text-[11px]">
+                <text x={width - pad.r} y={sy(target.value) - 5} textAnchor="end" className={AXIS_TEXT}>
                   {target.label}
                 </text>
               </g>
@@ -342,21 +402,15 @@ export function ColumnChart({
               const cx = pad.l + band * i + band / 2;
               const h = Math.max(0, pad.t + ih - sy(d.value));
               const y = pad.t + ih - h;
-              const r = Math.min(4, h);
               const isLast = highlightLast && i === data.length - 1;
-              const fill = hover === i || isLast ? SIGNAL : "var(--color-chalk-dim)";
+              const fill = hover === i || isLast ? SIGNAL : "var(--text-2)";
+              const last = i === data.length - 1 && data.length > 1;
               return (
                 <g key={d.key} onPointerEnter={() => setHover(i)} onPointerDown={() => setHover(i)}>
                   <rect x={pad.l + band * i} y={pad.t} width={band} height={ih} fill="transparent" />
-                  {h > 0 ? (
-                    <path
-                      d={`M${cx - bw / 2},${y + h}V${y + r}Q${cx - bw / 2},${y} ${cx - bw / 2 + r},${y}H${cx + bw / 2 - r}Q${cx + bw / 2},${y} ${cx + bw / 2},${y + r}V${y + h}Z`}
-                      fill={fill}
-                      opacity={hover == null || hover === i || isLast ? 1 : 0.55}
-                    />
-                  ) : null}
-                  {i % labelEvery === 0 || i === data.length - 1 ? (
-                    <text x={i === data.length - 1 && data.length > 1 ? cx + bw / 2 : cx} y={height - 6} textAnchor={i === data.length - 1 && data.length > 1 ? "end" : "middle"} className="fill-[var(--text-3)] text-[11px]">
+                  {h > 0 ? <rect x={cx - bw / 2} y={y} width={bw} height={h} fill={fill} opacity={hover == null || hover === i || isLast ? 1 : 0.55} /> : null}
+                  {i % labelEvery === 0 || last ? (
+                    <text x={last ? cx + bw / 2 : cx} y={height - 4} textAnchor={last ? "end" : i === 0 ? "start" : "middle"} className={AXIS_TEXT}>
                       {d.label}
                     </text>
                   ) : null}
@@ -368,46 +422,15 @@ export function ColumnChart({
         {hover != null && data[hover] ? (
           <div
             className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-soft border border-line-strong bg-surface-3 px-2.5 py-1.5 text-xs shadow-float"
-            style={{ left: Math.min(Math.max(pad.l + band * hover + band / 2, 50), width - 50) }}
+            style={{
+              left: Math.min(Math.max(pad.l + band * hover + band / 2, 50), width - 50),
+            }}
           >
-            <p className="text-ink-3">{data[hover].sub ?? data[hover].label}</p>
+            <p className="text-ink-2">{data[hover].sub ?? data[hover].label}</p>
             <p className="font-semibold text-ink tnum">{yFormat(data[hover].value)}</p>
           </div>
         ) : null}
       </div>
     </ChartFrame>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Horizontal bars (ranked magnitudes, e.g. sets per muscle)           */
-/* ------------------------------------------------------------------ */
-
-export function BarList({
-  data,
-  valueFormat = (v) => String(v),
-  title,
-  max: sharedMax,
-}: {
-  data: { key: string; label: string; value: number }[];
-  valueFormat?: (v: number) => string;
-  title: string;
-  /** Pass the same max to several lists so their bars share one scale. */
-  max?: number;
-}) {
-  const max = Math.max(1, sharedMax ?? 0, ...data.map((d) => d.value));
-  if (!data.length) return <p className="text-sm text-ink-3">Not enough data yet.</p>;
-  return (
-    <ul className="space-y-2.5" aria-label={title}>
-      {data.map((d) => (
-        <li key={d.key} className="grid grid-cols-[6.5rem_1fr_3.5rem] items-center gap-3 text-sm">
-          <span className="truncate text-ink-2">{d.label}</span>
-          <span className="h-3 overflow-hidden rounded-r-bar bg-surface-3" aria-hidden>
-            <span className="block h-full rounded-r-bar bg-signal" style={{ width: `${(d.value / max) * 100}%` }} />
-          </span>
-          <span className="text-right font-medium text-ink tnum">{valueFormat(d.value)}</span>
-        </li>
-      ))}
-    </ul>
   );
 }

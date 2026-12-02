@@ -13,8 +13,7 @@ import { addDays, dateInTz, parseISODate, type ISODate } from "@/domain/dates";
 import { estimateOneRm, type OneRmFormula } from "@/domain/one-rm";
 import { RECORD_LABELS, type RecordKind } from "@/domain/records";
 
-const completedBy = (userId: string) =>
-  and(eq(workouts.userId, userId), eq(workouts.status, "completed"), isNull(workouts.deletedAt));
+const completedBy = (userId: string) => and(eq(workouts.userId, userId), eq(workouts.status, "completed"), isNull(workouts.deletedAt));
 
 /** When a workout "happened" for calendar purposes. */
 const doneAt = (w: { completedAt: Date | null; startedAt: Date }) => (w.completedAt ?? w.startedAt).getTime();
@@ -46,10 +45,7 @@ async function enrollmentIdsForProgram(userId: string, programId: string) {
   return rows.map((r) => r.id);
 }
 
-export async function listWorkouts(
-  userId: string,
-  opts: { timezone: string; programId?: string | null; limit: number },
-): Promise<{ items: WorkoutListItem[]; hasMore: boolean }> {
+export async function listWorkouts(userId: string, opts: { timezone: string; programId?: string | null; limit: number }): Promise<{ items: WorkoutListItem[]; hasMore: boolean }> {
   let enrollmentFilter: string[] | null = null;
   if (opts.programId) {
     enrollmentFilter = await enrollmentIdsForProgram(userId, opts.programId);
@@ -80,14 +76,35 @@ export async function listWorkouts(
   return { items, hasMore: rows.length > opts.limit };
 }
 
-export type CalendarDay = { date: ISODate; workouts: { id: string; name: string }[] };
+export type CalendarDay = {
+  date: ISODate;
+  workouts: { id: string; name: string }[];
+};
 
 /** Completed workouts in a calendar month (YYYY-MM), keyed by local date. */
-export async function workoutsInMonth(
-  userId: string,
-  month: string,
-  opts: { timezone: string; programId?: string | null },
-): Promise<Map<ISODate, { id: string; name: string }[]>> {
+/** Finished workouts per local month ("2026-11" → 16) for the month headings of the journal. */
+export async function workoutCountsByMonth(userId: string, opts: { timezone: string; programId?: string | null }): Promise<Map<string, number>> {
+  let enrollmentFilter: string[] | null = null;
+  if (opts.programId) {
+    enrollmentFilter = await enrollmentIdsForProgram(userId, opts.programId);
+    if (!enrollmentFilter.length) return new Map();
+  }
+  const rows = await db
+    .select({
+      startedAt: workouts.startedAt,
+      completedAt: workouts.completedAt,
+    })
+    .from(workouts)
+    .where(and(completedBy(userId), enrollmentFilter ? inArray(workouts.enrollmentId, enrollmentFilter) : undefined));
+  const counts = new Map<string, number>();
+  for (const w of rows) {
+    const month = dateInTz(doneAt(w), opts.timezone).slice(0, 7);
+    counts.set(month, (counts.get(month) ?? 0) + 1);
+  }
+  return counts;
+}
+
+export async function workoutsInMonth(userId: string, month: string, opts: { timezone: string; programId?: string | null }): Promise<Map<ISODate, { id: string; name: string }[]>> {
   const first = `${month}-01`;
   const [y, m] = month.split("-").map(Number);
   const next = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
@@ -100,16 +117,14 @@ export async function workoutsInMonth(
     if (!enrollmentFilter.length) return new Map();
   }
   const rows = await db
-    .select({ id: workouts.id, name: workouts.name, startedAt: workouts.startedAt, completedAt: workouts.completedAt })
+    .select({
+      id: workouts.id,
+      name: workouts.name,
+      startedAt: workouts.startedAt,
+      completedAt: workouts.completedAt,
+    })
     .from(workouts)
-    .where(
-      and(
-        completedBy(userId),
-        gte(workouts.startedAt, from),
-        lt(workouts.startedAt, to),
-        enrollmentFilter ? inArray(workouts.enrollmentId, enrollmentFilter) : undefined,
-      ),
-    )
+    .where(and(completedBy(userId), gte(workouts.startedAt, from), lt(workouts.startedAt, to), enrollmentFilter ? inArray(workouts.enrollmentId, enrollmentFilter) : undefined))
     .orderBy(asc(workouts.startedAt));
   const out = new Map<ISODate, { id: string; name: string }[]>();
   for (const r of rows) {
@@ -163,7 +178,10 @@ export async function enrollmentHistory(userId: string): Promise<EnrollmentHisto
     .where(
       and(
         completedBy(userId),
-        inArray(workouts.enrollmentId, rows.map((r) => r.e.id)),
+        inArray(
+          workouts.enrollmentId,
+          rows.map((r) => r.e.id),
+        ),
         isNotNull(workouts.weekNumber),
         isNotNull(workouts.dayNumber),
       ),
@@ -208,7 +226,13 @@ export type DetailSet = {
 
 export type DetailExercise = {
   id: string;
-  exercise: { id: string; slug: string; name: string; trackingType: string; deleted: boolean };
+  exercise: {
+    id: string;
+    slug: string;
+    name: string;
+    trackingType: string;
+    deleted: boolean;
+  };
   originalExercise: { name: string; slug: string } | null;
   substitutionReason: string | null;
   groupKey: string | null;
@@ -243,7 +267,14 @@ const HEADLINE: RecordKind[] = ["est_1rm", "max_weight", "max_reps"];
  * baselines), headline kinds only, at most one per exercise per workout. Same rule as the
  * workout summary, so counts match `workouts.prCount`.
  */
-export function headlineRecords<T extends { workoutId: string | null; exerciseId: string; kind: RecordKind; previousValue: number | null }>(rows: T[]): T[] {
+export function headlineRecords<
+  T extends {
+    workoutId: string | null;
+    exerciseId: string;
+    kind: RecordKind;
+    previousValue: number | null;
+  },
+>(rows: T[]): T[] {
   const best = new Map<string, T>();
   for (const r of rows) {
     if (r.previousValue == null || !HEADLINE.includes(r.kind)) continue;
@@ -257,7 +288,11 @@ export function headlineRecords<T extends { workoutId: string | null; exerciseId
 export async function workoutDetail(userId: string, workoutId: string) {
   const w = (
     await db
-      .select({ w: workouts, programName: programs.name, programSlug: programs.slug })
+      .select({
+        w: workouts,
+        programName: programs.name,
+        programSlug: programs.slug,
+      })
       .from(workouts)
       .leftJoin(programEnrollments, and(eq(programEnrollments.id, workouts.enrollmentId), eq(programEnrollments.userId, userId)))
       .leftJoin(programs, eq(programs.id, programEnrollments.programId))
@@ -279,7 +314,12 @@ export async function workoutDetail(userId: string, workoutId: string) {
       .where(and(eq(workoutSets.workoutId, workoutId), eq(workoutSets.userId, userId), isNull(workoutSets.deletedAt)))
       .orderBy(asc(workoutSets.position)),
     db
-      .select({ pr: personalRecords, name: exercises.name, slug: exercises.slug, deletedAt: exercises.deletedAt })
+      .select({
+        pr: personalRecords,
+        name: exercises.name,
+        slug: exercises.slug,
+        deletedAt: exercises.deletedAt,
+      })
       .from(personalRecords)
       .innerJoin(exercises, eq(exercises.id, personalRecords.exerciseId))
       .where(and(eq(personalRecords.workoutId, workoutId), eq(personalRecords.userId, userId))),
@@ -287,11 +327,25 @@ export async function workoutDetail(userId: string, workoutId: string) {
 
   const originalIds = [...new Set(wes.map((r) => r.we.originalExerciseId).filter((x): x is string => !!x))];
   const originals = originalIds.length
-    ? await db.select({ id: exercises.id, name: exercises.name, slug: exercises.slug }).from(exercises).where(inArray(exercises.id, originalIds))
+    ? await db
+        .select({
+          id: exercises.id,
+          name: exercises.name,
+          slug: exercises.slug,
+        })
+        .from(exercises)
+        .where(inArray(exercises.id, originalIds))
     : [];
   const originalById = new Map(originals.map((o) => [o.id, o]));
 
-  const records: HeadlineRecord[] = headlineRecords(prRows.map((r) => ({ ...r.pr, name: r.name, slug: r.slug, exDeletedAt: r.deletedAt }))).map((r) => ({
+  const records: HeadlineRecord[] = headlineRecords(
+    prRows.map((r) => ({
+      ...r.pr,
+      name: r.name,
+      slug: r.slug,
+      exDeletedAt: r.deletedAt,
+    })),
+  ).map((r) => ({
     id: r.id,
     exerciseId: r.exerciseId,
     exerciseName: r.name,
@@ -315,7 +369,13 @@ export async function workoutDetail(userId: string, workoutId: string) {
     const original = we.originalExerciseId ? originalById.get(we.originalExerciseId) : null;
     return {
       id: we.id,
-      exercise: { id: ex.id, slug: ex.slug, name: ex.name, trackingType: ex.trackingType, deleted: ex.deletedAt != null },
+      exercise: {
+        id: ex.id,
+        slug: ex.slug,
+        name: ex.name,
+        trackingType: ex.trackingType,
+        deleted: ex.deletedAt != null,
+      },
       originalExercise: original ? { name: original.name, slug: original.slug } : null,
       substitutionReason: we.substitutionReason,
       groupKey: we.groupKey,
@@ -373,7 +433,15 @@ export type ExerciseLogSession = {
   workoutId: string;
   workoutName: string;
   at: number;
-  sets: { setType: string; weightKg: number | null; reps: number | null; rir: number | null; durationSec: number | null; distanceM: number | null; calories: number | null }[];
+  sets: {
+    setType: string;
+    weightKg: number | null;
+    reps: number | null;
+    rir: number | null;
+    durationSec: number | null;
+    distanceM: number | null;
+    calories: number | null;
+  }[];
   bestE1rmKg: number | null;
   topWeightKg: number | null;
   topReps: number | null;
@@ -399,15 +467,7 @@ export async function exerciseLog(userId: string, exerciseId: string, formula: O
     })
     .from(workoutSets)
     .innerJoin(workouts, eq(workouts.id, workoutSets.workoutId))
-    .where(
-      and(
-        eq(workoutSets.userId, userId),
-        eq(workoutSets.exerciseId, exerciseId),
-        eq(workoutSets.isCompleted, true),
-        isNull(workoutSets.deletedAt),
-        completedBy(userId),
-      ),
-    )
+    .where(and(eq(workoutSets.userId, userId), eq(workoutSets.exerciseId, exerciseId), eq(workoutSets.isCompleted, true), isNull(workoutSets.deletedAt), completedBy(userId)))
     .orderBy(desc(workouts.startedAt), asc(workoutSets.position));
   const map = new Map<string, ExerciseLogSession>();
   for (const r of rows) {
@@ -431,7 +491,15 @@ export async function exerciseLog(userId: string, exerciseId: string, formula: O
       map.set(r.workoutId, sess);
     }
     const s = r.s;
-    sess.sets.push({ setType: s.setType, weightKg: s.weightKg, reps: s.reps, rir: s.rir, durationSec: s.durationSec, distanceM: s.distanceM, calories: s.calories });
+    sess.sets.push({
+      setType: s.setType,
+      weightKg: s.weightKg,
+      reps: s.reps,
+      rir: s.rir,
+      durationSec: s.durationSec,
+      distanceM: s.distanceM,
+      calories: s.calories,
+    });
     if (s.setType === "warmup") continue;
     sess.volumeKg += (s.weightKg ?? 0) * (s.reps ?? 0);
     if (s.reps != null && (sess.maxReps == null || s.reps > sess.maxReps)) sess.maxReps = s.reps;

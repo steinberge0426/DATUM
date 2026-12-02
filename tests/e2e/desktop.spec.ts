@@ -97,14 +97,15 @@ test("sidebar, two-column dashboard, charts, program pages and training mode at 
         await page.goto("/progress");
         const charts = page.locator("main svg[role='img']");
         await expect(charts.first()).toBeVisible();
-        expect(await charts.count()).toBeGreaterThanOrEqual(3);
+        // Strength and volume; bodyweight and workouts-per-week left this page for Body and the consistency row.
+        expect(await charts.count()).toBeGreaterThanOrEqual(2);
         for (const svg of await charts.all()) {
           const b = await svg.boundingBox();
           expect(b!.width).toBeGreaterThan(200);
           expect(b!.height).toBeGreaterThan(100);
         }
-        await expect(page.getByRole("img", { name: /Back Squat: estimated 1RM/ })).toBeVisible();
-        await expect(page.getByRole("img", { name: /Weekly volume/ })).toBeVisible();
+        await expect(page.getByRole("img", { name: /Back Squat, estimated 1-rep max/ })).toBeVisible();
+        await expect(page.getByRole("img", { name: /Weight lifted in working sets per week/ })).toBeVisible();
         await page.goto("/exercises/back-squat");
         await expect(page.locator("main svg[role='img']").first()).toBeVisible();
         await page.goto("/body");
