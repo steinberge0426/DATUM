@@ -300,3 +300,19 @@ export async function dbRecords(userId: string, exerciseSlug?: string) {
 
 export const LB = 0.45359237;
 export const near = (kg: number, lb: number) => Math.abs(kg - lb * LB) < 0.01;
+
+/**
+ * Below `lg` the exercise page keeps History and Records behind a switch. The page streams, so wait
+ * for the switch itself (the hero can be on screen a few ms before it); its buttons stay disabled
+ * until hydration, so the click waits instead of being lost. Pressed state is asserted before returning.
+ */
+export async function openExerciseSection(page: Page, label: "History" | "Records") {
+  if ((page.viewportSize()?.width ?? 0) >= 1024) return; // every panel is on screen at lg
+  const sections = page.getByRole("group", { name: "Exercise sections" });
+  await sections.waitFor({ state: "visible", timeout: 20_000 });
+  const tab = sections.getByRole("button", { name: label });
+  await expect(async () => {
+    await tab.click();
+    await expect(tab).toHaveAttribute("aria-pressed", "true", { timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+}

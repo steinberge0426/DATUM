@@ -7,29 +7,7 @@
  */
 import { test, expect } from "./fixtures";
 import { rows, signUp, uniqueEmail, userIdByEmail } from "./helpers";
-import {
-  completeButton,
-  completedButton,
-  completeSet,
-  dbSets,
-  dbWorkout,
-  enroll,
-  exerciseCard,
-  fillSet,
-  finishWorkout,
-  logSet,
-  near,
-  nextExercise,
-  onboard,
-  prevExercise,
-  repsInput,
-  restTimer,
-  setsList,
-  skipRest,
-  startTodaysWorkout,
-  typeValue,
-  weightInput,
-} from "./flows";
+import { completeButton, completedButton, completeSet, dbSets, dbWorkout, enroll, exerciseCard, fillSet, finishWorkout, logSet, near, nextExercise, onboard, openExerciseSection, prevExercise, repsInput, restTimer, setsList, skipRest, startTodaysWorkout, typeValue, weightInput } from "./flows";
 
 test.setTimeout(240_000);
 
@@ -249,8 +227,7 @@ test("log the first session end to end (imperial) and see it everywhere", async 
     await expect(page.locator("dl").first()).toContainText(/Estimated 1-rep max\s*162\s*lb/i);
     await expect(page.locator("dl").first()).toContainText(/Heaviest set\s*135 lb × 6 reps/i);
     await expect(page.getByText(/1 workout since/)).toBeVisible();
-    const sections = page.getByRole("group", { name: "Exercise sections" });
-    if (await sections.isVisible()) await sections.getByRole("button", { name: "History" }).click();
+    await openExerciseSection(page, "History");
     await expect(page.getByText("135 × 6 · 135 × 6 · 135 × 5")).toBeVisible();
 
     await page.goto("/");

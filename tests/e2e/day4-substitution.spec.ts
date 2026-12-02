@@ -5,7 +5,7 @@
  */
 import { test, expect } from "./fixtures";
 import { rows, signUp, uniqueEmail, userIdByEmail } from "./helpers";
-import { dbSets, dbWorkoutsForUser, enroll, exerciseCard, goToExercise, onboard, runSession, startTodaysWorkout } from "./flows";
+import { dbSets, dbWorkoutsForUser, enroll, exerciseCard, goToExercise, onboard, openExerciseSection, runSession, startTodaysWorkout } from "./flows";
 
 test.setTimeout(300_000);
 
@@ -85,17 +85,13 @@ test("swap barbell bench for dumbbell bench for one session", async ({ page, clo
   });
 
   await test.step("previous performance attaches to the right exercise", async () => {
-    const openHistory = async () => {
-      const sections = page.getByRole("group", { name: "Exercise sections" });
-      if (await sections.isVisible()) await sections.getByRole("button", { name: "History" }).click();
-    };
     await page.goto("/exercises/dumbbell-bench-press");
     await expect(page.getByText(/1 workout since/)).toBeVisible();
-    await openHistory();
+    await openExerciseSection(page, "History");
     await expect(page.getByText("20 × 8 · 20 × 8 · 20 × 8")).toBeVisible();
     await page.goto("/exercises/barbell-bench-press");
     await expect(page.getByText(/1 workout since/)).toBeVisible();
-    await openHistory();
+    await openExerciseSection(page, "History");
     await expect(page.getByText("40 × 5 · 40 × 5 · 40 × 5")).toBeVisible();
 
     // The next A day recommends from the barbell session, not the dumbbell one.

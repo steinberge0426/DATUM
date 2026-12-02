@@ -6,7 +6,7 @@
  */
 import { test, expect } from "./fixtures";
 import { signUp, uniqueEmail, userIdByEmail } from "./helpers";
-import { dbRecords, dbWorkout, enroll, exerciseCard, goToExercise, logSet, onboard, runSession, setsList, startTodaysWorkout } from "./flows";
+import { dbRecords, dbWorkout, enroll, exerciseCard, goToExercise, logSet, onboard, openExerciseSection, runSession, setsList, startTodaysWorkout } from "./flows";
 
 test.setTimeout(300_000);
 
@@ -105,10 +105,9 @@ test("beating a stored best is a PR everywhere, exactly once", async ({ page, cl
     await expect(stats).toContainText(/Best 1-rep max\s*60\s*kg/i);
     await expect(stats).toContainText(/Heaviest set\s*50 kg × 6 reps/i);
     // On a phone the chart and the records sit behind the HISTORY / RECORDS switch.
-    const sections = page.getByRole("group", { name: "Exercise sections" });
-    if (await sections.isVisible()) await sections.getByRole("button", { name: "History" }).click();
+    await openExerciseSection(page, "History");
     await expect(page.getByRole("img", { name: /estimated 1-rep max/i }).first()).toBeVisible();
-    if (await sections.isVisible()) await sections.getByRole("button", { name: "Records" }).click();
+    await openExerciseSection(page, "Records");
     await expect(page.getByRole("heading", { name: /^Records$/ }).first()).toBeVisible();
 
     await page.goto("/progress?exercise=barbell-bench-press");
