@@ -17,13 +17,14 @@ const BENCH = "Barbell Bench Press";
 const ROW = "Barbell Row";
 const OHP = "Standing Overhead Press";
 
-/** The "Previous / Target" block of an exercise card. */
+/** The TARGET / LAST TIME pills of an exercise card, with the unit words stripped ("65 × 5"). */
 async function targetOf(page: import("@playwright/test").Page, exercise: string) {
   const card = exerciseCard(page, exercise);
   const dl = card.locator("dl").first();
   const text = ((await dl.textContent()) ?? "").replace(/\s+/g, " ").trim();
-  const m = /Previous\s*(.*?)\s*Target\s*(.*)$/.exec(text);
-  return { previous: m?.[1] ?? text, target: m?.[2] ?? text };
+  const m = /Target\s*(.*?)(?:\s*Last time\s*(.*))?$/.exec(text);
+  const clean = (v: string) => v.replace(/\s(kg|lb)\b/g, "").replace(/\sreps?\b/g, "").trim();
+  return { previous: m?.[2] ? clean(m[2]) : "—", target: m?.[1] ? clean(m[1]) : text };
 }
 
 test("loads go up only after a clean session; a missed set is never bumped the following week", async ({ page, clock }) => {

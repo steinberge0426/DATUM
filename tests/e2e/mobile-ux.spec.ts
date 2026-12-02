@@ -82,8 +82,8 @@ test("training mode and the main pages work on phones in portrait and landscape"
       await expectTapTarget(completeButton(page, SQUAT, 2), `${vp.name} complete set 2`);
       await expectTapTarget(page.getByRole("button", { name: /^Prev$/ }), `${vp.name} Prev`);
       await expectTapTarget(page.getByRole("button", { name: /^Next$/ }), `${vp.name} Next`);
-      await expectTapTarget(page.getByRole("button", { name: /^\d{2}\/\d{2}$/ }), `${vp.name} pager`);
-      await expectTapTarget(restTimer(page).getByRole("button", { name: "Skip" }), `${vp.name} Skip rest`);
+      await expectTapTarget(page.getByRole("button", { name: /^\d+ of \d+$/ }), `${vp.name} pager`);
+      await expectTapTarget(restTimer(page).getByRole("button", { name: "Skip rest" }), `${vp.name} Skip rest`);
       await expectTapTarget(restTimer(page).getByRole("button", { name: "Add 30 seconds" }), `${vp.name} +30`);
       await expectTapTarget(restTimer(page).getByRole("button", { name: "Subtract 30 seconds" }), `${vp.name} −30`);
       await expectTapTarget(restTimer(page).getByRole("button", { name: "Pause timer" }), `${vp.name} Pause`);
@@ -139,7 +139,7 @@ test("training mode and the main pages work on phones in portrait and landscape"
       await page.setViewportSize({ width: vp.width, height: vp.height });
 
       // Sheets fit the screen.
-      await page.getByRole("button", { name: /^\d{2}\/\d{2}$/ }).click();
+      await page.getByRole("button", { name: /^\d+ of \d+$/ }).click();
       await expectSheetFits(page, "Exercises", `${vp.name} exercise list`);
       await exerciseCard(page, SQUAT).getByRole("button", { name: `How to do ${SQUAT}` }).click();
       await expectSheetFits(page, SQUAT, `${vp.name} info sheet`);

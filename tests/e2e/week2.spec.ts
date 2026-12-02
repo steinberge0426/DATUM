@@ -48,7 +48,7 @@ test("two full weeks: scheduling, carry-over, weekly stats and streak", async ({
       const id = await startTodaysWorkout(page, SQUAT);
       ids.push(id);
       if (d.week === 2 || d.day > 1) {
-        await expect(exerciseCard(page, SQUAT).locator("dl").first()).toContainText(new RegExp(`Previous\\s*${Number(d.squat) - 5} × 5\\s*Target\\s*${d.squat} × 5`));
+        await expect(exerciseCard(page, SQUAT).locator("dl").first()).toContainText(new RegExp(`Target\\s*${d.squat} kg × 5 reps\\s*Last time\\s*${Number(d.squat) - 5} × 5`));
       }
       await goToExercise(page, d.second);
       await goToExercise(page, SQUAT);

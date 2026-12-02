@@ -139,11 +139,13 @@ export function Chip({ children, tone = "neutral", className }: { children: Reac
 
 /* ---------- Progress ---------- */
 
-export function ProgressBar({ value, max = 100, label, className, tone = "signal", lit = false }: { value: number; max?: number; label: string; className?: string; tone?: "signal" | "chalk"; lit?: boolean }) {
+/** `lit` makes the fill emit; `core` adds the white-hot bead at its end (the workout header's filament). */
+export function ProgressBar({ value, max = 100, label, className, tone = "signal", lit = false, core = false }: { value: number; max?: number; label: string; className?: string; tone?: "signal" | "chalk"; lit?: boolean; core?: boolean }) {
   const pct = Math.max(0, Math.min(100, (value / Math.max(max, 1)) * 100));
   return (
-    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.round(value)} className={cn("h-[3px] w-full overflow-hidden rounded-bar bg-surface-3", className)}>
+    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.round(value)} className={cn("relative h-[3px] w-full rounded-bar bg-surface-3", !core && "overflow-hidden", className)}>
       <div className={cn("h-full rounded-bar transition-[width] duration-500 ease-[var(--ease-snap)]", tone === "signal" ? "bg-signal" : "bg-chalk", lit && "shadow-halo")} style={{ width: `${pct}%` }} />
+      {core && pct > 0 ? <span aria-hidden className="absolute -top-px h-[5px] w-2 rounded-bar bg-core opacity-[var(--glow)] shadow-[0_0_12px_3px_rgb(220_232_255/var(--glow-a))] transition-[left] duration-500 ease-[var(--ease-snap)]" style={{ left: `calc(${pct}% - 6px)` }} /> : null}
     </div>
   );
 }

@@ -150,7 +150,7 @@ export async function fillSet(page: Page, exercise: string, label: string | numb
 export async function skipRest(page: Page) {
   const timer = restTimer(page);
   if (await timer.isVisible().catch(() => false)) {
-    await timer.getByRole("button", { name: /^(Skip|Next set)$/ }).click();
+    await timer.getByRole("button", { name: /^(Skip rest|Next set)$/ }).click();
     await expect(timer).toBeHidden();
   }
 }
@@ -203,7 +203,7 @@ export async function goToExercise(page: Page, exercise: string) {
   const heading = page.getByRole("heading", { level: 2, name: exercise });
   if (await heading.isVisible().catch(() => false)) return;
   // The pager button ("02/04") opens the exercise list; pick the block by name.
-  await page.getByRole("button", { name: /^\d{2}\/\d{2}$/ }).click();
+  await page.getByRole("button", { name: /^\d+ of \d+$/ }).click();
   const list = page.getByRole("dialog", { name: "Exercises" });
   await list.getByRole("button").filter({ hasText: exercise }).first().click();
   await expect(list).toBeHidden();

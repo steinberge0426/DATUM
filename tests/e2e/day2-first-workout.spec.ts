@@ -49,7 +49,7 @@ test("log the first session end to end (imperial) and see it everywhere", async 
   await test.step("open today's session and start it", async () => {
     workoutId = await startTodaysWorkout(page, SQUAT);
     await expect(page.getByText("Day A — Squat & Bench")).toBeVisible();
-    await expect(page.getByText("01 / 04 exercises")).toBeVisible();
+    await expect(page.getByText("Exercise 1 of 4")).toBeVisible();
     const w = await dbWorkout(workoutId);
     expect(w).toMatchObject({ status: "in_progress", week_number: 1, day_number: 1, scheduled_date: "2026-01-05", name: "Day A — Squat & Bench" });
     // Resuming from home must come back to the same workout (one live session at a time).
@@ -68,7 +68,9 @@ test("log the first session end to end (imperial) and see it everywhere", async 
     await info.getByRole("button", { name: "Close" }).click();
     await expect(info).toBeHidden();
 
-    await exerciseCard(page, SQUAT).getByRole("button", { name: `${SQUAT} history` }).click();
+    // History lives in the exercise's options menu.
+    await exerciseCard(page, SQUAT).getByRole("button", { name: "Exercise options" }).click();
+    await page.getByRole("dialog", { name: SQUAT }).getByRole("button", { name: `${SQUAT} history` }).click();
     const hist = page.getByRole("dialog", { name: `${SQUAT} history` });
     await expect(hist.getByText(/no history yet/i)).toBeVisible();
     await hist.getByRole("button", { name: "Close" }).click();
@@ -93,14 +95,14 @@ test("log the first session end to end (imperial) and see it everywhere", async 
     await completeSet(page, SQUAT, 1, { skipRest: false });
     const timer = restTimer(page);
     await expect(timer).toHaveAttribute("aria-label", /Rest timer, 03:00 remaining/);
-    await expect(timer.getByText(`Next`)).toBeVisible();
+    await expect(timer.getByText(/^Up next:/)).toBeVisible();
     await timer.getByRole("button", { name: "Pause timer" }).click();
     await expect(timer.getByText("Paused").locator("visible=true")).toBeVisible();
     await timer.getByRole("button", { name: "Add 30 seconds" }).click();
     await expect(timer).toHaveAttribute("aria-label", /03:30 remaining, paused/);
     await timer.getByRole("button", { name: "Resume timer" }).click();
-    await expect(timer.getByText("Rest", { exact: true }).locator("visible=true")).toBeVisible();
-    await timer.getByRole("button", { name: "Skip" }).click();
+    await expect(timer.getByText("Rest, then", { exact: true }).locator("visible=true")).toBeVisible();
+    await timer.getByRole("button", { name: "Skip rest" }).click();
     await expect(timer).toBeHidden();
     // Logged values become a read-out, RIR is asked for.
     await expect(completedButton(page, SQUAT, 1)).toBeVisible();
@@ -138,7 +140,7 @@ test("log the first session end to end (imperial) and see it everywhere", async 
   await test.step("go to the next exercise and back: data intact", async () => {
     await nextExercise(page);
     await expect(page.getByRole("heading", { level: 2, name: BENCH })).toBeVisible();
-    await expect(page.getByText("02 / 04 exercises")).toBeVisible();
+    await expect(page.getByText("Exercise 2 of 4")).toBeVisible();
     await prevExercise(page);
     await expect(page.getByRole("heading", { level: 2, name: SQUAT })).toBeVisible();
     await expect(completedButton(page, SQUAT, 1)).toBeVisible();

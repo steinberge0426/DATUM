@@ -33,7 +33,7 @@ test("swap barbell bench for dumbbell bench for one session", async ({ page, clo
     await clock.set("2026-01-09T09:00:00Z");
     fridayId = await startTodaysWorkout(page, SQUAT);
     await goToExercise(page, BENCH);
-    await expect(exerciseCard(page, BENCH).locator("dl").first()).toContainText(/Previous\s*40 × 5/);
+    await expect(exerciseCard(page, BENCH).locator("dl").first()).toContainText(/Last time\s*40 × 5/);
     await exerciseCard(page, BENCH).getByRole("button", { name: `Substitute ${BENCH}` }).click();
     const sheet = page.getByRole("dialog", { name: `Substitute ${BENCH}` });
     await expect(sheet.getByText(/Your program is not changed/)).toBeVisible();
@@ -46,7 +46,8 @@ test("swap barbell bench for dumbbell bench for one session", async ({ page, clo
     await expect(card.getByRole("heading", { level: 2 })).toHaveText(DB_BENCH);
     await expect(card.getByText(`Substituted for ${BENCH}`)).toBeVisible();
     // The dumbbell press has no history of its own, so there is no previous / target.
-    await expect(card.locator("dl").first()).toContainText(/Previous\s*—\s*Target\s*Find your load/);
+    await expect(card.locator("dl").first()).toContainText(/Target\s*Find your load/);
+    await expect(card.locator("dl").first()).not.toContainText(/Last time/);
     await expect(exerciseCard(page, BENCH)).toHaveCount(0);
 
     await runSession(page, clock, [
@@ -104,7 +105,7 @@ test("swap barbell bench for dumbbell bench for one session", async ({ page, clo
     await expect(benchRow).toContainText("42.5 kg × 5");
     await startTodaysWorkout(page, SQUAT);
     await goToExercise(page, BENCH);
-    await expect(exerciseCard(page, BENCH).locator("dl").first()).toContainText(/Previous\s*40 × 5\s*Target\s*42\.5 × 5/);
+    await expect(exerciseCard(page, BENCH).locator("dl").first()).toContainText(/Target\s*42\.5 kg × 5 reps\s*Last time\s*40 × 5/);
     // Both finished workouts are on record; the in-progress one is the third.
     const all = await dbWorkoutsForUser(userId);
     expect(all.map((w) => w.status)).toEqual(["completed", "completed", "in_progress"]);

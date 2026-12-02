@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ChevronLeft, ChevronRight, ListOrdered } from "lucide-react";
+import { GlassDock } from "@/components/ui/dock";
 import type { SetState, WorkoutExerciseState, WorkoutState } from "@/lib/workout-types";
 import { blocksOf, WorkoutStore, type Snapshot } from "./store";
-import { RestTimer } from "./rest-timer";
+import { RestTimer, type NextSet } from "./rest-timer";
 import { WorkoutHeader } from "./workout-header";
 import { ExerciseCard, WorkoutNotes } from "./exercise-card";
 import { ExerciseList } from "./exercise-list";
@@ -16,22 +17,23 @@ import { AddExerciseSheet, SubstituteSheet } from "./sheets/substitute-sheet";
 import { SetMenuSheet } from "./sheets/set-menu-sheet";
 import { FinishSheet } from "./sheets/finish-sheet";
 import { ExerciseMenuSheet } from "./sheets/exercise-menu-sheet";
-import { pad2 } from "./shared";
 import { Sheet } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { apiFetch } from "@/lib/api-client";
 import { cn } from "@/lib/cn";
-import { formatWeight, formatWeightValue, fromKg, toKg } from "@/domain/units";
+import { formatWeight, formatWeightValue, fromKg, toKg, weightUnit } from "@/domain/units";
 import { estimateOneRm } from "@/domain/one-rm";
 import { celebratable, detectRecords, RECORD_LABELS } from "@/domain/records";
-import { restLabel, setLine } from "@/lib/format";
+import { restWords } from "@/lib/format";
 
 /*
  * Workout mode: the store, the lifecycle (sync, wake lock, unload guard), the derived progress
  * and the actions, then the screen: header, the current block's exercise cards, the dock with the
  * rest timer and pager, and the sheets. Each piece of UI lives in its own module beside this one.
  */
+
+const SET_TYPE_WORD: Record<string, string> = { drop: "drop set", rest_pause: "rest-pause set", myo: "myo-rep set" };
 
 /* ------------------------------------------------------------------ */
 /* Store hook                                                          */
@@ -129,11 +131,12 @@ export function WorkoutMode({ initial }: { initial: WorkoutState }) {
   const totalSets = allSets.length;
 
   /* ----- actions ----- */
-  const nextSetLabel = useCallback(
-    (afterExId: string): string | null => {
+  /** What the rest band says comes next: "set 3 of 4" (or "Leg Press, set 1 of 3") and its load. */
+  const nextSetInfo = useCallback(
+    (afterExId: string): NextSet | null => {
       const b = blocks.find((bl) => bl.some((e) => e.id === afterExId));
       if (!b) return null;
-      const label = (e: WorkoutExerciseState, s: SetState) => `${e.exercise.name}${s.weightKg ? `, ${setLine(s.weightKg, s.reps, units)}` : s.reps ? `, ${s.reps} reps` : ""}`;
+      const unit = weightUnit(units);
       for (const e of [...b, ...blocks.slice(blocks.indexOf(b) + 1).flat()]) {
         if (e.status === "skipped") continue;
         // Prefer the first open set after the last one logged: a lifter on working sets is not
@@ -141,7 +144,14 @@ export function WorkoutMode({ initial }: { initial: WorkoutState }) {
         const lastDone = e.sets.map((x) => x.isCompleted).lastIndexOf(true);
         const after = e.sets.slice(lastDone + 1).find((x) => !x.isCompleted);
         const s = after ?? e.sets.find((x) => !x.isCompleted);
-        if (s) return label(e, s);
+        if (!s) continue;
+        // Same numbering as the rows: main sets only, warm-ups and child sets aside.
+        const main = e.sets.filter((x) => x.setType !== "warmup" && !x.parentSetId);
+        const n = main.findIndex((x) => x.id === s.id) + 1;
+        const which = s.setType === "warmup" ? "warm-up set" : n > 0 ? `set ${n} of ${main.length}` : (SET_TYPE_WORD[s.setType] ?? "set");
+        const label = e.id === afterExId ? which : `${e.exercise.name}, ${which}`;
+        const line = s.weightKg ? `${formatWeightValue(s.weightKg, units)} ${unit} × ${s.reps ?? "?"} reps` : s.reps ? `${s.reps} reps` : s.durationSec ? `${s.durationSec} sec` : null;
+        return { label, line };
       }
       return null;
     },
@@ -284,7 +294,7 @@ export function WorkoutMode({ initial }: { initial: WorkoutState }) {
   const groupLabel = block[0]?.groupType === "giant_set" ? "Giant set" : block[0]?.groupType === "circuit" ? "Circuit" : "Superset";
 
   return (
-    <div className={cn("min-h-dvh bg-app text-ink", snap.rest ? "pb-[calc(18rem+env(safe-area-inset-bottom))]" : "pb-[calc(6rem+env(safe-area-inset-bottom))]")}>
+    <div className={cn("min-h-dvh bg-app text-ink", snap.rest ? "pb-[calc(16rem+env(safe-area-inset-bottom))]" : "pb-[calc(6rem+env(safe-area-inset-bottom))]")}>
       <WorkoutHeader
         snap={snap}
         doneSets={doneSets}
@@ -298,7 +308,7 @@ export function WorkoutMode({ initial }: { initial: WorkoutState }) {
 
       <div className="mx-auto max-w-3xl px-5 pt-6">
         {snap.status === "offline" ? (
-          <div role="note" className="mb-6 rounded-soft border border-line bg-surface px-4.5 py-4 shadow-raise">
+          <div role="note" className="mb-6 rounded-soft border border-line bg-surface px-4.5 py-4">
             <p className="text-[13px] font-extrabold uppercase tracking-[0.06em] text-ink">No signal. Keep lifting.</p>
             <p className="mt-2 text-[13px] leading-relaxed text-ink-2">Every set is saved on this device and syncs on its own when you are back online. Closing the app will not lose anything.</p>
           </div>
@@ -307,25 +317,14 @@ export function WorkoutMode({ initial }: { initial: WorkoutState }) {
         {celebration ? <PrCelebration c={celebration} onClose={() => setCelebration(null)} /> : null}
 
         {block.length > 1 ? (
-          <div className="mb-6">
-            <p className="text-[12px] font-extrabold uppercase tracking-[0.12em] text-signal">
+          <div className="mb-5">
+            <p className="text-label text-signal-strong">
               {groupLabel} {block[0].groupKey}
             </p>
-            <ol className="mt-3.5 flex flex-wrap items-center gap-2.5 font-semicondensed text-[24px] font-black leading-none">
-              {block.map((e, i) => (
-                <Fragment key={e.id}>
-                  <li className={cn("rounded-soft px-3 py-1.5", e.id === currentInBlock ? "bg-chalk text-iron-950" : "border border-chalk text-ink")}>
-                    {block[0].groupKey}
-                    {i + 1}
-                  </li>
-                  <li aria-hidden className="text-[16px] text-ink-3">
-                    →
-                  </li>
-                </Fragment>
-              ))}
-              <li className="rounded-soft border border-line px-3 py-1.5 uppercase text-ink-2">Rest {restLabel(roundRestSec)}</li>
-            </ol>
-            <p className="mt-3.5 text-[13px] text-ink-2">Go straight from {block.map((_, i) => `${block[0].groupKey}${i + 1}`).join(" to ")}; rest after the round.</p>
+            {/* Plain words, no arrows (design review D-7). */}
+            <p className="mt-2 text-[13px] leading-[1.5] text-ink-2">
+              Go straight from {block.map((e) => e.exercise.name).join(" to ")}, then rest {restWords(roundRestSec)}.
+            </p>
           </div>
         ) : null}
 
@@ -342,7 +341,6 @@ export function WorkoutMode({ initial }: { initial: WorkoutState }) {
               onChange={(set, patch) => changeSet(ex, set, patch)}
               onSetMenu={(set) => setSheet({ kind: "set-menu", ex, set })}
               onInfo={() => setSheet({ kind: "info", ex })}
-              onHistory={() => setSheet({ kind: "history", ex })}
               onSubstitute={() => setSheet({ kind: "substitute", ex })}
               onMenu={() => setSheet({ kind: "exercise-menu", ex })}
               onAddSet={() => store.addSet(ex.id)}
@@ -356,13 +354,13 @@ export function WorkoutMode({ initial }: { initial: WorkoutState }) {
           <button
             type="button"
             onClick={() => go(active + 1)}
-            className="mt-7 flex w-full items-center justify-between gap-4 rounded-soft border border-line bg-surface px-5 py-4 text-left shadow-raise transition-colors hover:border-line-strong"
+            className="mt-7 flex w-full items-center justify-between gap-4 rounded-soft border border-line bg-surface px-5 py-4 text-left transition-colors hover:border-line-strong"
           >
             <span className="min-w-0">
-              <span className="text-label block text-signal">Up next</span>
+              <span className="text-label block text-signal-strong">Up next</span>
               <span className="text-display mt-2 block text-[28px] [overflow-wrap:anywhere]">{blocks[active + 1].map((e) => e.exercise.name).join(" + ")}</span>
             </span>
-            <ChevronRight className="size-6 shrink-0 text-signal" />
+            <ChevronRight className="size-6 shrink-0 text-signal-strong" />
           </button>
         ) : null}
         {blockDone && active === blocks.length - 1 && !readOnly ? (
@@ -374,48 +372,48 @@ export function WorkoutMode({ initial }: { initial: WorkoutState }) {
         <WorkoutNotes notes={w.notes} onSave={(n) => store.updateWorkoutNotes(n)} readOnly={readOnly} />
       </div>
 
-      {/* Bottom dock: rest timer + exercise pager, on every screen size */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-app shadow-dock">
+      {/* The glass dock: the rest band while resting, and the pager, on every screen size. */}
+      <GlassDock className="fixed inset-x-0 bottom-0 z-30">
         <div className="mx-auto max-w-3xl">
           {snap.rest ? (
             <RestTimer
               rest={snap.rest}
               sound={w.settings.restTimerSound}
-              nextLabel={nextSetLabel(snap.rest.afterExerciseId)}
+              next={nextSetInfo(snap.rest.afterExerciseId)}
               onAdjust={(d) => store.adjustRest(d)}
               onTogglePause={() => store.toggleRestPause()}
               onSkip={() => store.endRest()}
             />
           ) : null}
-          <div className="pb-safe grid grid-cols-[1fr_auto_1fr]">
+          <div className="grid h-[72px] grid-cols-[1fr_auto_1fr] [@media(max-height:560px)]:h-14 [@media(max-height:320px)]:h-11">
             <button
               type="button"
               onClick={() => go(active - 1)}
               disabled={active === 0}
-              className="flex h-[72px] items-center justify-center gap-1 border-r [@media(max-height:560px)]:h-14 border-line text-[14px] font-extrabold uppercase tracking-[0.06em] text-ink-2 transition-colors hover:text-ink disabled:pointer-events-none disabled:text-ink-3 disabled:opacity-60"
+              className="flex items-center justify-center gap-1.5 border-r border-glass-line text-[14px] font-extrabold uppercase tracking-[0.06em] text-ink-2 transition-colors hover:text-ink disabled:pointer-events-none disabled:text-ink-3 disabled:opacity-60"
             >
-              <ChevronLeft className="size-5" /> Prev
+              <ChevronLeft className="size-4" strokeWidth={2.2} /> Prev
             </button>
             <button
               type="button"
               onClick={() => setSheet({ kind: "list" })}
               aria-haspopup="dialog"
-              className="flex h-[72px] min-w-24 items-center [@media(max-height:560px)]:h-14 justify-center gap-2 border-r border-line px-4 font-semicondensed text-[18px] font-black tnum text-ink transition-colors hover:bg-surface"
+              className="flex min-w-24 items-center justify-center gap-2 border-r border-glass-line px-4 font-semicondensed text-[18px] font-black tnum text-ink transition-colors hover:bg-surface"
             >
-              <ListOrdered className="size-5 text-ink-2" />
-              {pad2(active + 1)}/{pad2(blocks.length)}
+              <ListOrdered className="size-4 text-ink-2" aria-hidden />
+              {active + 1} of {blocks.length}
             </button>
             <button
               type="button"
               onClick={() => go(active + 1)}
               disabled={active >= blocks.length - 1}
-              className="flex h-[72px] items-center justify-center gap-1 text-[14px] [@media(max-height:560px)]:h-14 font-extrabold uppercase tracking-[0.06em] text-ink transition-colors hover:bg-surface disabled:pointer-events-none disabled:text-ink-3 disabled:opacity-60"
+              className="flex items-center justify-center gap-1.5 text-[14px] font-extrabold uppercase tracking-[0.06em] text-ink transition-colors hover:bg-surface disabled:pointer-events-none disabled:text-ink-3 disabled:opacity-60"
             >
-              Next <ChevronRight className="size-5" />
+              Next <ChevronRight className="size-4" strokeWidth={2.2} />
             </button>
           </div>
         </div>
-      </div>
+      </GlassDock>
 
       {/* ---------------- Sheets ---------------- */}
       <Sheet open={sheet?.kind === "list"} onClose={() => setSheet(null)} title="Exercises">
@@ -464,7 +462,9 @@ export function WorkoutMode({ initial }: { initial: WorkoutState }) {
       {sheet?.kind === "exercise-menu" ? (
         <ExerciseMenuSheet
           ex={sheet.ex}
+          readOnly={readOnly}
           onClose={() => setSheet(null)}
+          onHistory={() => setSheet({ kind: "history", ex: sheet.ex })}
           onAddSet={() => {
             store.addSet(sheet.ex.id);
             setSheet(null);
