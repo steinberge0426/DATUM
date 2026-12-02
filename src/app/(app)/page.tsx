@@ -336,22 +336,31 @@ function LiftsTable({ day, units, label, head, className }: { day: Day; units: U
         {day.exercises.map((e, i) => {
           const sets = e.prescription?.sets ?? e.sets.length;
           const hold = !!e.prescription?.durationSec;
+          // Carries (yoke, farmer's, sandbag) are prescribed in metres: "3 carries · 15 m", never "3 sets · —".
+          const carry = !hold && !!e.prescription?.distanceM;
           const grouped = !!e.groupKey && day.exercises.some((o, j) => j !== i && o.groupKey === e.groupKey);
           const order = grouped ? day.exercises.filter((o, j) => j <= i && o.groupKey === e.groupKey).length : 0;
           return (
             <TableRow key={e.id} columns={cols} className="py-3">
               <Cell column={cols[0]} className="truncate text-[15px] font-bold text-ink">
                 <Link href={`/exercises/${e.exercise.slug}`} className="hover:text-signal-strong">
-                  {grouped ? <span className="mr-1.5 text-ink-3 font-semicondensed">{e.groupKey}{order}</span> : null}
+                  {/* The superset marker and the name are two words for a screen reader ("A1 Barbell Curl"), one line on screen. */}
+                  {grouped ? (
+                    <>
+                      <span className="mr-1 text-ink-3 font-semicondensed">{e.groupKey}{order}</span>{" "}
+                    </>
+                  ) : null}
                   {e.exercise.name}
                 </Link>
               </Cell>
               <Cell column={cols[1]} className="whitespace-nowrap font-semicondensed text-[16px] font-extrabold text-ink-2 tnum">
-                {sets} {hold ? (sets === 1 ? "hold" : "holds") : sets === 1 ? "set" : "sets"}
+                {sets} {hold ? (sets === 1 ? "hold" : "holds") : carry ? (sets === 1 ? "carry" : "carries") : sets === 1 ? "set" : "sets"}
               </Cell>
               <Cell column={cols[2]} className="whitespace-nowrap font-semicondensed text-[20px] font-black text-ink tnum">
                 {hold ? (
                   `${e.prescription!.durationSec} sec`
+                ) : carry ? (
+                  `${e.prescription!.distanceM} m`
                 ) : e.recommendation?.weightKg ? (
                   `${formatWeightValue(e.recommendation.weightKg, units)} ${unit} × ${e.recommendation.reps}`
                 ) : (

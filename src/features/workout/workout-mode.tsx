@@ -150,7 +150,15 @@ export function WorkoutMode({ initial }: { initial: WorkoutState }) {
         const n = main.findIndex((x) => x.id === s.id) + 1;
         const which = s.setType === "warmup" ? "warm-up set" : n > 0 ? `set ${n} of ${main.length}` : (SET_TYPE_WORD[s.setType] ?? "set");
         const label = e.id === afterExId ? which : `${e.exercise.name}, ${which}`;
-        const line = s.weightKg ? `${formatWeightValue(s.weightKg, units)} ${unit} × ${s.reps ?? "?"} reps` : s.reps ? `${s.reps} reps` : s.durationSec ? `${s.durationSec} sec` : null;
+        const line = s.weightKg
+          ? `${formatWeightValue(s.weightKg, units)} ${unit} × ${s.reps ?? "?"} reps`
+          : s.reps
+            ? `${s.reps} reps`
+            : s.durationSec
+              ? `${s.durationSec} sec`
+              : s.distanceM
+                ? `${s.distanceM} m`
+                : null;
         return { label, line };
       }
       return null;
