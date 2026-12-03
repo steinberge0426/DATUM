@@ -15,7 +15,9 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
+    "test:e2e:ui": "playwright test --ui",
+    "db:seed:content": "tsx --conditions=react-server scripts/seed.ts --content",
+    "start:server": "node scripts/fly/start.mjs"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",

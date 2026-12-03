@@ -57,11 +57,15 @@ In development, emails (verification, password reset) go to a database outbox. R
 
 ## Deploy
 
-**Single server (simplest, keeps local uploads).** On any Node host (a VM, Fly.io or Railway with a persistent volume), mount a volume at `./data`, then run:
+**Fly.io (recommended, ~$6–8/month).** `Dockerfile`, `fly.toml` and `scripts/fly/start.mjs` are checked in; the walkthrough is in [docs/DEPLOY-FLY.md](docs/DEPLOY-FLY.md): `fly launch --no-deploy --copy-config`, create the `datum_data` volume, set the secrets, `fly deploy`, then `npm run db:seed:content` and `scripts/make-admin.ts` over `fly ssh console`.
+
+**Any single server (keeps local uploads).** On any Node host with a persistent disk, mount it at `./data` (or set `DATABASE_URL=file:/data/strng.db` and `UPLOAD_DIR=/data/uploads`), then run:
 
 ```bash
-npm ci && npm run build && npm run db:migrate && npm start
+npm ci && npm run build && npm run start:server   # migrates, starts Next, runs the reminder ticker
 ```
+
+Load the content once with `npm run db:seed:content` (library + programs, no demo accounts) and create your admin with `npx tsx --conditions=react-server scripts/make-admin.ts <email> <password> [name]`.
 
 **Serverless (Vercel and similar).** A SQLite file does not persist on serverless hosts.
 1. Create a Turso database. Set `DATABASE_URL=libsql://…` and `DATABASE_AUTH_TOKEN`.

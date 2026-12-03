@@ -5,6 +5,9 @@
  * what the app itself would have produced.
  *
  * Usage: npm run db:seed   (destructive: recreates the local database)
+ *        npm run db:seed:content   (production: exercise library, coach and programs only,
+ *                                   into an EMPTY migrated database; never drops anything;
+ *                                   make your own admin with scripts/make-admin.ts)
  */
 import { mkdirSync } from "node:fs";
 import { loadEnv } from "./env";
@@ -42,11 +45,22 @@ async function resetDatabase() {
 
 async function main() {
   const url = process.env.DATABASE_URL ?? "file:./data/strng.db";
-  if (!url.startsWith("file:") && !process.argv.includes("--force")) {
-    throw new Error(`Refusing to seed ${url.split("?")[0]}: seeding drops every table. Use a local file: database, or pass --force if you really mean it.`);
+  const contentOnly = process.argv.includes("--content");
+  if (contentOnly) {
+    // Production path: additive only. Migrate, then refuse if any content is already there.
+    await runMigrations();
+    const { createDatabase } = await import("../src/server/db/client");
+    const { client } = createDatabase(url);
+    const n = Number((await client.execute("select count(*) as n from exercises")).rows[0]?.n ?? 0);
+    client.close();
+    if (n > 0) throw new Error(`Refusing --content seed: ${url.split("?")[0]} already has ${n} exercises. Content is seeded once, on an empty database.`);
+  } else {
+    if (!url.startsWith("file:") && !process.argv.includes("--force")) {
+      throw new Error(`Refusing to seed ${url.split("?")[0]}: seeding drops every table. Use a local file: database, or pass --force if you really mean it.`);
+    }
+    await resetDatabase();
+    await runMigrations();
   }
-  await resetDatabase();
-  await runMigrations();
 
   // Import after env + migrations so the app's DB singleton points at the fresh file.
   const { db } = await import("../src/server/db/index");
@@ -93,17 +107,22 @@ async function main() {
 
   /* ---------------- Users ---------------- */
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-  const adminId = id();
-  await db.insert(S.users).values({
-    id: adminId,
-    email: (process.env.ADMIN_EMAIL ?? "coach@strng.test").toLowerCase(),
-    name: "Mara Okafor",
-    role: "admin",
-    passwordHash: await hashPassword(process.env.ADMIN_PASSWORD ?? "programbuilder123"),
-    emailVerifiedAt: new Date(),
-  });
-  await ensureUserRows(adminId, { units: "metric", timezone: tz });
-  await db.update(S.profiles).set({ goal: "get_stronger", experience: "advanced", daysPerWeek: 4, onboardedAt: new Date() }).where(eq(S.profiles.userId, adminId));
+  // The content seed ships the coach without an account (coaches.userId is nullable);
+  // the owner creates their own admin with scripts/make-admin.ts.
+  let adminId: string | null = null;
+  if (!contentOnly) {
+    adminId = id();
+    await db.insert(S.users).values({
+      id: adminId,
+      email: (process.env.ADMIN_EMAIL ?? "coach@strng.test").toLowerCase(),
+      name: "Mara Okafor",
+      role: "admin",
+      passwordHash: await hashPassword(process.env.ADMIN_PASSWORD ?? "programbuilder123"),
+      emailVerifiedAt: new Date(),
+    });
+    await ensureUserRows(adminId, { units: "metric", timezone: tz });
+    await db.update(S.profiles).set({ goal: "get_stronger", experience: "advanced", daysPerWeek: 4, onboardedAt: new Date() }).where(eq(S.profiles.userId, adminId));
+  }
   const coachId = id();
   await db.insert(S.coaches).values({
     id: coachId,
@@ -213,6 +232,10 @@ async function main() {
   }
 
   /* ---------------- Demo athlete ---------------- */
+  if (contentOnly) {
+    process.stdout.write(`Content seeded: ${EXERCISES.length} exercises, ${SUBSTITUTIONS.length} substitutions, ${PROGRAMS.length} programs. No accounts created.\n`);
+    return;
+  }
   const demoId = id();
   await db.insert(S.users).values({
     id: demoId,
