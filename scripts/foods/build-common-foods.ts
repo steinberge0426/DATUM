@@ -1,5 +1,5 @@
 /**
- * DRAFT — builds the common-foods data file from the USDA FoodData Central downloads.
+ * Builds the common-foods data file from the USDA FoodData Central downloads.
  *
  *   npx tsx scripts/foods/build-common-foods.ts --sr <sr_legacy.json> [--foundation <foundation.json>] [--out <file>] [--suggest]
  *
@@ -34,7 +34,8 @@ export type CommonFood = {
   aliases: string[];
   /** Per 100 g. */
   per100: { calories: number; proteinG: number; carbsG: number; fatG: number; fibreG: number | null };
-  servings: { label: string; grams: number }[];
+  /** `from`: "usda" = USDA household measure; "unit" = an exact unit (oz); "typical" = our usual weight. */
+  servings: { label: string; grams: number; from: "usda" | "unit" | "typical" }[];
   source: { dataset: "SR Legacy" | "Foundation"; fdcId: number; description: string };
 };
 
@@ -60,6 +61,9 @@ function load(path: string, key: string): FdcFood[] {
 }
 
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
+/** USDA tags some SR Legacy names with this suffix; the list leaves it out. */
+const FDP = /\s*\(includes foods for usda's food distribution program\)\s*$/i;
+const matchKey = (s: string) => norm(s.replace(FDP, ""));
 const tokens = (s: string) => new Set(norm(s).split(/[^a-z0-9%]+/).filter(Boolean));
 
 function suggestions(want: string, foods: FdcFood[], n = 5): string[] {
@@ -83,21 +87,43 @@ function nutrient(f: FdcFood, id: number): number | null {
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
-function pickServing(spec: Serving, f: FdcFood): { serving: { label: string; grams: number }; warning?: string } {
-  if (!spec.usda) return { serving: { label: spec.label, grams: spec.grams } };
-  const needle = norm(spec.usda);
-  const portion = f.foodPortions?.find((p) => {
-    const text = norm([p.amount, p.modifier, p.portionDescription, p.measureUnit?.name].filter((x) => x != null && x !== "undetermined").join(" "));
-    return text.includes(needle);
-  });
-  if (!portion?.gramWeight) {
-    return { serving: { label: spec.label, grams: spec.grams }, warning: `serving "${spec.label}": no USDA portion matching "${spec.usda}", kept ${spec.grams} g` };
+/** A portion's words without notes in brackets: "large (8\" to 8-7/8\" long)" -> "large". */
+const portionWords = (p: FdcPortion) =>
+  norm(String(p.modifier || p.portionDescription || p.measureUnit?.name || "").replace(/\s*\([^)]*\)/g, ""));
+
+/**
+ * Picks the USDA portion a serving names. A needle with a leading count ("4 spears", "0.5 fruit")
+ * is compared with "<amount> <words>"; otherwise only single-unit portions count. An exact match
+ * beats "starts with", which beats "contains", so "large" finds "large" and not "cup (4.86 large eggs)".
+ */
+function matchPortion(needleRaw: string, portions: FdcPortion[]): FdcPortion | null {
+  const needle = norm(needleRaw);
+  const counted = /^\d/.test(needle);
+  let best: { p: FdcPortion; score: number } | null = null;
+  for (const p of portions) {
+    if (!p.gramWeight) continue;
+    const amount = p.amount ?? 1;
+    if (!counted && amount !== 1) continue;
+    const text = counted ? `${amount} ${portionWords(p)}` : portionWords(p);
+    const score = text === needle ? 3 : text.startsWith(`${needle} `) || text.startsWith(`${needle},`) ? 2 : text.includes(needle) ? 1 : 0;
+    if (score > (best?.score ?? 0)) best = { p, score };
   }
-  // USDA weights are for `amount` units ("0.5 cup"); scale to one.
-  const grams = r1(portion.gramWeight / (portion.amount && portion.amount > 0 ? portion.amount : 1));
+  return best?.p ?? null;
+}
+
+function pickServing(spec: Serving, f: FdcFood): { serving: CommonFood["servings"][number]; warning?: string } {
+  if (!spec.usda) return { serving: { label: spec.label, grams: spec.grams, from: /^\d+(\.\d+)? oz$/.test(spec.label) ? "unit" : "typical" } };
+  const portion = matchPortion(spec.usda, f.foodPortions ?? []);
+  if (!portion?.gramWeight) {
+    return {
+      serving: { label: spec.label, grams: spec.grams, from: "typical" },
+      warning: `serving "${spec.label}": no USDA portion matching "${spec.usda}", kept ${spec.grams} g`,
+    };
+  }
+  const grams = r1(portion.gramWeight);
   const gap = Math.abs(grams - spec.grams) / spec.grams;
   return {
-    serving: { label: spec.label, grams },
+    serving: { label: spec.label, grams, from: "usda" },
     warning: gap > 0.1 ? `serving "${spec.label}": USDA says ${grams} g, expected ${spec.grams} g` : undefined,
   };
 }
@@ -116,7 +142,9 @@ function build(spec: CommonFoodSpec, f: FdcFood, dataset: CommonFood["source"]["
     fatG: r1(fat ?? 0),
     fibreG: nutrient(f, N.fibre) != null ? r1(nutrient(f, N.fibre)!) : null,
   };
-  const implied = per100.proteinG * 4 + per100.carbsG * 4 + per100.fatG * 9;
+  // Fibre is part of USDA's carbohydrate figure but yields about 2 kcal/g, not 4.
+  const fibre = Math.min(per100.fibreG ?? 0, per100.carbsG);
+  const implied = per100.proteinG * 4 + (per100.carbsG - fibre) * 4 + fibre * 2 + per100.fatG * 9;
   if (per100.calories > 20 && Math.abs(implied - per100.calories) / per100.calories > 0.12) {
     warn(`kcal ${per100.calories} vs 4/4/9 estimate ${Math.round(implied)}`);
   }
@@ -141,7 +169,7 @@ function main() {
   const opt = args();
   const sr = load(opt.sr, "SRLegacyFoods");
   const fnd = opt.foundation ? load(opt.foundation, "FoundationFoods") : [];
-  const byDesc = (list: FdcFood[]) => new Map(list.map((f) => [norm(f.description), f]));
+  const byDesc = (list: FdcFood[]) => new Map(list.map((f) => [matchKey(f.description), f]));
   const srMap = byDesc(sr);
   const fndMap = byDesc(fnd);
 
@@ -150,7 +178,7 @@ function main() {
   const warnings: string[] = [];
   for (const spec of COMMON_FOODS) {
     const fromFoundation = spec.dataset === "foundation";
-    const f = (fromFoundation ? fndMap : srMap).get(norm(spec.usda));
+    const f = (fromFoundation ? fndMap : srMap).get(matchKey(spec.usda));
     if (!f) {
       unmatched.push(spec.key);
       console.log(`\nNOT FOUND  ${spec.key}: "${spec.usda}"`);
