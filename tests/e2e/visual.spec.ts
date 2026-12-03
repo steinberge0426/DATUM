@@ -70,6 +70,7 @@ let programSlug = "five-three-one";
 let historyDetail = "/history";
 let adminProgramId: string | null = null;
 let adminExerciseId: string | null = null;
+let recipeId: string | null = null;
 const runLog: Record<string, unknown>[] = [];
 
 test.describe.configure({ mode: "serial" });
@@ -109,6 +110,21 @@ test.describe("visual capture", () => {
       }
       const done = await rows<{ id: string }>("select id from workouts where user_id = ? and status = 'completed' order by completed_at desc limit 1", [demoId]).catch(() => []);
       if (done[0]?.id) summaryWorkoutId = done[0].id;
+      // The recipe editor needs one of the demo's own dishes; the seed makes none, so add one once.
+      const dish = await rows<{ id: string }>("select id from recipes where owner_user_id = ? and kind = 'dish' and deleted_at is null limit 1", [demoId]).catch(() => []);
+      recipeId = dish[0]?.id ?? null;
+      if (!recipeId) {
+        recipeId = crypto.randomUUID();
+        await rows("insert into recipes (id, owner_user_id, kind, name, portions, cooked_grams) values (?, ?, 'dish', 'Chicken chili', 4, 1600)", [recipeId, demoId]);
+        const items: [string, number, string, number, number, number, number][] = [
+          ["Chicken breast, raw", 4, "100 g", 120, 22.5, 0, 2.6],
+          ["Kidney beans, canned", 2, "1 cup", 215, 13.4, 37.6, 1.5],
+          ["Crushed tomatoes", 2, "1 cup", 82, 4, 18.5, 0.7],
+          ["Olive oil", 1, "1 tbsp", 119, 0, 0, 13.5],
+        ];
+        for (const [i, [name, servings, label, kcal, p, c, f]] of items.entries())
+          await rows("insert into recipe_items (id, recipe_id, position, name, servings, serving_label, calories, protein_g, carbs_g, fat_g, source) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'manual')", [crypto.randomUUID(), recipeId, i, name, servings, label, kcal, p, c, f]);
+      }
     }
     await dpage.goto("/");
     const progHref = await dpage
@@ -170,7 +186,7 @@ test.describe("visual capture", () => {
     await nctx.storageState({ path: newcomerState });
     await nctx.close();
 
-    runLog.push({ programSlug, historyDetail, adminProgramId, adminExerciseId, openWorkoutId, summaryWorkoutId, demoId });
+    runLog.push({ recipeId, programSlug, historyDetail, adminProgramId, adminExerciseId, openWorkoutId, summaryWorkoutId, demoId });
   });
 
   test.afterAll(() => {
@@ -383,6 +399,12 @@ function pageSpecs(): PageSpec[] {
     { name: "progress-records", url: "/progress/records", role: "demo" },
     { name: "body", url: "/body", role: "demo" },
     { name: "nutrition", url: "/nutrition", role: "demo" },
+    { name: "nutrition-add", url: "/nutrition?add=Breakfast", role: "demo" },
+    { name: "nutrition-add-quick", url: "/nutrition?add=Breakfast&tab=quick", role: "demo" },
+    { name: "recipes", url: "/nutrition/recipes", role: "demo" },
+    { name: "recipe-new", url: "/nutrition/recipes/new", role: "demo" },
+    { name: "program-power-and-size", url: "/programs/power-and-size", role: "demo" },
+    { name: "program-volume-ramp", url: "/programs/volume-ramp", role: "demo" },
     { name: "nutrition-scan", url: `/nutrition/scan?date=${VISUAL_NOW.slice(0, 10)}&meal=Breakfast&code=5000112637922`, role: "demo" },
     { name: "notifications", url: "/notifications", role: "demo" },
     { name: "search", url: "/search?q=bench", role: "demo" },
@@ -399,6 +421,7 @@ function pageSpecs(): PageSpec[] {
     { name: "admin-accounts", url: "/admin/accounts", role: "admin" },
   ];
   if (adminProgramId) specs.push({ name: "admin-program-builder", url: `/admin/programs/${adminProgramId}`, role: "admin" });
+  if (recipeId) specs.push({ name: "recipe-detail", url: `/nutrition/recipes/${recipeId}`, role: "demo" });
   if (adminExerciseId) specs.push({ name: "admin-exercise-detail", url: `/admin/exercises/${adminExerciseId}`, role: "admin" });
   // VISUAL_PAGES=home,login narrows a run to the pages being worked on.
   const only = process.env.VISUAL_PAGES?.split(",").map((s) => s.trim()).filter(Boolean);

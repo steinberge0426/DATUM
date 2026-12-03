@@ -10,11 +10,12 @@ import { ButtonLink, buttonClass } from "@/components/ui/button";
 import { Card, Chip, EmptyState, PageHeader, Skeleton } from "@/components/ui/primitives";
 import { inputClass } from "@/components/ui/form";
 import { AdminNav } from "@/features/admin/admin-nav";
+import { RoleSelect } from "@/features/admin/role-select";
 import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = { title: "Accounts · Admin" };
 
-const COLS = "xl:grid-cols-[minmax(150px,1.3fr)_minmax(190px,1.6fr)_7rem_6rem_minmax(120px,1.2fr)_5.5rem_8rem_5.5rem]";
+const COLS = "xl:grid-cols-[minmax(150px,1.3fr)_minmax(190px,1.6fr)_7rem_6rem_minmax(120px,1.2fr)_5.5rem_8rem_7.5rem]";
 const ROLE_LABEL = { admin: "Admin", coach: "Coach", user: "Member" } as const;
 
 export default function AdminAccountsPage(props: PageProps<"/admin/accounts">) {
@@ -86,11 +87,11 @@ async function Accounts({ searchParams }: PageProps<"/admin/accounts">) {
           </div>
           <ul>
             {rows.map((a) => (
-              <AccountRow key={a.id} a={a} when={when} />
+              <AccountRow key={a.id} a={a} when={when} self={a.id === admin.id} />
             ))}
           </ul>
           <p className="px-6 py-3.5 text-[12px] text-ink-2 tnum">
-            Showing {rows.length}, newest sign-ups first{q ? ", matching name or email" : ""}.
+            Showing {rows.length}, newest sign-ups first{q ? ", matching name or email" : ""}. Changing a role takes effect straight away.
           </p>
         </Card>
       )}
@@ -98,7 +99,7 @@ async function Accounts({ searchParams }: PageProps<"/admin/accounts">) {
   );
 }
 
-function AccountRow({ a, when }: { a: AdminAccount; when: (d: Date | null) => string | null }) {
+function AccountRow({ a, when, self }: { a: AdminAccount; when: (d: Date | null) => string | null; self: boolean }) {
   const workouts = `${a.workoutsDone} ${a.workoutsDone === 1 ? "workout" : "workouts"}`;
   // Phones and tablets: one sentence instead of the columns.
   const summary = [
@@ -118,7 +119,12 @@ function AccountRow({ a, when }: { a: AdminAccount; when: (d: Date | null) => st
         <span className="mt-1 block text-[12px] leading-snug text-ink-3 xl:hidden">{summary}</span>
       </span>
       <span className="self-start justify-self-end xl:order-last xl:self-center xl:justify-self-start">
-        <Chip tone={a.role === "admin" ? "signal" : "neutral"}>{ROLE_LABEL[a.role]}</Chip>
+        {/* Members and coaches can be switched here; admins (and your own row) only show the label. */}
+        {a.role === "admin" || self ? (
+          <Chip tone={a.role === "admin" ? "signal" : "neutral"}>{ROLE_LABEL[a.role]}</Chip>
+        ) : (
+          <RoleSelect accountId={a.id} name={a.name} role={a.role} />
+        )}
       </span>
       <span className="hidden text-[13px] text-ink [overflow-wrap:anywhere] xl:block">{a.email}</span>
       <span className="hidden text-[13px] text-ink-2 tnum xl:block">{when(a.signedUpAt)}</span>

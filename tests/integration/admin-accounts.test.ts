@@ -76,3 +76,34 @@ describe("listAccounts", () => {
     expect(await listAccounts({ q: "gone" })).toHaveLength(0);
   });
 });
+
+describe("setAccountRole", () => {
+  const roleOf = async (id: string) => {
+    const S = await import("@/server/db/schema");
+    return (await env.db.select({ role: S.users.role }).from(S.users).where(eq(S.users.id, id)))[0]?.role;
+  };
+
+  it("makes a member a coach and back again", async () => {
+    const { setAccountRole } = await import("@/server/services/admin-accounts");
+    const actor = await newUser("boss@example.com");
+    await expect(setAccountRole(actor.id, lifter.id, "coach")).resolves.toEqual({ role: "coach" });
+    expect(await roleOf(lifter.id)).toBe("coach");
+    await expect(setAccountRole(actor.id, lifter.id, "coach")).resolves.toEqual({ role: "coach" }); // no-op is fine
+    await setAccountRole(actor.id, lifter.id, "user");
+    expect(await roleOf(lifter.id)).toBe("user");
+  });
+
+  it("refuses the admin's own account, other admins and deleted or unknown accounts", async () => {
+    const S = await import("@/server/db/schema");
+    const { setAccountRole } = await import("@/server/services/admin-accounts");
+    const actor = await newUser("boss2@example.com");
+    const other = await newUser("other-admin@example.com");
+    await env.db.update(S.users).set({ role: "admin" }).where(eq(S.users.id, other.id));
+    await expect(setAccountRole(actor.id, actor.id, "coach")).rejects.toThrow("You can't change your own role.");
+    await expect(setAccountRole(actor.id, other.id, "user")).rejects.toThrow("Admin accounts can't be changed here.");
+    expect(await roleOf(other.id)).toBe("admin");
+    const gone = (await env.db.select({ id: S.users.id }).from(S.users).where(eq(S.users.email, "gone@example.com")))[0];
+    await expect(setAccountRole(actor.id, gone.id, "coach")).rejects.toThrow("That account no longer exists.");
+    await expect(setAccountRole(actor.id, uid(), "coach")).rejects.toThrow("That account no longer exists.");
+  });
+});

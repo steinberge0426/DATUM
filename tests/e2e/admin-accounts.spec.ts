@@ -1,7 +1,7 @@
 /**
  * Admin Accounts page: an admin sees everyone who signed up (newest first, searchable); an ordinary
  * member gets the not-found page and no Accounts link; a coach (content editor) gets it too, because the list
- * holds email addresses. Screenshots at the test's viewport go to test-results/admin-accounts/.
+ * holds email addresses. The admin can switch members and coaches (not admins, not themselves). Screenshots at the test's viewport go to test-results/admin-accounts/.
  */
 import { test, expect } from "./fixtures";
 import path from "node:path";
@@ -55,10 +55,10 @@ test("admins see every account; members and coaches are refused", async ({ page,
   // Newest first: the coach signed up after the member.
   const items = list.getByRole("listitem");
   await expect(items.nth(0)).toContainText("Coach Check");
-  await expect(items.nth(0)).toContainText("Coach");
+  await expect(admin.getByRole("combobox", { name: "Role for Coach Check" })).toHaveValue("coach");
   await expect(items.nth(1)).toContainText("Accounts Check");
   await expect(items.nth(1)).toContainText(memberEmail);
-  await expect(items.nth(1)).toContainText("Member");
+  await expect(admin.getByRole("combobox", { name: "Role for Accounts Check" })).toHaveValue("user");
   const dir = path.resolve("test-results/admin-accounts");
   await admin.screenshot({ path: path.join(dir, `${testInfo.project.name}-list.png`), fullPage: true });
 
@@ -71,6 +71,24 @@ test("admins see every account; members and coaches are refused", async ({ page,
   await admin.getByRole("searchbox", { name: "Search accounts" }).fill("no-such-person-xyz");
   await admin.getByRole("button", { name: "Search" }).click();
   await expect(admin.getByText("No accounts match")).toBeVisible();
+
+  // Role changes: the admin makes the member a coach. It sticks after a reload and the member can
+  // open Admin straight away (the role is read on every request). Their own row has no picker.
+  await admin.goto("/admin/accounts");
+  await admin.getByRole("combobox", { name: "Role for Accounts Check" }).selectOption("coach");
+  await expect(admin.getByText("Accounts Check is now a coach.")).toBeVisible();
+  await admin.reload();
+  await expect(admin.getByRole("combobox", { name: "Role for Accounts Check" })).toHaveValue("coach");
+  await page.goto("/admin");
+  await expect(page.getByRole("navigation", { name: "Admin sections" })).toBeVisible();
+  await admin.getByRole("combobox", { name: "Role for Accounts Check" }).selectOption("user");
+  await expect(admin.getByText("Accounts Check is now a member.")).toBeVisible();
+  await page.goto("/admin");
+  await expect(page.getByText("Page not found")).toBeVisible({ timeout: 15_000 });
+  await admin.goto(`/admin/accounts?q=${encodeURIComponent(adminEmail!)}`);
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await expect(list.getByRole("combobox")).toHaveCount(0);
+  await expect(list.getByText("Admin", { exact: true })).toBeVisible();
 
   // The overview's Accounts tile links here for an admin.
   await admin.goto("/admin");

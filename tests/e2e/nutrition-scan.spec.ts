@@ -54,7 +54,7 @@ test("scan a barcode: typed code, found product, two pots added to Breakfast", a
     await expect(page).toHaveURL(/\/nutrition\?date=/);
     const breakfast = page.getByRole("region", { name: "Breakfast" });
     await expect(breakfast.getByRole("heading", { level: 3 })).toContainText("201 kcal");
-    await expect(breakfast.getByText(/2 × 1 pot \(170 g\)/)).toBeVisible();
+    await expect(breakfast.getByText(/^2 × 1 pot$/)).toBeVisible(); // the meal list drops the weight to fit
     const rows = await dbClient().execute({ sql: "select name, servings, serving_label, calories, source from nutrition_entries where user_id = ?", args: [userId] });
     expect(rows.rows.map((r) => [r.name, r.servings, r.serving_label, r.calories, r.source])).toEqual([["Greek yogurt, 0% fat", 2, "1 pot (170 g)", 201, "barcode"]]);
   });

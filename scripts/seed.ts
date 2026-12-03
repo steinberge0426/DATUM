@@ -8,6 +8,9 @@
  *        npm run db:seed:content   (production: exercise library, coach and programs only,
  *                                   into an EMPTY migrated database; never drops anything;
  *                                   make your own admin with scripts/make-admin.ts)
+ *        npm run db:seed:add-missing   (production: adds library exercises, substitutions and
+ *                                   programs whose slugs are not in the database yet; never
+ *                                   edits or removes what is there, never creates accounts)
  */
 import { mkdirSync } from "node:fs";
 import { loadEnv } from "./env";
@@ -45,8 +48,12 @@ async function resetDatabase() {
 
 async function main() {
   const url = process.env.DATABASE_URL ?? "file:./data/strng.db";
-  const contentOnly = process.argv.includes("--content");
-  if (contentOnly) {
+  const addMissing = process.argv.includes("--add-missing");
+  const contentOnly = addMissing || process.argv.includes("--content");
+  if (addMissing) {
+    // Production path for catalogue updates: migrate, then only add what is missing below.
+    await runMigrations();
+  } else if (contentOnly) {
     // Production path: additive only. Migrate, then refuse if any content is already there.
     await runMigrations();
     const { createDatabase } = await import("../src/server/db/client");
@@ -77,7 +84,16 @@ async function main() {
 
   /* ---------------- Exercises ---------------- */
   const exId = new Map<string, string>();
+  const { isNull, inArray } = await import("drizzle-orm");
+  const added = { exercises: 0, substitutions: 0, programs: 0 };
+  if (addMissing) {
+    // Library exercises (no owner) already there keep their ids, so existing programs still point at them.
+    const have = await db.select({ id: S.exercises.id, slug: S.exercises.slug }).from(S.exercises).where(isNull(S.exercises.ownerUserId));
+    for (const r of have) exId.set(r.slug, r.id);
+  }
   for (const e of EXERCISES) {
+    if (exId.has(e.slug)) continue;
+    added.exercises += 1;
     const eid = id();
     exId.set(e.slug, eid);
     await db.insert(S.exercises).values({
@@ -102,7 +118,8 @@ async function main() {
     const ea = exId.get(a);
     const eb = exId.get(b);
     if (!ea || !eb) throw new Error(`Unknown substitution ${a} -> ${b}`);
-    await db.insert(S.exerciseSubstitutions).values({ id: id(), exerciseId: ea, substituteId: eb, note, rank: 0 });
+    const r = await db.insert(S.exerciseSubstitutions).values({ id: id(), exerciseId: ea, substituteId: eb, note, rank: 0 }).onConflictDoNothing();
+    added.substitutions += r.rowsAffected;
   }
 
   /* ---------------- Users ---------------- */
@@ -123,8 +140,9 @@ async function main() {
     await ensureUserRows(adminId, { units: "metric", timezone: tz });
     await db.update(S.profiles).set({ goal: "get_stronger", experience: "advanced", daysPerWeek: 4, onboardedAt: new Date() }).where(eq(S.profiles.userId, adminId));
   }
-  const coachId = id();
-  await db.insert(S.coaches).values({
+  const existingCoach = addMissing ? (await db.select({ id: S.coaches.id }).from(S.coaches).where(eq(S.coaches.name, "Mara Okafor")).limit(1))[0] : undefined;
+  const coachId = existingCoach?.id ?? id();
+  if (!existingCoach) await db.insert(S.coaches).values({
     id: coachId,
     userId: adminId,
     name: "Mara Okafor",
@@ -133,7 +151,14 @@ async function main() {
 
   /* ---------------- Programs ---------------- */
   const programIds = new Map<string, string>();
-  for (const p of PROGRAMS) programIds.set(p.slug, await insertProgram(p));
+  const haveSlugs = addMissing
+    ? new Set((await db.select({ slug: S.programs.slug }).from(S.programs).where(inArray(S.programs.slug, PROGRAMS.map((p) => p.slug)))).map((r) => r.slug))
+    : new Set<string>();
+  for (const p of PROGRAMS) {
+    if (haveSlugs.has(p.slug)) continue;
+    added.programs += 1;
+    programIds.set(p.slug, await insertProgram(p));
+  }
 
   async function insertProgram(p: ProgramTemplate) {
     const pid = id();
@@ -232,6 +257,11 @@ async function main() {
   }
 
   /* ---------------- Demo athlete ---------------- */
+  if (addMissing) {
+    process.stdout.write(`Added ${added.exercises} exercises, ${added.substitutions} substitutions, ${added.programs} programs. Nothing existing was changed; no accounts created.
+`);
+    return;
+  }
   if (contentOnly) {
     process.stdout.write(`Content seeded: ${EXERCISES.length} exercises, ${SUBSTITUTIONS.length} substitutions, ${PROGRAMS.length} programs. No accounts created.\n`);
     return;

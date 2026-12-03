@@ -1,7 +1,7 @@
 /**
  * Day 7 on the new design: a rest-day lifter logs bodyweight and food. The barcode flow with a
  * typed code (Playwright has no camera, which is also the "no camera" fallback), two servings
- * ("2 × 1 pot (170 g)"), totals that add up, editing servings, deleting (with undo), copying a
+ * ("2 × 1 pot" in the meal list, "1 pot (170 g)" in the sheet), totals that add up, editing servings, deleting (with undo), copying a
  * meal from yesterday, the offline notice and a code that is not a barcode.
  */
 import { test, expect, expectHealthy } from "./fixtures";
@@ -83,7 +83,8 @@ test("bodyweight, a scanned yogurt (typed code), servings, delete and undo, copy
     await expect(breakfast.getByRole("heading", { level: 3 })).toContainText(`${kcal2} kcal`);
     const entry = breakfast.getByRole("button", { name: new RegExp(`^${YOGURT.name}, 2 servings, ${kcal2} kilocalories, ${g(prot2)} grams protein, ${g(carb2)} grams carbs, ${g(fat2)} grams fat`) });
     await expect(entry).toBeVisible();
-    await expect(entry).toContainText(`2 × ${YOGURT.serving}`);
+    // The meal list drops the weight to fit ("2 × 1 pot"); the edit sheet still gives the full serving.
+    await expect(entry).toContainText(`2 × ${YOGURT.serving.replace(/\s*\(.*\)$/, "")}`);
     const summary = page.getByRole("region", { name: "Today so far" });
     await expect(summary).toContainText(new RegExp(`Calories\\s*${kcal2}\\s*kcal`));
     await expect(summary).toContainText(new RegExp(`Protein\\s*${g(prot2)}\\s*g`));
@@ -105,7 +106,7 @@ test("bodyweight, a scanned yogurt (typed code), servings, delete and undo, copy
     await edit.getByRole("button", { name: "Save servings" }).click();
     await expect(edit).toBeHidden();
     await expect(breakfast.getByRole("heading", { level: 3 })).toContainText(`${kcal15} kcal`);
-    await expect(breakfast.getByRole("button", { name: new RegExp(`^${YOGURT.name}, 1\\.5 servings`) })).toContainText(`1.5 × ${YOGURT.serving}`);
+    await expect(breakfast.getByRole("button", { name: new RegExp(`^${YOGURT.name}, 1\\.5 servings`) })).toContainText(`1.5 × ${YOGURT.serving.replace(/\s*\(.*\)$/, "")}`);
     // The row keeps the unrounded figure (150.75 kcal); the screens round it.
     const [edited] = await rows<{ servings: number; calories: number }>("select servings, calories from nutrition_entries where user_id = ? and deleted_at is null", [userId]);
     expect(edited.servings).toBe(1.5);
