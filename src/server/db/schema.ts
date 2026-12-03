@@ -758,7 +758,7 @@ export const nutritionEntries = sqliteTable(
     updatedAt: updatedAt(),
     deletedAt: deletedAt(),
   },
-  (t) => [index("ne_user_date_idx").on(t.userId, t.date)],
+  (t) => [index("ne_user_date_idx").on(t.userId, t.date), index("ne_user_food_key_idx").on(t.userId, t.foodKey)],
 );
 
 /* ------------------------------------------------------------------ */

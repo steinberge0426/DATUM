@@ -367,7 +367,8 @@ async function latestPortions(userId: string, foodIds: string[], foodKeys: strin
   const rows = await db
     .select({ foodId: nutritionEntries.foodId, foodKey: nutritionEntries.foodKey, servings: nutritionEntries.servings, servingLabel: nutritionEntries.servingLabel })
     .from(nutritionEntries)
-    .where(and(eq(nutritionEntries.userId, userId), isNull(nutritionEntries.deletedAt), or(...match)))
+    // Within the same 90 days as "used"; an older portion is not offered as "last time".
+    .where(and(eq(nutritionEntries.userId, userId), isNull(nutritionEntries.deletedAt), gte(nutritionEntries.createdAt, since()), or(...match)))
     .orderBy(desc(nutritionEntries.createdAt));
   for (const r of rows) {
     const recent = { servings: r.servings, servingLabel: r.servingLabel };
@@ -401,7 +402,8 @@ export async function searchFoods(userId: string, query: string, opts: { limit?:
     .groupBy(nutritionEntries.foodKey);
   const uses = new Map(usedKeys.map((r) => [r.foodKey!, Number(r.n)]));
   const usedFoods = COMMON_FOODS.filter((f) => uses.has(f.key));
-  const mineCommon = nq ? searchCommonFoods(q, usedFoods, limit) : usedFoods;
+  // A query of only punctuation or other scripts matches nothing in the catalogue (not "everything").
+  const mineCommon = nq ? searchCommonFoods(q, usedFoods, limit) : q ? [] : usedFoods;
 
   const prefix = (name: string) => (nq && normalizeQuery(name).startsWith(nq) ? 1 : 0);
   const yours = [

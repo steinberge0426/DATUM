@@ -115,6 +115,10 @@ describe("common foods", () => {
     expect(data.filter((f) => f.ref === "egg-whole-raw").length).toBe(1);
     expect(data.slice(1).every((f) => f.group === "common")).toBe(true);
 
+    // A query of only punctuation is not an empty box: it does not list every common food you used.
+    const punct = await A.searchFoodsAction("-&");
+    expect(punct.ok && punct.data?.filter((f) => f.sourceId === "common")).toEqual([]);
+
     // With an empty box your foods still show, most logged first.
     const empty = await A.searchFoodsAction("");
     expect(empty.ok && empty.data?.map((f) => f.ref).sort()).toEqual(["chicken-breast-cooked", "egg-whole-raw"]);

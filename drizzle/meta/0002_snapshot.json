@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "734c8562-4514-4032-815f-461037ee0999",
+  "id": "eded77cb-8ed5-4205-a2bc-49e7f08eb296",
   "prevId": "439dcc5a-ceaa-4309-83c4-6ce87d4a36a1",
   "tables": {
     "activity_events": {
@@ -1482,6 +1482,14 @@
           "columns": [
             "user_id",
             "date"
+          ],
+          "isUnique": false
+        },
+        "ne_user_food_key_idx": {
+          "name": "ne_user_food_key_idx",
+          "columns": [
+            "user_id",
+            "food_key"
           ],
           "isUnique": false
         }

@@ -34,6 +34,10 @@ every entry's macros from the file. An entry stores `source = "common"`, `food_k
 `0002_common_food_key`) and the portion it was logged in: `"1 large egg (50 g)"` or `"100 g"`
 (grams are stored as hundreds of grams, like scanned products).
 
+**Deploying this change:** run `npm run db:migrate` before (or as) the new code starts. Every
+nutrition query names `food_key`, so new code against an unmigrated database fails to load the
+food log.
+
 ## How to refresh
 
 1. Download from https://fdc.nal.usda.gov/download-datasets the JSON zips for **SR Legacy**
