@@ -63,7 +63,8 @@ test("beating a stored best is a PR everywhere, exactly once", async ({ page, cl
     await expect(pr.getByRole("link", { name: BENCH })).toBeVisible();
     await expect(pr).toContainText("50 kg × 6 reps");
     await expect(pr).toContainText(/Estimated 1-rep max\s*60 kg/);
-    await expect(pr).toContainText(/Was 46\.75 kg\s*\+13\.25 kg/);
+    // An estimate is a formula value, shown to one decimal rather than plate steps (E-11): 46.67 -> 46.7.
+    await expect(pr).toContainText(/Was 46\.7 kg\s*\+13\.3 kg/);
     const w = await dbWorkout(fridayId);
     expect(w.pr_count).toBe(1);
     const records = await dbRecords(userId, "barbell-bench-press");

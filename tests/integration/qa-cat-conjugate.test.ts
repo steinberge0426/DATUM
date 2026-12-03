@@ -44,10 +44,15 @@ describe("Conjugate: rotating top lifts and three-week speed waves, in pounds", 
     expect(bs.sets[4].weightKg).toBe(bs.sets[3].weightKg);
     expect(bs.prescription).toMatchObject({ repsMin: 1, repsMax: 1, targetRir: 0 });
     expect(bs.recommendation?.reason).toMatch(/Top set at 88%/);
-    // The summary compares the single with the last box-squat session, which was a speed day: the delta is honest but large.
+    // The summary compares the single with the last heavy box-squat single, not with the speed day
+    // in between (S-40): the latest earlier session whose rep target overlaps today's.
     const lift = w4.summary.lifts.find((l) => l.slug === "box-squat")!;
+    const singles = run.log.filter((l) => l.date < w4.date && l.summary.lifts.some((x) => x.slug === "box-squat" && x.topReps === 1));
+    const lastSingle = singles[singles.length - 1].summary.lifts.find((x) => x.slug === "box-squat")!;
     expect(lift.delta.kind).toBe("weight");
-    expect(lift.delta.value).toBeGreaterThan(0);
+    expect(lift.delta.value).toBeCloseTo(lift.topWeightKg! - lastSingle.topWeightKg!, 6);
+    const speed = run.log.filter((l) => l.date < w4.date && l.summary.lifts.some((x) => x.slug === "box-squat" && (x.topReps ?? 0) > 1));
+    expect(speed.length).toBeGreaterThan(0); // there was a speed day in between, and it was skipped
   });
 
   it("accessories progress in 5 lb steps and the supersets keep their group keys", () => {

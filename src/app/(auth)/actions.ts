@@ -16,7 +16,7 @@ import {
   verifyEmail,
 } from "@/server/services/auth-service";
 import { getCurrentUser } from "@/server/auth/dal";
-import { appUrl, sendMail } from "@/server/mail";
+import { appUrl, sendMail, signupVerifyFirst } from "@/server/mail";
 
 export type FormState = { error?: string; fieldErrors?: Record<string, string[] | undefined>; ok?: boolean; message?: string } | undefined;
 
@@ -116,8 +116,12 @@ export async function signupAction(_: FormState, form: FormData): Promise<FormSt
   if (!parsed.success) return { fieldErrors: parsed.error.flatten().fieldErrors };
   const limit = await rateLimit(`signup:${await clientKey()}`, 5, 60 * 60_000);
   if (!limit.ok) return { error: "Too many sign-ups from this network. Try again later." };
+  const checkInbox = { ok: true, message: `Check your inbox: we sent ${parsed.data.email} a message with your next step.` } as const;
   try {
     const user = await registerUser(parsed.data);
+    // Confirm-first: no session yet, and the same answer a taken address gets, so the response
+    // cannot tell anyone whether the address was new (X-8). The confirmation link signs them in.
+    if (signupVerifyFirst()) return checkInbox;
     await createSession(user.id, (await headers()).get("user-agent"));
   } catch (e) {
     if (e instanceof AuthError && e.code === "email_taken") {
@@ -128,7 +132,7 @@ export async function signupAction(_: FormState, form: FormData): Promise<FormSt
       await hashPassword(parsed.data.password);
       const perEmail = await rateLimit(`signup-existing:${parsed.data.email}`, 3, 60 * 60_000);
       if (perEmail.ok) await sendExistingAccountEmail(parsed.data.email);
-      return { ok: true, message: `Check your inbox: we sent ${parsed.data.email} a message with your next step.` };
+      return checkInbox;
     }
     if (e instanceof AuthError) return { fieldErrors: { email: [e.message] } };
     throw e;
@@ -191,12 +195,16 @@ export async function verifyEmailAction(_: FormState, form: FormData): Promise<F
   if (!parsed.success) return { error: "This link is invalid or has expired." };
   const limit = await rateLimit(`verify-token:${await clientKey()}`, 20, 15 * 60_000);
   if (!limit.ok) return { error: "Too many attempts. Try again later." };
+  let userId: string;
   try {
-    await verifyEmail(parsed.data.token);
+    userId = await verifyEmail(parsed.data.token);
   } catch (e) {
     if (e instanceof AuthError) return { error: e.message };
     throw e;
   }
+  // The link proves the mailbox: someone who signed up confirm-first (X-8) and is not signed in
+  // on this device is signed in now, so "Continue" goes straight to setup.
+  if (!(await getCurrentUser())) await createSession(userId, (await headers()).get("user-agent"));
   return { ok: true, message: "Your email is confirmed." };
 }
 

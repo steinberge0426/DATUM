@@ -50,6 +50,21 @@ export function formatWeight(kg: number | null | undefined, system: UnitSystem):
   return v === "—" ? v : `${v} ${weightUnit(system)}`;
 }
 
+/**
+ * Estimated 1-rep maxes are formula values, not weights you can load, so they are not rounded to
+ * plate steps: one decimal, as the formula gives it ("46.7 kg", not "46.75 kg") (QA E-11).
+ */
+export function formatEstimateValue(kg: number | null | undefined, system: UnitSystem): string {
+  if (kg == null || Number.isNaN(kg)) return "—";
+  return nf1.format(Math.round(fromKg(kg, system) * 10) / 10);
+}
+
+/** "46.7 kg" / "103.2 lb". */
+export function formatEstimate(kg: number | null | undefined, system: UnitSystem): string {
+  const v = formatEstimateValue(kg, system);
+  return v === "—" ? v : `${v} ${weightUnit(system)}`;
+}
+
 /** Large totals (volume): "8,450 lb". */
 export function formatVolume(kg: number | null | undefined, system: UnitSystem): string {
   if (kg == null) return "—";

@@ -242,9 +242,10 @@ describe("Peak (real program): deload week, top set and back-offs", () => {
     expect(sq6.recommendation).toMatchObject({ action: "start", weightKg: 147.5, reps: 3 });
     expect(sq6.recommendation!.reason).toMatch(/New rep target: 3 instead of 5/);
     expect(sq6.recommendation!.previous).toMatchObject({ weightKg: 140, reps: 5 });
-    // "Previous" shows the last session actually done (the deload); progression reads week 4.
-    expect(sq6.previous!.date).toBe(at(monday(5), "17:00"));
-    expect(sq6.previous!.sets.filter((s) => s.setType === "working").map((s) => s.weightKg)).toEqual([120, 120]);
+    // "Previous" is the session progression read (week 4), not the deload in between (S-25).
+    expect(sq6.previous!.date).toBe(sq6.recommendation!.previous!.date);
+    expect(sq6.previous!.date).toBe(at(monday(4), "17:00"));
+    expect(sq6.previous!.sets.filter((s) => s.setType === "working").every((s) => s.weightKg === 140)).toBe(true);
     const top = sq6.sets.find((s) => s.setType === "top")!;
     const backoffs = sq6.sets.filter((s) => s.setType === "backoff");
     expect([top.weightKg, top.reps]).toEqual([147.5, 3]);

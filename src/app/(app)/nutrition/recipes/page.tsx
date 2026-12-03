@@ -24,7 +24,7 @@ export default function RecipesPage() {
       <PageHeader
         title="Recipes"
         eyebrow={
-          <Link href="/nutrition" className="hover:text-ink">
+          <Link href="/nutrition" className="-my-3.5 inline-block py-3.5 hover:text-ink">
             Nutrition
           </Link>
         }

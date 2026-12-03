@@ -226,6 +226,9 @@ const barcodeCode = z
  * cache miss counts against the limits (30 a minute per person, 12 a minute for everyone,
  * under Open Food Facts' own ceiling).
  */
+const BARCODE_SHARED = 12;
+const BARCODE_PER_PERSON = BARCODE_SHARED / 2;
+
 export async function lookupBarcodeAction(input: unknown): Promise<ActionResult<FoodCandidate> & { reason?: FoodLookupError["kind"] }> {
   const user = await requireUser();
   const parsed = barcodeCode.safeParse(input);
@@ -234,8 +237,11 @@ export async function lookupBarcodeAction(input: unknown): Promise<ActionResult<
   try {
     const found = await source.lookupBarcode(parsed.data, {
       beforeFetch: async () => {
-        const mine = await rateLimit(`barcode:${user.id}`, 30, 60_000);
-        const all = mine.ok ? await rateLimit("barcode:all", 12, 60_000) : mine;
+        // Everyone shares 12 upstream lookups a minute (Open Food Facts' ceiling). One person gets at
+        // most half of that, so a single heavy scanner cannot lock everyone else out (X-14).
+        // Cache hits never reach here, so re-scanning known products stays free.
+        const mine = await rateLimit(`barcode:${user.id}`, BARCODE_PER_PERSON, 60_000);
+        const all = mine.ok ? await rateLimit("barcode:all", BARCODE_SHARED, 60_000) : mine;
         if (!mine.ok || !all.ok) throw new FoodLookupError("rate_limited", `Too many lookups. Try again in ${Math.max(1, Math.ceil((mine.ok ? all : mine).retryAfterSec))} seconds.`);
       },
     });

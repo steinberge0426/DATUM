@@ -97,9 +97,12 @@ function recommendationFor(
   }, ctx.bests.get(ex.id)?.est_1rm ?? null);
 }
 
-function previousFor(ctx: Ctx, exerciseId: string): PreviousExposure | null {
-  // The last session in which the lift was actually done; a skipped one has nothing to show.
-  const last = ctx.history.get(exerciseId)?.find((e) => e.sets.some((s) => s.completed));
+function previousFor(ctx: Ctx, exerciseId: string, rec?: Recommendation | null): PreviousExposure | null {
+  // "Previous" is the session the recommendation built on (after a deload that is the last heavy
+  // week, on a light day the last heavy day), so the card and the suggestion never disagree (S-25).
+  // Without a recommendation: the last session in which the lift was actually done.
+  const done = (ctx.history.get(exerciseId) ?? []).filter((e) => e.sets.some((s) => s.completed));
+  const last = (rec?.previous ? done.find((e) => e.date === rec.previous!.date) : undefined) ?? done[0];
   if (!last) return null;
   return {
     date: last.date,
@@ -347,6 +350,7 @@ export async function getWorkoutState(userId: string, workoutId: string): Promis
     // A substituted row reads its prescription from its own sets: the program's rows describe the original lift.
     const own = sets.filter((s) => s.workoutExerciseId === we.id);
     const prescription = pde && !we.originalExerciseId ? prescriptionFor(pdeSets.filter((s) => s.dayExerciseId === pde.id)) : inferPrescription(own);
+    const recommendation = recommendationFor(ctx, ex, prescription, pde && !we.originalExerciseId ? pdeSets.filter((ps) => ps.dayExerciseId === pde.id) : undefined);
     return {
       id: we.id,
       exercise: toExerciseSummary(ex, thumbs.get(ex.id)),
@@ -363,8 +367,8 @@ export async function getWorkoutState(userId: string, workoutId: string): Promis
       programNotes: pde?.notes ?? null,
       status: we.status,
       prescription,
-      recommendation: recommendationFor(ctx, ex, prescription, pde && !we.originalExerciseId ? pdeSets.filter((ps) => ps.dayExerciseId === pde.id) : undefined),
-      previous: previousFor(ctx, ex.id),
+      recommendation,
+      previous: previousFor(ctx, ex.id, recommendation),
       bests: ctx.bests.get(ex.id) ?? {},
       sets: sets.filter((s) => s.workoutExerciseId === we.id).map(toSetState),
       clientUpdatedAt: we.clientUpdatedAt?.getTime() ?? we.updatedAt.getTime(),
@@ -449,6 +453,19 @@ export async function getActiveWorkoutId(userId: string): Promise<string | null>
   return row?.id ?? null;
 }
 
+/** The open workout for the resume bar and the Workout tab: id, name and when it started. */
+export async function getActiveWorkout(userId: string): Promise<{ id: string; name: string; startedAt: Date } | null> {
+  const row = (
+    await db
+      .select({ id: workouts.id, name: workouts.name, startedAt: workouts.startedAt })
+      .from(workouts)
+      .where(and(eq(workouts.userId, userId), eq(workouts.status, "in_progress"), isNull(workouts.deletedAt)))
+      .orderBy(desc(workouts.startedAt))
+      .limit(1)
+  )[0];
+  return row ?? null;
+}
+
 /* ------------------------------------------------------------------ */
 /* Sync (autosave)                                                     */
 /* ------------------------------------------------------------------ */
@@ -508,12 +525,9 @@ export async function applyOps(userId: string, ops: SyncOp[]): Promise<SyncResul
     for (const op of ops) {
       const status = ownedIds.get(op.workoutId);
       if (!status) {
-        // Unknown or someone else's workout: identical response so IDs cannot be probed.
+        // Unknown, someone else's or a discarded workout (discarding also soft-deletes it, so the
+        // ownership query leaves it out): identical response so IDs cannot be probed (S-23).
         result.rejected.push({ opId: op.opId, reason: "not_found" });
-        continue;
-      }
-      if (status === "discarded") {
-        result.rejected.push({ opId: op.opId, reason: "discarded" });
         continue;
       }
       const ts = new Date(Math.min(op.ts, Date.now() + 60_000));
@@ -909,8 +923,8 @@ async function recomputeTotals(userId: string, workoutId: string) {
 }
 
 export async function finishWorkout(userId: string, workoutId: string, opts: { now?: number } = {}): Promise<CompletionSummary> {
+  // A discarded workout is soft-deleted, so assertOwnedWorkout already answers "not found" (S-23).
   const w = await assertOwnedWorkout(userId, workoutId);
-  if (w.status === "discarded") throw new WorkoutError("invalid", "This workout was discarded.");
   if (w.status === "completed") return getCompletionSummary(userId, workoutId);
 
   const now = opts.now ?? Date.now();
@@ -1361,9 +1375,22 @@ function topSetOf(rows: TopSet[]): TopSet | null {
 /** A top set is weight × reps: a carry's load with no reps (S-37) is not one, so it reads "—" like a hold. */
 const asTopSet = (r: { weightKg: number | null; reps: number | null }): TopSet => ({ weightKg: r.reps == null ? null : r.weightKg, reps: r.reps });
 
+type RepRange = { min: number; max: number } | null;
+/** The rep range a lift's sets were given in one session (sets without a target leave it unchanged). */
+function widenRange(r: RepRange, min: number | null, max: number | null): RepRange {
+  const lo = min ?? max;
+  const hi = max ?? min;
+  if (lo == null || hi == null) return r;
+  return r ? { min: Math.min(r.min, lo), max: Math.max(r.max, hi) } : { min: lo, max: hi };
+}
+/** Two sessions are comparable when their rep targets share a rep count; a session with no target compares with anything. */
+function rangesOverlap(a: RepRange, b: RepRange): boolean {
+  return !a || !b || (a.min <= b.max && b.min <= a.max);
+}
+
 async function liftDeltas(userId: string, w: typeof workouts.$inferSelect): Promise<CompletionSummary["lifts"]> {
   const mine = await db
-    .select({ exerciseId: workoutSets.exerciseId, weightKg: workoutSets.weightKg, reps: workoutSets.reps, name: exercises.name, slug: exercises.slug })
+    .select({ exerciseId: workoutSets.exerciseId, weightKg: workoutSets.weightKg, reps: workoutSets.reps, targetMin: workoutSets.targetRepsMin, targetMax: workoutSets.targetRepsMax, name: exercises.name, slug: exercises.slug })
     .from(workoutSets)
     .innerJoin(workoutExercises, eq(workoutExercises.id, workoutSets.workoutExerciseId))
     .innerJoin(exercises, eq(exercises.id, workoutSets.exerciseId))
@@ -1379,19 +1406,20 @@ async function liftDeltas(userId: string, w: typeof workouts.$inferSelect): Prom
     .orderBy(asc(workoutExercises.position), asc(workoutSets.position));
   if (!mine.length) return [];
   const order: string[] = [];
-  const byExercise = new Map<string, { name: string; slug: string; sets: TopSet[] }>();
+  const byExercise = new Map<string, { name: string; slug: string; sets: TopSet[]; target: RepRange }>();
   for (const r of mine) {
     let g = byExercise.get(r.exerciseId);
     if (!g) {
-      g = { name: r.name, slug: r.slug, sets: [] };
+      g = { name: r.name, slug: r.slug, sets: [], target: null };
       byExercise.set(r.exerciseId, g);
       order.push(r.exerciseId);
     }
     g.sets.push(asTopSet(r));
+    g.target = widenRange(g.target, r.targetMin, r.targetMax);
   }
 
   const earlier = await db
-    .select({ exerciseId: workoutSets.exerciseId, workoutId: workoutSets.workoutId, weightKg: workoutSets.weightKg, reps: workoutSets.reps })
+    .select({ exerciseId: workoutSets.exerciseId, workoutId: workoutSets.workoutId, weightKg: workoutSets.weightKg, reps: workoutSets.reps, targetMin: workoutSets.targetRepsMin, targetMax: workoutSets.targetRepsMax })
     .from(workoutSets)
     .innerJoin(workouts, eq(workouts.id, workoutSets.workoutId))
     .where(
@@ -1408,20 +1436,28 @@ async function liftDeltas(userId: string, w: typeof workouts.$inferSelect): Prom
       ),
     )
     .orderBy(desc(workouts.startedAt), asc(workoutSets.position));
-  // Only the latest earlier workout per lift counts as "previous".
-  const previous = new Map<string, { workoutId: string; sets: TopSet[] }>();
+  // Earlier sessions per lift, newest first, each with its rep target.
+  const sessions = new Map<string, { workoutId: string; sets: TopSet[]; target: RepRange }[]>();
   for (const r of earlier) {
-    const p = previous.get(r.exerciseId);
-    if (!p) previous.set(r.exerciseId, { workoutId: r.workoutId, sets: [asTopSet(r)] });
-    else if (p.workoutId === r.workoutId) p.sets.push(asTopSet(r));
+    const list = sessions.get(r.exerciseId) ?? [];
+    if (!sessions.has(r.exerciseId)) sessions.set(r.exerciseId, list);
+    let cur = list[list.length - 1];
+    if (!cur || cur.workoutId !== r.workoutId) list.push((cur = { workoutId: r.workoutId, sets: [], target: null }));
+    cur.sets.push(asTopSet(r));
+    cur.target = widenRange(cur.target, r.targetMin, r.targetMax);
   }
 
   return order.map((exerciseId) => {
     const g = byExercise.get(exerciseId)!;
     const top = topSetOf(g.sets)!;
-    const prev = previous.has(exerciseId) ? topSetOf(previous.get(exerciseId)!.sets) : null;
+    const list = sessions.get(exerciseId) ?? [];
+    // "Previous" is the latest session with a rep target like today's, so a speed day is not read
+    // as a loss against last week's heavy single (S-40), the same rule the engine uses (S-31).
+    const match = list.find((p) => rangesOverlap(p.target, g.target));
+    const prev = match ? topSetOf(match.sets) : null;
     let delta: CompletionSummary["lifts"][number]["delta"];
-    if (!prev) delta = { kind: "first", value: 0 };
+    if (!list.length) delta = { kind: "first", value: 0 };
+    else if (!prev) delta = { kind: "new_target", value: 0 };
     else if (top.weightKg != null && prev.weightKg != null && Math.abs(top.weightKg - prev.weightKg) > 0.001) delta = { kind: "weight", value: top.weightKg - prev.weightKg };
     else if (top.reps != null && prev.reps != null && top.reps !== prev.reps) delta = { kind: "reps", value: top.reps - prev.reps };
     else delta = { kind: "held", value: 0 };

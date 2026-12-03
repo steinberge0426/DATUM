@@ -62,3 +62,14 @@ describe("weekWorkoutsDone", () => {
     expect(weekWorkoutsDone(6, 5)).toBe("5 of 5 workouts done, plus 1 extra");
   });
 });
+
+describe("formatEstimate (E-11)", () => {
+  it("keeps the formula's decimal instead of rounding to plate steps", async () => {
+    const { formatEstimate, formatEstimateValue, formatWeight } = await import("@/domain/units");
+    expect(formatEstimate(40 * (1 + 5 / 30), "metric")).toBe("46.7 kg");
+    expect(formatWeight(40 * (1 + 5 / 30), "metric")).toBe("46.75 kg"); // loadable weights still round
+    expect(formatEstimateValue(60, "metric")).toBe("60");
+    expect(formatEstimate(100, "imperial")).toBe("220.5 lb");
+    expect(formatEstimate(null, "metric")).toBe("—");
+  });
+});

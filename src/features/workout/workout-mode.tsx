@@ -22,7 +22,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { apiFetch } from "@/lib/api-client";
 import { cn } from "@/lib/cn";
-import { formatWeight, formatWeightValue, fromKg, toKg, weightUnit } from "@/domain/units";
+import { formatEstimate, formatWeightValue, fromKg, toKg, weightUnit } from "@/domain/units";
 import { estimateOneRm } from "@/domain/one-rm";
 import { celebratable, detectRecords, RECORD_LABELS } from "@/domain/records";
 import { restWords } from "@/lib/format";
@@ -208,7 +208,7 @@ export function WorkoutMode({ initial }: { initial: WorkoutState }) {
             exercise: ex.exercise.name,
             label: RECORD_LABELS[hit.kind],
             line: updated.weightKg ? `${formatWeightValue(updated.weightKg, units)} × ${updated.reps}` : `${updated.reps} reps`,
-            e1rm: e1 ? formatWeight(e1, units) : null,
+            e1rm: e1 ? formatEstimate(e1, units) : null,
           });
           window.setTimeout(() => setCelebration(null), 4200);
         }

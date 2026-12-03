@@ -298,7 +298,7 @@ function ItemTable({ items, onEdit }: { items: EditorItem[]; onEdit: (i: EditorI
             <button
               type="button"
               onClick={() => onEdit(i)}
-              className="grid w-full items-center gap-x-2.5 rounded-soft border border-line bg-surface px-3.5 py-3 text-left transition-colors hover:border-line-strong focus-visible:border-line-strong"
+              className="grid min-h-12 w-full items-center gap-x-2.5 rounded-soft border border-line bg-surface px-3.5 py-3 text-left transition-colors hover:border-line-strong focus-visible:border-line-strong"
               style={{ gridTemplateColumns: cols }}
               aria-label={`${i.name}, ${shortServing(i.servings, i.servingLabel)}, ${fmtKcal(i.calories)} kcal. Change`}
             >
