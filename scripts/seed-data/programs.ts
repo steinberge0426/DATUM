@@ -7,7 +7,11 @@
  * Big, Boris Sheiko's numbered routines, the Westside Barbell conjugate template, the push/pull/legs
  * split as IFBB pros run it, the one-body-part-a-day Olympia split with Hany Rambod's FST-7 finisher,
  * Dorian Yates's Blood and Guts, and the four-day strongman week (strength days plus an events day).
- * Sources are listed in docs/EVIDENCE.md under "Program catalogue".
+ * The five- and six-day programs (11–14) follow coaches with verifiable credentials: Layne Norton's
+ * PHAT, Eric Helms's Pyramid intermediate program, Mike Israetel's volume landmarks and Bret Contreras's
+ * glute split, with their sets and reps as published. Two (15–16) are the programs of open-access
+ * studies, used as written under their CC BY licences: Evangelista et al. 2021 and Johnsen & van den
+ * Tillaar 2021. Sources are listed in docs/EVIDENCE.md under "Program catalogue".
  *
  * Copy rule (design brief): plain words on screen. Names, taglines, week notes and day names avoid
  * coach shorthand; percentages live in the set rows, where the app says "x% of your estimated max".
@@ -489,6 +493,281 @@ const cutScheme: ProgramTemplate["scheme"] = (role, w) => {
 };
 
 /* ------------------------------------------------------------------ */
+/* 11. Power and Size — Layne Norton's PHAT                              */
+/* ------------------------------------------------------------------ */
+
+/** The Epley load (% of the estimated max) for a set of `reps` taken to failure. */
+const epleyPct = (reps: number) => 100 / (1 + reps / 30);
+/**
+ * PHAT's deload is 60–70% of the usual weights. The usual weight for a rep range is about the Epley
+ * load for its middle plus one rep in reserve, so the deload asks 65% of that.
+ */
+const phatDeloadPct = (reps: [number, number]) => Math.round(0.65 * epleyPct((reps[0] + reps[1]) / 2 + 1) * 2) / 2;
+const PHAT_DELOAD = 12;
+/**
+ * One PHAT exercise as written: `sets` × `reps`. No set goes to failure in weeks 1–3 (Norton: none for
+ * the first two to four weeks); after that the size days take the last set of each exercise to
+ * failure and stop the others a rep or two short. Power days never go to failure. The deload keeps
+ * the sets and reps at 60–70% of the usual weights.
+ */
+const phat =
+  (sets: number, reps: [number, number], o: { rest: number; warmups?: number; failure?: boolean; bodyweight?: boolean }) =>
+  (w: number): CustomSets => {
+    if (w === PHAT_DELOAD) return { rest: Math.min(o.rest, 120), warmups: o.warmups ? 1 : 0, sets: times(sets, { type: "working", reps, rir: 4, ...(o.bodyweight ? {} : { pct: phatDeloadPct(reps) }) }) };
+    const early = w <= 3;
+    return {
+      rest: o.rest,
+      warmups: o.warmups,
+      sets: Array.from({ length: sets }, (_, i): CustomSet => {
+        const last = i === sets - 1;
+        if (o.failure && last) return early ? { type: "working", reps, rir: 1 } : { type: "failure", reps, rir: 0 };
+        return { type: "working", reps, rir: early ? 2 : 1 };
+      }),
+    };
+  };
+/** Speed work: six fast triples at 65–70% of the week's heavy 3–5 rep weight, which is about 60% of the estimated max. */
+const phatSpeed = (w: number): CustomSets => ({ rest: 90, warmups: 2, sets: times(6, { type: "working", reps: R(3), pct: w === PHAT_DELOAD ? 40 : 60, rir: 4 }) });
+const PHAT_SPEED_NOTE = "Six fast sets of three. Every rep as quick as you can move it; if the bar slows down, it is too heavy.";
+/** The heavy lifts change every three weeks (Norton: every two to three); the speed sets follow them. */
+const phatBlock = (w: number) => Math.floor((w - 1) / 3) % 2;
+const phatDays = (w: number): DayTemplate[] => {
+  const squat = phatBlock(w) === 0 ? "back-squat" : "front-squat";
+  const press = phatBlock(w) === 0 ? "dumbbell-bench-press" : "barbell-bench-press";
+  const heavy = (reps: [number, number] = R(3, 5)) => phat(3, reps, { rest: 300, warmups: 3 });
+  const assist = (sets: number, reps: [number, number] = R(6, 10), bodyweight = false) => phat(sets, reps, { rest: 180, bodyweight });
+  const size = (sets: number, reps: [number, number], bodyweight = false) => phat(sets, reps, { rest: 90, failure: true, bodyweight });
+  return [
+    { name: "Upper — Heavy", focus: "Heavy rows and presses, then pull-ups, dips and arms", items: [
+      { slug: "barbell-row", role: "main", custom: heavy(), notes: "Rest as long as you need between heavy sets, up to five or six minutes." },
+      { slug: "pull-up", role: "secondary", custom: assist(2, R(6, 10), true), notes: "Add weight once you can do ten." },
+      { slug: "chin-up", role: "secondary", custom: assist(2, R(6, 10), true) },
+      { slug: press, role: "main", custom: heavy() },
+      { slug: "dip", role: "secondary", custom: assist(2, R(6, 10), true), notes: "Add weight once you can do ten." },
+      { slug: "seated-dumbbell-press", role: "secondary", custom: assist(3) },
+      { slug: "barbell-curl", role: "accessory", custom: assist(3) },
+      { slug: "skull-crusher", role: "accessory", custom: assist(3) },
+    ] },
+    { name: "Lower — Heavy", focus: "Heavy squats, then machines, stiff-leg deadlifts and calves", items: [
+      { slug: squat, role: "main", custom: heavy() },
+      { slug: "hack-squat", role: "secondary", custom: assist(2) },
+      { slug: "leg-extension", role: "accessory", custom: assist(2) },
+      { slug: "stiff-leg-deadlift", role: "secondary", custom: phat(3, R(5, 8), { rest: 180, warmups: 2 }) },
+      { slug: "lying-leg-curl", role: "accessory", custom: assist(2) },
+      { slug: "standing-calf-raise", role: "accessory", custom: assist(3) },
+      { slug: "seated-calf-raise", role: "accessory", custom: assist(2) },
+    ] },
+    { name: "Back & Shoulders — Volume", focus: "Fast rows, then back and shoulders for higher reps", items: [
+      { slug: "barbell-row", role: "main", custom: phatSpeed, notes: PHAT_SPEED_NOTE },
+      { slug: "chin-up", role: "secondary", custom: size(3, R(8, 12), true) },
+      { slug: "seated-cable-row", role: "secondary", custom: size(3, R(8, 12)) },
+      { slug: "dumbbell-row", role: "accessory", custom: size(2, R(12, 15)), notes: "Chest braced on an incline bench." },
+      { slug: "lat-pulldown", role: "accessory", custom: size(2, R(15, 20)), notes: "Close grip." },
+      { slug: "seated-dumbbell-press", role: "secondary", custom: size(3, R(8, 12)) },
+      { slug: "upright-row", role: "accessory", custom: size(2, R(12, 15)) },
+      { slug: "lateral-raise", role: "accessory", custom: size(3, R(12, 20)) },
+    ] },
+    { name: "Legs — Volume", focus: "Fast squats, then legs for higher reps", items: [
+      { slug: squat, role: "main", custom: phatSpeed, notes: PHAT_SPEED_NOTE },
+      { slug: "hack-squat", role: "secondary", custom: size(3, R(8, 12)) },
+      { slug: "leg-press", role: "secondary", custom: size(2, R(12, 15)) },
+      { slug: "leg-extension", role: "accessory", custom: size(3, R(15, 20)) },
+      { slug: "romanian-deadlift", role: "secondary", custom: size(3, R(8, 12)) },
+      { slug: "lying-leg-curl", role: "accessory", custom: size(2, R(12, 15)) },
+      { slug: "leg-curl", role: "accessory", custom: size(2, R(15, 20)) },
+      { slug: "donkey-calf-raise", role: "accessory", custom: size(4, R(10, 15)) },
+      { slug: "seated-calf-raise", role: "accessory", custom: size(3, R(15, 20)) },
+    ] },
+    { name: "Chest & Arms — Volume", focus: "Fast presses, then chest, biceps and triceps for higher reps", items: [
+      { slug: press, role: "main", custom: phatSpeed, notes: PHAT_SPEED_NOTE },
+      { slug: "incline-dumbbell-press", role: "secondary", custom: size(3, R(8, 12)) },
+      { slug: "machine-chest-press", role: "secondary", custom: size(3, R(12, 15)) },
+      { slug: "cable-fly", role: "accessory", custom: size(2, R(15, 20)), notes: "Incline bench between the cables." },
+      { slug: "preacher-curl", role: "accessory", custom: size(3, R(8, 12)) },
+      { slug: "concentration-curl", role: "accessory", custom: size(2, R(12, 15)) },
+      { slug: "spider-curl", role: "accessory", custom: size(2, R(15, 20)) },
+      { slug: "overhead-triceps-extension", role: "accessory", custom: size(3, R(8, 12)) },
+      { slug: "triceps-pushdown", role: "accessory", custom: size(2, R(12, 15)), notes: "Rope." },
+      { slug: "triceps-kickback", role: "accessory", custom: size(2, R(15, 20)) },
+    ] },
+  ];
+};
+/** Every PHAT item carries its own sets; the scheme is only a fallback the seed never reaches. */
+const customOnlyScheme: ProgramTemplate["scheme"] = () => ({ sets: 3, reps: R(8, 12), rir: 2, rest: 90 });
+
+/* ------------------------------------------------------------------ */
+/* 12. Upper Lower Push Pull — Eric Helms's intermediate bodybuilding   */
+/* ------------------------------------------------------------------ */
+
+const PYRAMID_DELOAD = 10;
+/**
+ * Muscle and Strength Pyramid style: the first set stops two reps short of failure and sets the
+ * weight, the other sets keep that weight (about one rep short as fatigue builds). The weight goes up
+ * once the first set reaches the top of the range. The deload week cuts the sets by about 40% and
+ * keeps the weights and effort.
+ */
+const pyramid =
+  (sets: number, reps: [number, number], rest: number, warmups = 0) =>
+  (w: number): CustomSets => {
+    const n = w === PYRAMID_DELOAD ? Math.max(1, Math.round(sets * 0.6)) : sets;
+    return { rest, warmups, sets: Array.from({ length: n }, (_, i): CustomSet => ({ type: "working", reps, rir: i === 0 ? 2 : 1 })) };
+  };
+const PYRAMID_NOTE = "Same weight on every set. Add weight once the first set reaches the top of the range two reps short of failure.";
+
+/* ------------------------------------------------------------------ */
+/* 13. Six-Day Volume Ramp — Mike Israetel's volume landmarks (RP)      */
+/* ------------------------------------------------------------------ */
+
+type RpMuscle = "chest" | "back" | "biceps" | "triceps" | "quads" | "hamstrings" | "calves" | "sideDelts" | "rearDelts";
+/**
+ * Weekly sets per muscle from Renaissance Periodization's per-muscle tables (intermediate lifters):
+ * [maintenance, starting volume, highest volume]. Week 1 starts at the top of the minimum effective
+ * volume, week 5 reaches the top of the most productive range (the edge of the maximum you can
+ * recover from), and the deload drops to maintenance. Back uses the 10 → 20 of RP's own example.
+ */
+const RP_SETS: Record<RpMuscle, [number, number, number]> = {
+  chest: [4, 6, 16],
+  back: [6, 10, 20],
+  biceps: [8, 10, 20],
+  triceps: [4, 6, 16],
+  quads: [4, 6, 14],
+  hamstrings: [2, 4, 8],
+  calves: [4, 6, 16],
+  sideDelts: [6, 8, 24],
+  rearDelts: [4, 4, 12],
+};
+/** Week of the six-week block: five weeks that add sets, then a deload. */
+const rpWeek = (w: number) => ((w - 1) % 6) + 1;
+export const rpWeeklySets = (m: RpMuscle, w: number) => {
+  const k = rpWeek(w);
+  const [mv, mev, mav] = RP_SETS[m];
+  return k === 6 ? mv : Math.round(mev + ((mav - mev) * (k - 1)) / 4);
+};
+/** Effort by week of the block: three reps in reserve, down to none in week 5 (one for squats and bench). */
+const RP_RIR = [3, 2, 2, 1, 0];
+/**
+ * One exercise of one session: its share of the muscle's weekly sets over the three sessions that
+ * train it (extra sets go to the earlier sessions). Back has two exercises a session and splits its
+ * share between them. Every exercise keeps at least one set.
+ */
+const rp =
+  (m: RpMuscle, session: number, reps: [number, number], o: { rest: number; warmups?: number; half?: 0 | 1; floorRir?: number }) =>
+  (w: number): CustomSets => {
+    const weekly = rpWeeklySets(m, w);
+    let n = Math.floor(weekly / 3) + (session < weekly % 3 ? 1 : 0);
+    if (o.half != null) n = o.half === 0 ? Math.ceil(n / 2) : Math.floor(n / 2);
+    n = Math.max(1, n);
+    const k = rpWeek(w);
+    if (k === 6) return { rest: Math.min(o.rest, 120), warmups: o.warmups ? 1 : 0, sets: times(n, { type: "working", reps, rir: 5 }) };
+    return { rest: o.rest, warmups: o.warmups, sets: times(n, { type: "working", reps, rir: Math.max(o.floorRir ?? 0, RP_RIR[k - 1]) }) };
+  };
+const RP_ITEM = (slug: string, role: Role, ...a: Parameters<typeof rp>): ItemTemplate => ({ slug, role, custom: rp(...a) });
+const rpUpper = (s: number, chest: string, vertical: string, row: string, curl: string, triceps: string, chestReps: [number, number]): DayTemplate => ({
+  name: `Upper ${"ABC"[s]} — Chest, back and arms`,
+  focus: "Chest, back, biceps and triceps",
+  items: [
+    RP_ITEM(chest, s === 0 ? "main" : "secondary", "chest", s, chestReps, { rest: s === 0 ? 150 : 120, warmups: s === 0 ? 2 : 1, floorRir: chest === "barbell-bench-press" ? 1 : 0 }),
+    RP_ITEM(vertical, "secondary", "back", s, R(8, 12), { rest: 120, half: 0 }),
+    RP_ITEM(row, "secondary", "back", s, R(10, 15), { rest: 120, half: 1 }),
+    RP_ITEM(curl, "accessory", "biceps", s, R(10, 15), { rest: 90 }),
+    RP_ITEM(triceps, "accessory", "triceps", s, R(10, 15), { rest: 90 }),
+  ],
+});
+const rpLower = (s: number, quad: string, ham: string, calf: string, side: string, rear: string, quadReps: [number, number]): DayTemplate => ({
+  name: `Lower ${"ABC"[s]} — Legs and shoulders`,
+  focus: "Quads, hamstrings, calves, side and rear delts",
+  items: [
+    RP_ITEM(quad, s === 0 ? "main" : "secondary", "quads", s, quadReps, { rest: s === 0 ? 180 : 150, warmups: s === 0 ? 2 : 1, floorRir: quad === "back-squat" ? 1 : 0 }),
+    RP_ITEM(ham, s === 0 ? "secondary" : "accessory", "hamstrings", s, s === 0 ? R(6, 10) : R(10, 15), { rest: s === 0 ? 150 : 90 }),
+    RP_ITEM(calf, "accessory", "calves", s, R(10, 20), { rest: 90 }),
+    RP_ITEM(side, "accessory", "sideDelts", s, s === 2 ? R(20, 30) : R(12, 20), { rest: 60 }),
+    RP_ITEM(rear, "accessory", "rearDelts", s, R(15, 20), { rest: 60 }),
+  ],
+});
+const RP_DAYS: DayTemplate[] = [
+  rpUpper(0, "barbell-bench-press", "lat-pulldown", "seated-cable-row", "barbell-curl", "overhead-triceps-extension", R(6, 10)),
+  rpLower(0, "back-squat", "romanian-deadlift", "standing-calf-raise", "lateral-raise", "reverse-pec-deck", R(6, 10)),
+  rpUpper(1, "incline-dumbbell-press", "pull-up", "chest-supported-row", "incline-dumbbell-curl", "skull-crusher", R(8, 12)),
+  rpLower(1, "hack-squat", "lying-leg-curl", "seated-calf-raise", "cable-lateral-raise", "face-pull", R(8, 12)),
+  rpUpper(2, "machine-chest-press", "lat-pulldown", "dumbbell-row", "preacher-curl", "triceps-pushdown", R(10, 15)),
+  rpLower(2, "leg-press", "leg-curl", "standing-calf-raise", "lateral-raise", "reverse-pec-deck", R(10, 15)),
+];
+
+/* ------------------------------------------------------------------ */
+/* 14. Glute Focus — Bret Contreras's five-day split                    */
+/* ------------------------------------------------------------------ */
+
+/** The article gives sets and reps only; effort follows the catalogue: two reps short in weeks 1–3, one in weeks 4–7, week 8 easy. */
+const glute =
+  (sets: number, reps: [number, number], rest: number, warmups = 0, type: SetType = "working") =>
+  (w: number): CustomSets => {
+    if (w === 8) return { rest: Math.min(rest, 90), warmups: warmups ? 1 : 0, sets: times(Math.max(1, sets - 1), { type: "working", reps, rir: 4 }) };
+    return { rest, warmups, sets: times(sets, { type, reps, rir: w <= 3 ? 2 : 1 }) };
+  };
+
+/* ------------------------------------------------------------------ */
+/* 15. Beginner Split — Evangelista et al. 2021 (CC BY 4.0)             */
+/* ------------------------------------------------------------------ */
+
+/** Every set is 8–12 to the last rep you can do (the study's lifters rated each set 9.5–10 of 10), 60 s rest, one warm-up set. */
+const evangelistaScheme: ProgramTemplate["scheme"] = () => ({ sets: 4, reps: R(8, 12), rir: 0, rest: 60, warmups: 1 });
+const eightSets = (): CustomSets => ({ rest: 60, warmups: 1, sets: times(8, { type: "working", reps: R(8, 12), rir: 0 }) });
+const EVANGELISTA_A: DayTemplate = {
+  name: "Day A — Chest, shoulders, triceps",
+  focus: "Pressing, triceps and front delts",
+  items: [
+    { slug: "barbell-bench-press", role: "main" },
+    { slug: "incline-barbell-bench-press", role: "secondary" },
+    { slug: "triceps-pushdown", role: "accessory" },
+    { slug: "triceps-kickback", role: "accessory" },
+    { slug: "machine-shoulder-press", role: "secondary" },
+    { slug: "front-raise", role: "accessory" },
+  ],
+};
+const EVANGELISTA_B: DayTemplate = {
+  name: "Day B — Back, biceps, legs",
+  focus: "Rows, pulldowns, curls, squats and leg curls",
+  items: [
+    { slug: "seated-cable-row", role: "secondary" },
+    { slug: "lat-pulldown", role: "secondary" },
+    { slug: "barbell-curl", role: "accessory" },
+    { slug: "hammer-curl", role: "accessory" },
+    { slug: "back-squat", role: "main", custom: eightSets, notes: "Eight sets: the study gave legs all their week's work on this day." },
+    { slug: "leg-curl", role: "accessory", custom: eightSets },
+  ],
+};
+
+/* ------------------------------------------------------------------ */
+/* 16. Upper Lower Strength — Johnsen & van den Tillaar 2021 (CC BY 4.0) */
+/* ------------------------------------------------------------------ */
+
+/** The study's weekly ranges for the main lifts: [fewest reps, most reps, lowest %, highest %], weeks 1–8. */
+const JOHNSEN: Record<"squat" | "bench", [number, number, number, number][]> = {
+  squat: [[5, 7, 70, 75], [3, 7, 72.5, 80], [3, 6, 75, 80], [2, 5, 77.5, 87.5], [3, 5, 75, 82.5], [3, 5, 75, 85], [2, 4, 77.5, 87.5], [2, 5, 77.5, 90]],
+  bench: [[7, 10, 65, 70], [6, 10, 67, 72.5], [6, 10, 70, 75], [4, 8, 72.5, 80], [3, 5, 72.5, 82.5], [3, 5, 77.5, 85], [2, 5, 77.5, 87.5], [2, 4, 80, 90]],
+};
+/**
+ * The study gives each week a rep range and a load range, not set-by-set loads. DATUM spreads them as
+ * an ascending ramp: the first set at the lowest load for the most reps, the last at the highest load
+ * for the fewest, evenly in between.
+ */
+export const johnsenSets =
+  (lift: "squat" | "bench", n: number) =>
+  (w: number): CustomSets => {
+    const [lo, hi, pLo, pHi] = JOHNSEN[lift][w - 1];
+    return {
+      rest: 180,
+      warmups: 2,
+      sets: Array.from({ length: n }, (_, i): CustomSet => {
+        const t = n === 1 ? 1 : i / (n - 1);
+        return { type: "working", reps: R(Math.round(hi - (hi - lo) * t)), pct: Math.round((pLo + (pHi - pLo) * t) * 2) / 2, rir: 2 };
+      }),
+    };
+  };
+/** Supplementary lifts: 8–12 reps two short of failure; the study raised the weight 2–10% on the next set when more reps were possible. */
+const johnsenScheme: ProgramTemplate["scheme"] = () => ({ sets: 3, reps: R(8, 12), rir: 2, rest: 90 });
+const JOHNSEN_NOTE = "The weight climbs each set while the reps come down.";
+
+/* ------------------------------------------------------------------ */
 /* The catalogue                                                        */
 /* ------------------------------------------------------------------ */
 
@@ -882,6 +1161,239 @@ export const PROGRAMS: ProgramTemplate[] = [
       { name: "Lower B — Deadlift", focus: "Deadlift and single-leg work, then bike intervals", items: [
         { slug: "deadlift", role: "main" }, { slug: "hack-squat", role: "secondary" }, { slug: "bulgarian-split-squat", role: "accessory" },
         { slug: "lying-leg-curl", role: "accessory" }, { slug: "cable-crunch", role: "core" }, { slug: "assault-bike", role: "conditioning", notes: "Intervals: 30 seconds hard, 60 seconds easy." },
+      ] },
+    ],
+  },
+  {
+    slug: "power-and-size",
+    name: "Power and Size",
+    tagline: "Two heavy days and three high-rep days. Every muscle twice a week.",
+    description:
+      "Modelled on Layne Norton's PHAT (Power Hypertrophy Adaptive Training), as he publishes it. Monday and Tuesday are heavy: rows, a press and squats for sets of three to five with long rests, then assistance work for six to ten. Thursday to Saturday train back and shoulders, legs, then chest and arms for eight to twenty reps with short rests, each opening with six fast triples on that week's heavy lift. The volume is his: about twenty sets a week for back and legs. No set goes to failure in the first three weeks; after that the last set of each exercise on the high-rep days does. The heavy lifts change every three weeks, and week 12 is a deload at about two thirds of your usual weights.",
+    goal: "build_muscle",
+    difficulty: "advanced",
+    durationWeeks: 12,
+    defaultWeekdays: [1, 2, 4, 5, 6],
+    equipment: ["barbell", "dumbbell", "cable", "machine", "bench", "pullup_bar"],
+    location: "commercial_gym",
+    accent: "#E07A5F",
+    status: "published",
+    scheme: customOnlyScheme,
+    weekName: (w) => {
+      if (w === PHAT_DELOAD) return EASY("Deload: the same sets and reps at about two thirds of your usual weights.");
+      if (w === 1) return { name: "Adapt", notes: "Nothing to failure for three weeks. If you're very sore, leave out the last exercise of each day until it eases." };
+      if (w <= 3) return { name: "Adapt" };
+      const block = phatBlock(w) === 0 ? "back squats and dumbbell bench press" : "front squats and barbell bench press";
+      if (w === 4) return { name: "Build", notes: `New heavy lifts for three weeks: ${block}. The last set of each high-rep exercise now goes to failure.` };
+      return { name: "Build", notes: (w - 1) % 3 === 0 ? `New heavy lifts for three weeks: ${block}.` : undefined };
+    },
+    days: phatDays(1),
+    daysForWeek: phatDays,
+  },
+  {
+    slug: "upper-lower-push-pull",
+    name: "Upper Lower Push Pull",
+    tagline: "Strength first in the week, then a lower, a push and a pull day.",
+    description:
+      "Modelled on the intermediate bodybuilding program in Eric Helms's Muscle and Strength Pyramid: Training. Monday and Tuesday are lower and upper strength days, with squats, deadlifts, bench press and rows for sets of three to six. Thursday to Saturday are a lower day, a push day and a pull day for six to fifteen reps. The first set of each exercise stops two reps short of failure and sets the weight for the rest, and the weight goes up once that first set reaches the top of its range. That puts most muscles at ten to twenty hard sets a week. Week 10 is a deload: fewer sets, the same weights.",
+    goal: "build_muscle",
+    difficulty: "intermediate",
+    durationWeeks: 10,
+    defaultWeekdays: [1, 2, 4, 5, 6],
+    equipment: ["barbell", "dumbbell", "cable", "machine", "bench", "pullup_bar"],
+    location: "commercial_gym",
+    accent: "#81B29A",
+    status: "published",
+    scheme: customOnlyScheme,
+    weekName: (w) =>
+      w === PYRAMID_DELOAD
+        ? EASY("Deload: about 40% fewer sets, same weights and effort. Recover, then start the next block.")
+        : { name: "Build", notes: w === 1 ? "Pick weights you can lift for the middle of each range with two reps to spare on the first set." : undefined },
+    days: [
+      { name: "Lower — Strength", focus: "Squat, deadlift, split squats, leg curls, calves", items: [
+        { slug: "back-squat", role: "main", custom: pyramid(4, R(3, 5), 180, 3), notes: PYRAMID_NOTE },
+        { slug: "deadlift", role: "main", custom: pyramid(4, R(3, 5), 180, 2) },
+        { slug: "bulgarian-split-squat", role: "secondary", custom: pyramid(3, R(6, 8), 120) },
+        { slug: "leg-curl", role: "accessory", custom: pyramid(3, R(6, 8), 120) },
+        { slug: "standing-calf-raise", role: "accessory", custom: pyramid(5, R(6, 8), 90) },
+      ] },
+      { name: "Upper — Strength", focus: "Bench, rows, overhead press, pull-ups, arms", items: [
+        { slug: "barbell-bench-press", role: "main", custom: pyramid(4, R(3, 5), 180, 3), notes: PYRAMID_NOTE },
+        { slug: "barbell-row", role: "main", custom: pyramid(4, R(4, 6), 180, 2) },
+        { slug: "overhead-press", role: "secondary", custom: pyramid(3, R(5, 7), 150, 1) },
+        { slug: "pull-up", role: "secondary", custom: pyramid(3, R(6, 8), 150), notes: "Use a band or add weight to stay in the range." },
+        { slug: "skull-crusher", role: "accessory", custom: pyramid(3, R(8, 12), 90) },
+        { slug: "barbell-curl", role: "accessory", custom: pyramid(3, R(8, 12), 90) },
+      ] },
+      { name: "Lower — Volume", focus: "Hip thrusts, leg press, leg extensions and curls, calves", items: [
+        { slug: "hip-thrust", role: "main", custom: pyramid(3, R(6, 8), 150, 2), notes: PYRAMID_NOTE },
+        { slug: "leg-press", role: "secondary", custom: pyramid(3, R(6, 8), 150, 1) },
+        { slug: "leg-extension", role: "accessory", custom: pyramid(3, R(8, 12), 90) },
+        { slug: "lying-leg-curl", role: "accessory", custom: pyramid(3, R(8, 12), 90) },
+        { slug: "seated-calf-raise", role: "accessory", custom: pyramid(5, R(12, 15), 90) },
+      ] },
+      { name: "Push", focus: "Shoulder press, dumbbell bench, dips, flyes", items: [
+        { slug: "seated-dumbbell-press", role: "main", custom: pyramid(3, R(6, 8), 150, 2), notes: PYRAMID_NOTE },
+        { slug: "dumbbell-bench-press", role: "secondary", custom: pyramid(3, R(6, 8), 150, 1) },
+        { slug: "dip", role: "secondary", custom: pyramid(3, R(8, 12), 120) },
+        { slug: "cable-fly", role: "accessory", custom: pyramid(3, R(12, 15), 90) },
+      ] },
+      { name: "Pull", focus: "Rows, pulldowns, back extensions, face pulls", items: [
+        { slug: "dumbbell-row", role: "main", custom: pyramid(3, R(6, 8), 150), notes: PYRAMID_NOTE },
+        { slug: "lat-pulldown", role: "secondary", custom: pyramid(3, R(6, 8), 150) },
+        { slug: "back-extension", role: "accessory", custom: pyramid(3, R(8, 12), 90), notes: "Hold a plate once bodyweight is easy." },
+        { slug: "face-pull", role: "accessory", custom: pyramid(2, R(12, 15), 90) },
+      ] },
+    ],
+  },
+  {
+    slug: "volume-ramp",
+    name: "Six-Day Volume Ramp",
+    tagline: "Every muscle three times a week, a few more sets each week, then a deload.",
+    description:
+      "Modelled on the volume landmarks Mike Israetel teaches at Renaissance Periodization. Each muscle starts at the least work that still makes it grow, gains sets every week for five weeks up to about the most it can recover from, then drops to maintenance for a deload week. The weekly sets per muscle come from RP's own tables: chest climbs from 6 to 16, back from 10 to 20, side delts from 8 to 24. Effort rises with the sets, from three reps in reserve in week 1 to the last clean rep in week 5. Upper and lower days alternate Monday to Saturday, so every muscle trains three times a week in short sessions. Two six-week blocks.",
+    goal: "build_muscle",
+    difficulty: "advanced",
+    durationWeeks: 12,
+    defaultWeekdays: [1, 2, 3, 4, 5, 6],
+    equipment: ["barbell", "dumbbell", "cable", "machine", "bench", "pullup_bar"],
+    location: "commercial_gym",
+    accent: "#9C89B8",
+    status: "published",
+    scheme: customOnlyScheme,
+    weekName: (w) => {
+      const k = rpWeek(w);
+      if (k === 6) return EASY("Deload: maintenance sets, nothing hard. The next block starts back at the low sets.");
+      const notes = [
+        "Few sets, three reps in reserve. It should feel too easy; that is the point.",
+        "A few more sets for every muscle, two reps in reserve.",
+        "More sets again, still two in reserve.",
+        "More sets, one rep in reserve.",
+        "The most sets of the block, to the last clean rep. Squats and bench stop one short.",
+      ][k - 1];
+      return { name: `Block ${Math.ceil(w / 6)}`, notes };
+    },
+    days: RP_DAYS,
+  },
+  {
+    slug: "glute-focus",
+    name: "Glute Focus",
+    tagline: "Glutes three times a week, the upper body twice.",
+    description:
+      "Modelled on the five-day split Bret Contreras sets out for lifters who want the glutes to grow most. Monday is all glutes: hip thrusts, kickbacks, back extensions and two kinds of hip abduction. Wednesday is quads and glutes with squats, leg press and lunges, Friday hamstrings and glutes with deadlifts and curls. Tuesday trains chest, shoulders and triceps and Thursday back, rear delts and biceps. Sets and reps are his. Note that every muscle but the glutes trains once a week here; studies favour twice a week for most muscles. Effort climbs from two reps in reserve to one across seven weeks, and week 8 is easy.",
+    goal: "build_muscle",
+    difficulty: "intermediate",
+    durationWeeks: 8,
+    defaultWeekdays: [1, 2, 3, 4, 5],
+    equipment: ["barbell", "dumbbell", "cable", "machine", "bench", "pullup_bar"],
+    location: "commercial_gym",
+    accent: "#F2A7C0",
+    status: "published",
+    scheme: customOnlyScheme,
+    weekName: (w) => (w === 8 ? EASY("Easy week: one set fewer per exercise, nothing hard.") : { name: w <= 3 ? "Build" : "Load", notes: w === 1 ? "Two reps in reserve on every set while you learn the weights." : w === 4 ? "One rep closer to failure on every set from here." : undefined }),
+    days: [
+      { name: "Glutes", focus: "Hip thrusts, kickbacks, back extensions, abduction", items: [
+        { slug: "hip-thrust", role: "main", custom: glute(3, R(8, 12), 120, 2) },
+        { slug: "glute-kickback", role: "accessory", custom: glute(3, R(10, 15), 90), notes: "A kickback machine works too." },
+        { slug: "back-extension", role: "accessory", custom: glute(3, R(20, 30), 90), notes: "Bodyweight. Round the upper back slightly and squeeze the glutes to lift." },
+        { slug: "cable-hip-abduction", role: "accessory", custom: glute(3, R(10, 20), 60), notes: "Or band walks to the side." },
+        { slug: "abductor-machine", role: "accessory", custom: glute(3, R(20, 30), 60) },
+      ] },
+      { name: "Push — Chest, shoulders, triceps", focus: "Incline press, overhead press, push-ups, raises, triceps", items: [
+        { slug: "incline-barbell-bench-press", role: "main", custom: glute(3, R(6, 8), 150, 2) },
+        { slug: "overhead-press", role: "secondary", custom: glute(3, R(8, 12), 120, 1) },
+        { slug: "push-up", role: "accessory", custom: glute(3, R(5, 25), 90, 0, "amrap"), notes: "As many clean reps as you can, every set." },
+        { slug: "lateral-raise", role: "accessory", custom: glute(3, R(10, 12), 60) },
+        { slug: "triceps-pushdown", role: "accessory", custom: glute(3, R(10, 12), 60), notes: "Rope or V-bar." },
+      ] },
+      { name: "Quads & Glutes", focus: "Squat, leg press, lunges, leg extensions, abs", items: [
+        { slug: "back-squat", role: "main", custom: glute(3, R(6, 8), 180, 2) },
+        { slug: "leg-press", role: "secondary", custom: glute(3, R(10, 12), 120, 1) },
+        { slug: "walking-lunge", role: "accessory", custom: glute(3, R(8, 12), 90), notes: "Dumbbells. Reps per leg." },
+        { slug: "leg-extension", role: "accessory", custom: glute(3, R(10, 20), 90) },
+        { slug: "crunch", role: "core", custom: glute(2, R(20), 60) },
+        { slug: "side-crunch", role: "core", custom: glute(2, R(20), 60), notes: "Twenty each side." },
+        { slug: "hanging-leg-raise", role: "core", custom: glute(2, R(10), 60) },
+      ] },
+      { name: "Pull — Back, rear delts, biceps", focus: "Chin-ups, rows, rear delts, curls", items: [
+        { slug: "chin-up", role: "main", custom: glute(3, R(6, 8), 150), notes: "Use a band, or add weight, to stay in the range." },
+        { slug: "chest-supported-row", role: "secondary", custom: glute(3, R(8, 12), 120) },
+        { slug: "dumbbell-row", role: "accessory", custom: glute(3, R(10, 12), 90) },
+        { slug: "reverse-pec-deck", role: "accessory", custom: glute(3, R(10, 12), 60) },
+        { slug: "dumbbell-curl", role: "accessory", custom: glute(3, R(10, 12), 60), notes: "Alternate arms." },
+      ] },
+      { name: "Hamstrings & Glutes", focus: "Deadlift, back extensions, leg curls, calves", items: [
+        { slug: "deadlift", role: "main", custom: glute(3, R(6, 8), 180, 2), notes: "Romanian deadlifts work too." },
+        { slug: "back-extension", role: "secondary", custom: glute(3, R(10, 12), 90), notes: "Hold a plate. One leg at a time once that gets easy." },
+        { slug: "stability-ball-leg-curl", role: "accessory", custom: glute(3, R(8, 12), 90) },
+        { slug: "lying-leg-curl", role: "accessory", custom: glute(3, R(10, 20), 90) },
+        { slug: "standing-calf-raise", role: "accessory", custom: glute(2, R(10), 60) },
+        { slug: "seated-calf-raise", role: "accessory", custom: glute(2, R(20), 60) },
+      ] },
+    ],
+  },
+  {
+    slug: "beginner-split",
+    name: "Beginner Split",
+    tagline: "Two workouts, each twice a week. Every set to the last rep you can do.",
+    description:
+      "The program from a 2021 study by Evangelista and colleagues (Einstein, São Paulo; used under CC BY 4.0), in which untrained men gained muscle and strength in eight weeks. Day A trains chest, shoulders and triceps; day B back, biceps and legs. Each is done twice a week, Monday and Thursday, Tuesday and Friday. Every exercise is four sets of eight to twelve, except squats and leg curls at eight sets, all taken to the last rep you can do with one minute's rest. That is sixteen sets per muscle a week. The study kept the rests short; most studies find longer rests a little better.",
+    goal: "build_muscle",
+    difficulty: "beginner",
+    durationWeeks: 8,
+    defaultWeekdays: [1, 2, 4, 5],
+    equipment: ["barbell", "dumbbell", "cable", "machine", "bench"],
+    location: "commercial_gym",
+    accent: "#F4D35E",
+    status: "published",
+    scheme: evangelistaScheme,
+    weekName: (w) => ({ name: w <= 4 ? "Learn" : "Build", notes: w === 1 ? "One warm-up set at about half your working weight, then every set to the last clean rep." : undefined }),
+    days: [EVANGELISTA_A, EVANGELISTA_B, EVANGELISTA_A, EVANGELISTA_B],
+  },
+  {
+    slug: "upper-lower-strength",
+    name: "Upper Lower Strength",
+    tagline: "Bench and squat twice a week, a little heavier every week.",
+    description:
+      "The program from a 2021 study by Johnsen and van den Tillaar (PeerJ; used under CC BY 4.0), in which trained men added about 13 kg to the squat and 8 kg to the bench in eight weeks. Two upper days open with the bench press and two lower days with the squat: six sets on the first day, five on the second. The loads climb from about 70% of your estimated max for sets of five to seven in week 1 to 90% for doubles in week 8. The rest of each day is three sets of eight to twelve, two reps short of failure. The study gave weekly ranges; DATUM spreads each week's range as a ramp across the sets.",
+    goal: "get_stronger",
+    difficulty: "intermediate",
+    durationWeeks: 8,
+    defaultWeekdays: [1, 2, 4, 5],
+    equipment: ["barbell", "dumbbell", "cable", "machine", "bench"],
+    location: "commercial_gym",
+    accent: "#5DA9E9",
+    status: "published",
+    scheme: johnsenScheme,
+    weekName: (w) => ({ name: w <= 4 ? "Volume" : "Heavy", notes: w === 1 ? "Sets of five to ten at moderate weights." : w === 5 ? "Fewer reps, heavier weights. Week 8 reaches doubles near your max." : undefined }),
+    days: [
+      { name: "Upper A — Bench", focus: "Bench press, rows, overhead press, curls", items: [
+        { slug: "barbell-bench-press", role: "main", custom: johnsenSets("bench", 6), notes: JOHNSEN_NOTE },
+        { slug: "barbell-row", role: "secondary" },
+        { slug: "dumbbell-row", role: "accessory" },
+        { slug: "overhead-press", role: "secondary" },
+        { slug: "dumbbell-curl", role: "accessory" },
+        { slug: "face-pull", role: "accessory" },
+      ] },
+      { name: "Lower A — Squat", focus: "Squat, stiff-leg deadlift, lunges, leg extensions", items: [
+        { slug: "back-squat", role: "main", custom: johnsenSets("squat", 6), notes: JOHNSEN_NOTE },
+        { slug: "stiff-leg-deadlift", role: "secondary" },
+        { slug: "walking-lunge", role: "accessory" },
+        { slug: "leg-extension", role: "accessory" },
+      ] },
+      { name: "Upper B — Bench", focus: "Bench press, pulldowns, cable rows, raises, triceps", items: [
+        { slug: "barbell-bench-press", role: "main", custom: johnsenSets("bench", 5), notes: JOHNSEN_NOTE },
+        { slug: "lat-pulldown", role: "secondary" },
+        { slug: "seated-cable-row", role: "secondary" },
+        { slug: "lateral-raise", role: "accessory" },
+        { slug: "triceps-pushdown", role: "accessory" },
+        { slug: "face-pull", role: "accessory" },
+      ] },
+      { name: "Lower B — Squat", focus: "Squat, leg press, leg curls, calves", items: [
+        { slug: "back-squat", role: "main", custom: johnsenSets("squat", 5), notes: JOHNSEN_NOTE },
+        { slug: "leg-press", role: "secondary" },
+        { slug: "leg-curl", role: "accessory" },
+        { slug: "standing-calf-raise", role: "accessory" },
       ] },
     ],
   },
