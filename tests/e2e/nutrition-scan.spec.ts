@@ -10,7 +10,7 @@ import { onboard } from "./flows";
 const CODE = "5000112637922";
 
 test("scan a barcode: typed code, found product, two pots added to Breakfast", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "phone flow");
+  test.skip(!testInfo.project.name.startsWith("mobile"), "phone flow (Chromium or WebKit)");
   const email = uniqueEmail("scan");
   await signUp(page, { email, name: "Mia Ortiz" });
   await onboard(page, { units: "metric" });

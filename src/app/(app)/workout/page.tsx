@@ -8,7 +8,7 @@ import { formatDateLabel } from "@/domain/dates";
 import { Card, Skeleton } from "@/components/ui/primitives";
 import { StartWorkoutButton } from "@/features/home/start-button";
 import { ButtonLink } from "@/components/ui/button";
-import { relativeDay, relativeDayPhrase } from "@/lib/format";
+import { nameLines, relativeDay, relativeDayPhrase } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = { title: "Workout" };
@@ -35,7 +35,7 @@ async function Body() {
           <Card className="border-signal p-5 shadow-float sm:p-6">
             <p className="text-label text-signal">Planned · {relativeDay(t.day.date, t.today)}</p>
             <h2 className="mt-2.5 break-words text-display text-[52px] text-ink">
-              {t.day.name.split(" — ").map((part, i) => (
+              {nameLines(t.day.name).map((part, i) => (
                 <span key={i} className="block">
                   {part}
                 </span>

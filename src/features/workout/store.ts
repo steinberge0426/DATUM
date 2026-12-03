@@ -47,6 +47,8 @@ export function blocksOf(exercises: WorkoutExerciseState[]): WorkoutExerciseStat
   return out;
 }
 
+const SYNC_TIMEOUT_MS = 20_000;
+
 export class WorkoutStore {
   private snap: Snapshot;
   private listeners = new Set<() => void>();
@@ -299,7 +301,14 @@ export class WorkoutStore {
     }
     this.inFlight = true;
     this.set({ status: "saving" }, false);
-    const res = await apiFetch<SyncResult>("/api/sync", { method: "POST", body: { ops: batch }, keepalive: opts.keepalive });
+    // A request that never answers (a stalled connection on a phone) must not hold the queue for
+    // good: give up after 20 s and retry with the usual backoff. Replaying ops is idempotent.
+    const res = await apiFetch<SyncResult>("/api/sync", {
+      method: "POST",
+      body: { ops: batch },
+      keepalive: opts.keepalive,
+      signal: opts.keepalive ? undefined : AbortSignal.timeout(SYNC_TIMEOUT_MS),
+    });
     this.inFlight = false;
 
     if (!res.ok) {
@@ -319,14 +328,47 @@ export class WorkoutStore {
     const done = new Set([...res.data.applied, ...res.data.rejected.map((r) => r.opId)]);
     const outbox = this.snap.outbox.filter((o) => !done.has(o.opId));
     const hardRejects = res.data.rejected.filter((r) => r.reason !== "discarded");
+    // S-38: say why. A value the server refused ("invalid") gets the server's own words and the
+    // screen goes back to what is saved; only a missing exercise or set gets the "no longer exists" line.
+    const invalid = hardRejects.filter((r) => r.reason === "invalid");
+    const lastError = invalid.length
+      ? `${invalid[0].message ?? "A value was out of range."} The saved value is back on screen.`
+      : hardRejects.length
+        ? "Some changes could not be saved because the exercise or set no longer exists."
+        : null;
     this.set({
       outbox,
       status: outbox.length ? "pending" : hardRejects.length ? "error" : "saved",
-      lastError: hardRejects.length ? "Some changes could not be saved because the exercise no longer exists." : null,
+      lastError,
       lastSavedAt: Date.now(),
     });
+    if (invalid.length) {
+      const refused = new Set(invalid.map((r) => r.opId));
+      void this.revertSets(batch.flatMap((o) => (o.type === "set.upsert" && refused.has(o.opId) ? [{ weId: o.workoutExerciseId, setId: o.set.id }] : [])));
+    }
     if (outbox.length) this.scheduleFlush(50);
     return outbox.length === 0;
+  }
+
+  /** Put refused sets back to the server's copy (or drop them if the server never stored them). */
+  private async revertSets(targets: { weId: string; setId: string }[]) {
+    if (!targets.length) return;
+    const res = await apiFetch<WorkoutState>(`/api/workouts/${this.snap.workout.id}`);
+    if (!res.ok) return;
+    // A newer edit to the same set may be queued already; it wins over the server's copy.
+    const queued = new Set(this.snap.outbox.flatMap((o) => (o.type === "set.upsert" ? [o.set.id] : [])));
+    const exercises = this.snap.workout.exercises.map((e) => {
+      const mine = targets.filter((t) => t.weId === e.id && !queued.has(t.setId));
+      if (!mine.length) return e;
+      const serverSets = res.data.exercises.find((x) => x.id === e.id)?.sets ?? [];
+      const sets = e.sets.flatMap((s) => {
+        if (!mine.some((t) => t.setId === s.id)) return [s];
+        const saved = serverSets.find((x) => x.id === s.id);
+        return saved ? [saved] : [];
+      });
+      return { ...e, sets };
+    });
+    this.set({ workout: { ...this.snap.workout, exercises } });
   }
 
   /** Flush everything, waiting for in-flight requests. Used before finishing. */

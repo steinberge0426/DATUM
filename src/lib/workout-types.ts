@@ -44,7 +44,16 @@ export type ExerciseSummary = {
 
 export type PreviousExposure = {
   date: number;
-  sets: { weightKg: number | null; reps: number | null; rir: number | null; setType: string }[];
+  sets: {
+    weightKg: number | null;
+    reps: number | null;
+    rir: number | null;
+    setType: string;
+    /** Measured work: the seconds held, metres carried or calories burned last time (null for rep-counted sets). */
+    durationSec?: number | null;
+    distanceM?: number | null;
+    calories?: number | null;
+  }[];
 };
 
 export type WorkoutExerciseState = {
@@ -110,7 +119,7 @@ export type SyncOp =
   | { opId: string; ts: number; type: "exercise.delete"; workoutId: string; workoutExerciseId: string }
   | { opId: string; ts: number; type: "workout.update"; workoutId: string; patch: { notes?: string | null; name?: string } };
 
-export type SyncResult = { applied: string[]; rejected: { opId: string; reason: string }[] };
+export type SyncResult = { applied: string[]; rejected: { opId: string; reason: string; message?: string }[] };
 
 export type CompletionSummary = {
   workoutId: string;

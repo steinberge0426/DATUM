@@ -44,13 +44,36 @@ const railItem = (active: boolean) =>
 /* Dock item: 85 %-width caps so five words sit in 390 px with room; the active one is lit. */
 const dockItem = (active: boolean) =>
   cn(
-    "flex h-[72px] w-full flex-col items-center justify-center gap-2 px-1 text-[11px] font-bold font-nav uppercase tracking-[0.04em] whitespace-nowrap",
+    "flex h-[72px] w-full flex-col items-center justify-center gap-2 px-1 text-[11px] font-bold font-nav uppercase tracking-[0.04em] whitespace-nowrap short:h-14 short:gap-1.5",
     active ? "text-signal-strong" : "text-ink-2",
   );
 
-export function AppNav({ isAdmin, unread }: { isAdmin: boolean; unread: number }) {
+/**
+ * `onboarded={false}` is the first run: the wordmark alone, no destinations, so the person
+ * answers the setup questions before they can wander into an empty app (design review D-11).
+ */
+export function AppNav({ isAdmin, unread, onboarded = true }: { isAdmin: boolean; unread: number; onboarded?: boolean }) {
   const pathname = usePathname();
   const [more, setMore] = useState(false);
+
+  if (!onboarded) {
+    return (
+      <>
+        <aside className={RAIL}>
+          <span className="mb-8 inline-flex h-11 items-center px-3">
+            <Logo className="h-[22px]" />
+          </span>
+        </aside>
+        <header className={TOPBAR}>
+          <div className={TOPBAR_ROW}>
+            <span className="inline-flex h-11 items-center">
+              <Logo className="h-[22px]" />
+            </span>
+          </div>
+        </header>
+      </>
+    );
+  }
 
   return (
     <>

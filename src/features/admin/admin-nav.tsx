@@ -5,14 +5,15 @@ const ITEMS = [
   { key: "overview", href: "/admin", label: "Overview" },
   { key: "programs", href: "/admin/programs", label: "Programs" },
   { key: "exercises", href: "/admin/exercises", label: "Exercises" },
+  { key: "accounts", href: "/admin/accounts", label: "Accounts" },
 ] as const;
 
-/** Sub-navigation for the admin area. Render it only after `requireAdmin()` passed. */
-export function AdminNav({ active }: { active: "overview" | "programs" | "exercises" }) {
+/** Sub-navigation for the admin area. Render it only after `requireAdmin()` passed; `accounts` only for role admin (coaches never see the list). */
+export function AdminNav({ active, accounts = false }: { active: "overview" | "programs" | "exercises" | "accounts"; accounts?: boolean }) {
   return (
     <nav aria-label="Admin sections" className="mb-6 flex items-stretch border-b border-line">
       <div className="scrollbar-none -ml-px flex overflow-x-auto">
-        {ITEMS.map((it) => {
+        {ITEMS.filter((it) => it.key !== "accounts" || accounts).map((it) => {
           const current = it.key === active;
           return (
             <Link

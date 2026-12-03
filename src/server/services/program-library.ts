@@ -10,7 +10,7 @@ import { todayInTz, weekdayName } from "@/domain/dates";
 import { orderedTrainingDays, programCells, programProgress, resolveToday, type EnrollmentSchedule } from "@/domain/schedule";
 import { EQUIPMENT_LABEL, GOAL_LABEL, LEVEL_LABEL, relativeDayPhrase } from "@/lib/format";
 import { getProgramDetail, getProgramWeekDetail, listPrograms, scoreProgram } from "./programs";
-import { getActiveEnrollment, sessionToShow } from "./today";
+import { getActiveEnrollment, sessionToShow, todayKindFor } from "./today";
 import { getSettings } from "./settings";
 import { dayNamesForProgram, prescriptionFor } from "./program-content";
 import { nowDate } from "@/server/clock";
@@ -160,12 +160,15 @@ export async function programPage(userId: string, slug: string) {
   const detail = await getProgramDetail(slug);
   if (!detail) return null;
   const settings = await getSettings(userId);
-  const today = todayInTz(settings.timezone, await nowDate());
+  const nowMs = (await nowDate()).getTime();
+  const today = todayInTz(settings.timezone, new Date(nowMs));
   const active = await getActiveEnrollment(userId, settings);
   const enrolledHere = active?.program.id === detail.program.id;
   const here = enrolledHere && active ? active : null;
   const progress = here ? programProgress(here.schedule, here.program.daysPerWeek, today, here.completed) : null;
   const resolved = here ? resolveToday(here.schedule, here.program.daysPerWeek, today, here.completed) : null;
+  // The same "done today" rule as home (S-34): a slot done on an earlier day is not done today.
+  const todayKind = here && resolved ? await todayKindFor(userId, here.enrollment.id, settings, nowMs, resolved) : null;
   return {
     ...detail,
     settings,
@@ -191,7 +194,7 @@ export async function programPage(userId: string, slug: string) {
         ? {
             weekNumber: resolved.slot?.weekNumber ?? null,
             dayNumber: resolved.slot?.dayNumber ?? null,
-            kind: resolved.kind,
+            kind: todayKind ?? resolved.kind,
             weekdayByDay: weekdayByDay(here.schedule),
           }
         : null,

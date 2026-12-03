@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createSession, destroyCurrentSession } from "@/server/auth/session";
-import { PASSWORD_MAX, PASSWORD_MIN } from "@/server/auth/password";
+import { hashPassword, PASSWORD_MAX, PASSWORD_MIN } from "@/server/auth/password";
 import { rateLimit, rateLimitPeek } from "@/server/rate-limit";
 import {
   AuthError,
@@ -13,8 +13,10 @@ import {
   requestPasswordReset,
   resetPassword,
   sendVerificationEmail,
+  verifyEmail,
 } from "@/server/services/auth-service";
 import { getCurrentUser } from "@/server/auth/dal";
+import { appUrl, sendMail } from "@/server/mail";
 
 export type FormState = { error?: string; fieldErrors?: Record<string, string[] | undefined>; ok?: boolean; message?: string } | undefined;
 
@@ -118,10 +120,31 @@ export async function signupAction(_: FormState, form: FormData): Promise<FormSt
     const user = await registerUser(parsed.data);
     await createSession(user.id, (await headers()).get("user-agent"));
   } catch (e) {
+    if (e instanceof AuthError && e.code === "email_taken") {
+      // The address already has an account. Saying so would let anyone test addresses against the
+      // user list (X-8), so the page answers "check your inbox" and the mailbox owner is told how to
+      // sign in instead. The password is still hashed so the two branches take comparable time, and
+      // the mail is capped per address like password-reset requests are.
+      await hashPassword(parsed.data.password);
+      const perEmail = await rateLimit(`signup-existing:${parsed.data.email}`, 3, 60 * 60_000);
+      if (perEmail.ok) await sendExistingAccountEmail(parsed.data.email);
+      return { ok: true, message: `Check your inbox: we sent ${parsed.data.email} a message with your next step.` };
+    }
     if (e instanceof AuthError) return { fieldErrors: { email: [e.message] } };
     throw e;
   }
   redirect("/onboarding");
+}
+
+async function sendExistingAccountEmail(email: string) {
+  const login = appUrl("/login");
+  const reset = appUrl("/forgot-password");
+  await sendMail({
+    to: email,
+    subject: "You already have a DATUM account",
+    text: `Someone (probably you) just tried to create a DATUM account with this address, but it already has one.\n\nSign in: ${login}\nForgot the password? Choose a new one: ${reset}\n\nIf this was not you, you can ignore this email; nothing about your account has changed.`,
+    html: `<p>Someone (probably you) just tried to create a DATUM account with this address, but it already has one.</p><p><a href="${login}">Sign in</a> &middot; <a href="${reset}">Choose a new password</a></p><p>If this was not you, you can ignore this email; nothing about your account has changed.</p>`,
+  });
 }
 
 export async function logoutAction() {
@@ -156,6 +179,25 @@ export async function resetPasswordAction(_: FormState, form: FormData): Promise
     throw e;
   }
   return { ok: true, message: "Password updated. Sign in with your new password." };
+}
+
+/**
+ * Consumes an email-verification token. This is a POST on purpose (X-11): the link in the mail only
+ * renders a confirm button, so a mail scanner or link preview that fetches the URL cannot burn the
+ * single-use token before the person clicks.
+ */
+export async function verifyEmailAction(_: FormState, form: FormData): Promise<FormState> {
+  const parsed = z.object({ token: z.string().min(10).max(200) }).safeParse({ token: form.get("token") });
+  if (!parsed.success) return { error: "This link is invalid or has expired." };
+  const limit = await rateLimit(`verify-token:${await clientKey()}`, 20, 15 * 60_000);
+  if (!limit.ok) return { error: "Too many attempts. Try again later." };
+  try {
+    await verifyEmail(parsed.data.token);
+  } catch (e) {
+    if (e instanceof AuthError) return { error: e.message };
+    throw e;
+  }
+  return { ok: true, message: "Your email is confirmed." };
 }
 
 export async function resendVerificationAction(): Promise<FormState> {

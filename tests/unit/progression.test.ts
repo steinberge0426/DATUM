@@ -177,9 +177,18 @@ describe("progression engine", () => {
     // 24 x 15 on a 10-15 day topped its range: the 8-12 day adds load.
     const r2 = recommend({ repsMin: 8, repsMax: 12, sets: 2, targetRir: 3 }, [withTargets([[24, 15], [24, 15]], 10, 15)], metric);
     expect(r2).toMatchObject({ action: "increase", weightKg: 26, reps: 8 });
-    // Disjoint ranges (3 x 5 block -> 8-12 block) still compare against today's prescription.
+    // Disjoint ranges (3 x 5 block -> 8-12 block): a block change is neither a miss nor a make (QA S-31).
+    // 100 x 5 at RIR 3 is an 8-rep capacity (e1RM 126.7): a twelve at RIR 2 (14 in capacity) is 86.4 -> 87.5.
     const r3 = recommend({ repsMin: 8, repsMax: 12, sets: 3, targetRir: 2 }, [withTargets([[100, 5], [100, 5], [100, 5]], 5, 5)], { ...metric, increment: 2.5 });
-    expect(r3.action).toBe("decrease");
+    expect(r3).toMatchObject({ action: "start", weightKg: 87.5, reps: 12 });
+    expect(r3.reason).toBe("New rep target: 8–12 instead of 5. About 87.5 kg from last time's sets, leaving 2 in reserve.");
+    // Rotating targets (8s, 6s, 3s, 8s): the latest session at today's target is the one judged, so the 8s progress.
+    const r4 = recommend(
+      { repsMin: 8, repsMax: 8, sets: 3, targetRir: 2 },
+      [withTargets([[116, 3], [116, 3], [116, 3], [116, 3]], 3, 3), withTargets([[106, 6], [106, 6], [106, 6]], 6, 6), withTargets([[100, 8], [100, 8], [100, 8]], 8, 8)],
+      { ...metric, increment: 2, style: "standard" },
+    );
+    expect(r4).toMatchObject({ action: "increase", weightKg: 102, reps: 8 });
   });
 
   it("'same load' answers (hold, reps) return the exact load, never a plate-rounded one (QA S-5)", () => {

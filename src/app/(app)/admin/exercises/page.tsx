@@ -16,7 +16,8 @@ import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = { title: "Exercise library · Admin" };
 
-const COLS = "xl:grid-cols-[minmax(160px,1.8fr)_minmax(120px,1.4fr)_minmax(90px,1fr)_minmax(90px,1fr)_4rem_4.5rem_7rem]";
+/* USED IN and STATUS get room of their own so the heads and the count never touch the chip (QA V-25). */
+const COLS = "xl:grid-cols-[minmax(160px,1.8fr)_minmax(120px,1.4fr)_minmax(90px,1fr)_minmax(90px,1fr)_4rem_5.5rem_8rem]";
 
 export default function AdminExercisesPage(props: PageProps<"/admin/exercises">) {
   return (
@@ -27,7 +28,7 @@ export default function AdminExercisesPage(props: PageProps<"/admin/exercises">)
 }
 
 async function ExerciseList({ searchParams }: PageProps<"/admin/exercises">) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const sp = await searchParams;
   const q = (typeof sp.q === "string" ? sp.q : "").slice(0, 80);
   const statusParam = typeof sp.status === "string" ? sp.status : "";
@@ -54,7 +55,7 @@ async function ExerciseList({ searchParams }: PageProps<"/admin/exercises">) {
           </ButtonLink>
         }
       />
-      <AdminNav active="exercises" />
+      <AdminNav active="exercises" accounts={admin.role === "admin"} />
 
       <Form role="search" action="/admin/exercises" className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center">
         <label className="relative flex-1 sm:max-w-[420px]">
@@ -98,7 +99,7 @@ async function ExerciseList({ searchParams }: PageProps<"/admin/exercises">) {
             <span>Equipment</span>
             <span>Tracking</span>
             <span className="text-right">Media</span>
-            <span className="text-right">Used in</span>
+            <span className="pr-3 text-right">Used in</span>
             <span>Status</span>
           </div>
           <ul>
@@ -137,7 +138,7 @@ async function ExerciseList({ searchParams }: PageProps<"/admin/exercises">) {
                         </>
                       )}
                     </span>
-                    <span className="hidden text-right font-semicondensed text-[18px] font-extrabold tnum text-ink xl:block">
+                    <span className="hidden pr-3 text-right font-semicondensed text-[18px] font-extrabold tnum text-ink xl:block">
                       <span className="sr-only">Used in program slots: </span>
                       {e.programUses}
                     </span>

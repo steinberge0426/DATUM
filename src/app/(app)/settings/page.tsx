@@ -63,7 +63,7 @@ function NoticesSection() {
         <Row
           title="Open-source notices"
           description={
-            <a href="/licenses/react-body-highlighter.txt" className="underline decoration-line-strong underline-offset-2 hover:text-ink">
+            <a href="/licenses/react-body-highlighter.txt" className="-my-3.5 inline-block py-3.5 underline decoration-line-strong underline-offset-2 hover:text-ink">
               Body figure: react-body-highlighter, MIT, © 2020 GV79
             </a>
           }

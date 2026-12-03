@@ -8,6 +8,7 @@ import { enroll, leaveProgram } from "@/server/services/programs";
 import { getProgramById } from "@/server/services/program-content";
 import { getSettings } from "@/server/services/settings";
 import { addDays, todayInTz } from "@/domain/dates";
+import { isISODate } from "@/domain/nutrition";
 import { nowDate } from "@/server/clock";
 
 export type ActionResult = { ok?: boolean; error?: string } | undefined;
@@ -15,7 +16,9 @@ export type ActionResult = { ok?: boolean; error?: string } | undefined;
 const startSchema = z.object({
   programId: z.uuid(),
   trainingWeekdays: z.array(z.number().int().min(1).max(7)).min(1).max(7),
-  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a start date."),
+  // A real calendar day, not just the shape: "2026-13-45" passes a regex, sorts inside the
+  // 60-day window as a string and then rolls over to February 2027 in the schedule (X-15).
+  startDate: z.string().refine(isISODate, "Choose a start date."),
 });
 
 export async function startProgramAction(input: z.input<typeof startSchema>): Promise<ActionResult> {

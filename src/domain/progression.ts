@@ -14,7 +14,7 @@
  *  5. Hit the top but effort overshot   -> "hold" and consolidate.
  *  6. Inside the range                  -> "reps": same load, add a rep.
  */
-import { estimateOneRm, weightForReps, type OneRmFormula } from "./one-rm";
+import { estimateOneRm, repsInCapacity, weightForReps, type OneRmFormula } from "./one-rm";
 import { fromKg, roundDisplayWeight, toKg, type UnitSystem } from "./units";
 
 export type ProgressionStyle = "conservative" | "standard" | "aggressive";
@@ -26,6 +26,10 @@ export type PerformedSet = {
   rpe?: number | null;
   completed: boolean;
   setType?: string;
+  /** Measured work (timed holds, carries, machine intervals), shown as "previous" but never judged. */
+  durationSec?: number | null;
+  distanceM?: number | null;
+  calories?: number | null;
   /** Prescribed effort for the set. Sets prescribed at RIR >= 4 are "light" (deload) work. */
   targetRir?: number | null;
   /** The rep range the set was performed under. Success is judged against it, not today's range. */
@@ -65,6 +69,13 @@ export const DEFAULT_PROGRESSION: Omit<ProgressionConfig, "units" | "increment">
 
 export type ProgressionAction = "start" | "increase" | "hold" | "reps" | "decrease" | "deload" | "light";
 
+/**
+ * Exposures per lift the engine is given (most recent first). Deep enough that a three-week rep
+ * rotation with an easy week between cycles (8s, 6s, 3s, easy, 8s ...) still reaches the last
+ * session prescribed today's rep target.
+ */
+export const HISTORY_DEPTH = 6;
+
 /** Deload / light days: prescribed effort this far from failure. */
 export const LIGHT_RIR = 4;
 
@@ -79,11 +90,12 @@ export type Recommendation = {
   weightKg: number | null;
   reps: number;
   reason: string;
-  /** Last time's top working set, for "Previous" display. */
-  previous: { weightKg: number | null; reps: number | null; rir: number | null } | null;
+  /** Last time's top working set, for "Previous" display, with the date (ms) of the session it was done in. */
+  previous: { weightKg: number | null; reps: number | null; rir: number | null; date: number } | null;
 };
 
-const WORKING_TYPES = new Set(["working", "top", "backoff", "amrap", undefined]);
+/** Set types that count as a working set: a set taken to failure is the hardest working set there is. */
+const WORKING_TYPES = new Set(["working", "top", "backoff", "amrap", "failure", undefined]);
 
 export function workingSets(sets: PerformedSet[]): PerformedSet[] {
   return sets.filter((s) => WORKING_TYPES.has(s.setType) && s.completed && (s.reps ?? 0) > 0);
@@ -160,6 +172,37 @@ function sameLoad(kg: number, units: UnitSystem): number {
   return toKg(roundDisplayWeight(fromKg(kg, units), units), units);
 }
 
+/**
+ * The exposures progression judges: light (deload) sessions say nothing about capacity, and a
+ * session where the lift was skipped outright (no working set done) decides nothing either.
+ */
+export function judgedHistory(allHistory: Exposure[]): Exposure[] {
+  return allHistory.filter((e) => !isLightExposure(e) && workingSets(e.sets).length > 0);
+}
+
+/** The working sets of an exposure that progression reads: the top sets when it has any, else all of them. */
+function judgedSets(e: Exposure): PerformedSet[] {
+  const allWorking = workingSets(e.sets);
+  const tops = allWorking.filter((s) => s.setType === "top");
+  return tops.length ? tops : allWorking;
+}
+
+/**
+ * Last time's top working set from the latest judged exposure, for "Previous" displays on days the
+ * engine does not judge (percentage ramps): the heaviest set, at equal load the one with more reps,
+ * the same rule as the exercise log and the summary's lift deltas. On a ramp (47.5 × 5, 55 × 3,
+ * 60 × 1) the lifter remembers the 60, not the set with the best estimate.
+ */
+export function previousTop(allHistory: Exposure[]): Recommendation["previous"] {
+  const last = judgedHistory(allHistory)[0];
+  if (!last) return null;
+  let top: PerformedSet | null = null;
+  for (const s of judgedSets(last)) {
+    if (!top || (s.weightKg ?? 0) > (top.weightKg ?? 0) || ((s.weightKg ?? 0) === (top.weightKg ?? 0) && (s.reps ?? 0) > (top.reps ?? 0))) top = s;
+  }
+  return top ? { weightKg: top.weightKg, reps: top.reps, rir: effortRir(top), date: last.date } : null;
+}
+
 export function recommend(
   prescription: Prescription,
   allHistory: Exposure[], // most recent first
@@ -168,17 +211,34 @@ export function recommend(
 ): Recommendation {
   const { repsMin, repsMax } = prescription;
   const targetRir = prescription.targetRir ?? 2;
-  // Light (deload) sessions say nothing about capacity, so they never drive progression.
-  // Neither does a session where the lift was skipped outright (no working set done):
-  // the last real exposure still decides, instead of falling back to a fresh "start".
-  const history = allHistory.filter((e) => !isLightExposure(e) && workingSets(e.sets).length > 0);
-  const last = history[0];
+  const history = judgedHistory(allHistory);
+  let last = history[0];
+  // This session is prescribed light: back off from the last real working load, whatever its rep target.
+  if (last && targetRir >= LIGHT_RIR) {
+    const latestSets = judgedSets(last);
+    const latestLoad = workingLoad(latestSets) ?? topSet(latestSets, config.formula)?.weightKg ?? null;
+    if (latestLoad != null) {
+      return {
+        action: "light",
+        weightKg: roundToIncrement(latestLoad * 0.85, config.units, config.increment),
+        reps: repsMax,
+        reason: "Deload. About 85% of your working weight, every rep crisp.",
+        previous: previousTop([last]),
+      };
+    }
+  }
+  // Rotating rep schemes (3 x 8, 3 x 6, 4 x 3, repeat): when last time's target shares no rep count
+  // with today's, the latest exposure that was prescribed today's target is the one to progress from.
+  if (last && judgingRange(judgedSets(last), repsMin, repsMax).changed) {
+    const same = history.find((e) => !judgingRange(judgedSets(e), repsMin, repsMax).changed);
+    if (same) last = same;
+  }
   // Top-set + back-off days progress from the top set; back-offs are derived from it.
   const allWorking = last ? workingSets(last.sets) : [];
   const tops = allWorking.filter((s) => s.setType === "top");
   const lastWorking = tops.length ? tops : allWorking;
   const top = topSet(lastWorking, config.formula);
-  const previous = top ? { weightKg: top.weightKg, reps: top.reps, rir: effortRir(top) } : null;
+  const previous = top && last ? { weightKg: top.weightKg, reps: top.reps, rir: effortRir(top), date: last.date } : null;
 
   // 1. No usable history
   if (!last || lastWorking.length === 0) {
@@ -204,17 +264,6 @@ export function recommend(
 
   const load = workingLoad(lastWorking) ?? top?.weightKg ?? null;
 
-  // This session is prescribed light: back off from the last real working load.
-  if (targetRir >= LIGHT_RIR && load != null) {
-    return {
-      action: "light",
-      weightKg: roundToIncrement(load * 0.85, config.units, config.increment),
-      reps: repsMax,
-      reason: "Deload. About 85% of your working weight, every rep crisp.",
-      previous,
-    };
-  }
-
   const loadAtLoad = lastWorking.filter((s) => s.weightKg != null && load != null && Math.abs(s.weightKg - load) < 0.001);
   const sample = loadAtLoad.length ? loadAtLoad : lastWorking;
   const prescribedSets = Math.max(1, prescription.sets);
@@ -227,7 +276,27 @@ export function recommend(
   // sit at 8-12 on one day and 10-15 on another: 26 x 8 on the 8-12 day is the bottom of
   // its range, not a miss of 10. Only when the two ranges overlap; a block change to a
   // disjoint range (3 x 5 -> 8-12) still compares against today's prescription.
-  const { judgeMin, judgeMax } = judgingRange(sample, repsMin, repsMax);
+  const { judgeMin, judgeMax, changed } = judgingRange(sample, repsMin, repsMax);
+
+  // A new rep target that shares nothing with any recent session's (fives -> fours, fours -> top
+  // triples): last time's reps are neither a miss nor a make of today's. Estimate today's load from
+  // the capacity those sets showed (reps plus reps in reserve), as a first exposure would from the e1RM.
+  if (changed && load != null) {
+    const capacity = Math.max(...sample.map((s) => estimateOneRm(s.weightKg ?? 0, repsInCapacity(s.reps ?? 0, effortRir(s)), config.formula) ?? 0));
+    if (capacity > 0) {
+      const unit = config.units === "imperial" ? "lb" : "kg";
+      const est = roundToIncrement(weightForReps(capacity, repsMax + targetRir, config.formula), config.units, config.increment);
+      const was = judgeMin === judgeMax ? `${judgeMin}` : `${judgeMin}–${judgeMax}`;
+      const now = repsMin === repsMax ? `${repsMax}` : `${repsMin}–${repsMax}`;
+      return {
+        action: "start",
+        weightKg: est,
+        reps: repsMax,
+        reason: `New rep target: ${now} instead of ${was}. About ${roundDisplayWeight(fromKg(est, config.units), config.units)} ${unit} from last time's sets, leaving ${targetRir} in reserve.`,
+        previous,
+      };
+    }
+  }
 
   // 2. Stall detection: no e1RM improvement over N exposures and the latest missed reps.
   const n = config.stallExposures;
@@ -288,13 +357,17 @@ export function recommend(
     if (effortOk) {
       const veryEasy = avgRir != null && avgRir >= targetRir + 2 && config.style !== "conservative";
       const jumps = veryEasy ? 2 : 1;
+      const next = roundToIncrement(load + stepKg * jumps, config.units, config.increment);
+      // Say what the load actually moves: from an off-grid start (27.5 lb + 5 -> 35) it is not the increment (S-22).
+      const added = roundDisplayWeight(fromKg(next, config.units) - fromKg(load, config.units), config.units);
+      const unit = config.units === "imperial" ? "lb" : "kg";
       return {
         action: "increase",
-        weightKg: roundToIncrement(load + stepKg * jumps, config.units, config.increment),
+        weightKg: next,
         reps: repsMin === repsMax ? repsMax : repsMin,
         reason: veryEasy
-          ? `All sets at ${repsMax} with reps to spare. Add ${jumps * config.increment} ${config.units === "imperial" ? "lb" : "kg"}.`
-          : `All sets hit ${repsMax}. Add ${config.increment} ${config.units === "imperial" ? "lb" : "kg"}${repsMin === repsMax ? "" : ` and work back up from ${repsMin}`}.`,
+          ? `All sets at ${repsMax} with reps to spare. Add ${added} ${unit}.`
+          : `All sets hit ${repsMax}. Add ${added} ${unit}${repsMin === repsMax ? "" : ` and work back up from ${repsMin}`}.`,
         previous,
       };
     }
@@ -320,17 +393,19 @@ export function recommend(
 
 /**
  * The rep range last time's sets should be judged against: their own prescribed range when
- * every set carries one and it overlaps today's, otherwise today's prescription.
+ * every set carries one and it overlaps today's, otherwise today's prescription. `changed` is
+ * set when last time's range is known and shares no rep count with today's (a block change).
  */
-function judgingRange(sample: PerformedSet[], repsMin: number, repsMax: number): { judgeMin: number; judgeMax: number } {
+function judgingRange(sample: PerformedSet[], repsMin: number, repsMax: number): { judgeMin: number; judgeMax: number; changed: boolean } {
   const mins = sample.map((s) => s.targetRepsMin).filter((x): x is number => x != null && x > 0);
   const maxs = sample.map((s) => s.targetRepsMax).filter((x): x is number => x != null && x > 0);
   if (sample.length && mins.length === sample.length && maxs.length === sample.length) {
     const lm = Math.min(...mins);
     const lx = Math.max(...maxs);
-    if (lm <= lx && lm <= repsMax && lx >= repsMin) return { judgeMin: lm, judgeMax: lx };
+    if (lm <= lx && lm <= repsMax && lx >= repsMin) return { judgeMin: lm, judgeMax: lx, changed: false };
+    if (lm <= lx) return { judgeMin: lm, judgeMax: lx, changed: true };
   }
-  return { judgeMin: repsMin, judgeMax: repsMax };
+  return { judgeMin: repsMin, judgeMax: repsMax, changed: false };
 }
 
 /** Pick the configured increment for an exercise from the user's preferences. */
@@ -359,19 +434,22 @@ export function percentRecommendation(
   sets: { setType: string; targetPercent1rm: number | null; targetRepsMin: number | null; targetRepsMax: number | null }[],
   e1rmKg: number | null | undefined,
   config: Pick<ProgressionConfig, "units" | "increment">,
+  /** The lift's recent exposures (most recent first), so "Previous" is shown on percentage days too. */
+  history: Exposure[] = [],
 ): Recommendation | null {
   const pct = sets.filter((s) => s.setType !== "warmup" && s.targetPercent1rm != null);
   if (!pct.length) return null;
   const top = pct.reduce((a, b) => ((b.targetPercent1rm ?? 0) > (a.targetPercent1rm ?? 0) ? b : a));
   const reps = top.targetRepsMin ?? top.targetRepsMax ?? 5;
   const unit = config.units === "imperial" ? "lb" : "kg";
+  const previous = previousTop(history);
   if (!e1rmKg) {
     return {
       action: "start",
       weightKg: null,
       reps,
       reason: `Percentages need an estimated max. Work up to a heavy set of ${reps} and DATUM sets the next wave from it.`,
-      previous: null,
+      previous,
     };
   }
   return {
@@ -379,6 +457,6 @@ export function percentRecommendation(
     weightKg: roundToIncrement((e1rmKg * (top.targetPercent1rm ?? 0)) / 100, config.units, config.increment),
     reps,
     reason: `Top set at ${top.targetPercent1rm}% of your ${Math.round(fromKg(e1rmKg, config.units))} ${unit} estimated max.`,
-    previous: null,
+    previous,
   };
 }

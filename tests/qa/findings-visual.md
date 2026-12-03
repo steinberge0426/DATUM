@@ -17,6 +17,142 @@ Token check: the runtime style sweep found no element with a corner radius above
 
 ---
 
+## Round 2 (2026-12-02): re-triage, the visual track's fixes, and tonight's sweep
+
+**How it was run.**
+- A full capture at all ten sizes: `visual.spec.ts`, 12 passed in 18.2 min, kept as `test-results/visual-full/`.
+- A second capture of the 13 pages changed tonight (`VISUAL_PAGES=…`), saved in `test-results/visual/`.
+- Code checks for findings that a screenshot cannot settle.
+
+Two changes to the capture itself:
+- The newcomer context now sends its own `x-forwarded-for`. A capture no longer trips the 5-per-hour sign-up limit ("Too many sign-ups from this network" in `beforeAll`).
+- `/admin/accounts` is now captured too.
+
+### Round 1 findings, re-checked
+
+| ID | Now | How it was checked |
+|---|---|---|
+| V-11 Monthly totals scroller | Gone | The redesigned `/progress` has no monthly totals table. Nothing on the page scrolls sideways at 375–430 (`horizontalOverflowPx` 0). |
+| V-12 Program description column | Gone | The program hero was rebuilt in the board layout, so the 36ch column no longer exists. |
+| V-13 1024 px truncation | Fixed | Week tiles use `line-clamp-2` with `overflow-wrap:anywhere` (`week-strip.tsx`). The progress program line is a plain link, not a truncated title. |
+| V-14 Admin controls under 44 px | Fixed | `[data-admin]` raises every control to 44 px below 1024 px. Tonight's re-check found the rule did nothing on phones (V-39) and fixed it. Tablets (768) are now covered too. |
+| V-15 Record date links 12 px | Fixed | Records page rebuilt; date links are 44 px (fe17f72). |
+| V-16 "Show data table" 16 px | Fixed | Not in the small-target list at any phone size. |
+| V-17 40 px segmented controls | Fixed | Settings and exercise tabs are 44 px (fe17f72). The program weekday picker was still 40–42 px wide at 375/390 (V-41) and is fixed tonight. |
+| V-18 "DECEMBER1" | Fixed | fe17f72 kept the space. Tonight `text-display` also gets `word-spacing: 0.12em`, because "WORKOUT IN PROGRESS" still read as one word at 390. |
+| V-19 Offline page alignment | Fixed | Wordmark-first, left-aligned stack, shared with the auth layout and the new 404 page. |
+| V-20 Old product name | Fixed | No "STRNG" string in `src/` or the seed. Only the old local demo database still has the round-1 row. |
+| V-21 Placeholder photo panels | Gone | `PhotoPanel` placeholders were removed in the redesign. The token audit finds no gradients. |
+| V-22 Ragged filter chips | Fixed | The filter rail lays each group on a two-column grid (4b4d6b2). |
+| V-23 Picker unreachable during a workout | Open (product) | `/workout` still redirects to the open workout. Showing the picker with a "Resume" card instead is a product decision. |
+| V-24 Dock before content in tab order | Fixed | A "Skip to content" link is the first focusable element in the app layout (`#main`). `focus.json` still lists the dock first, but only because the focus pass clicks the page corner first, which starts tabbing after the link. That is a quirk of the test, not the app. |
+| V-25 USED IN / STATUS touch | Fixed | The columns get their own tracks (fe17f72). |
+| V-26 History detail stretched | Fixed | History detail was rebuilt; exercises sit two across on wide screens (fe17f72). |
+
+### Fixes the visual track made (fe17f72, 4b4d6b2), given IDs now
+
+V-28, V-31, V-33, V-35 and V-38 are already cited in code comments. The others had no ID until now.
+
+| ID | Fix |
+|---|---|
+| V-27 | Home: "Full program" and the lift links are 44 px tall. |
+| V-28 | Home: week tiles fit "Deadlift" at 375/390. |
+| V-29 | History detail in the board layout: totals on one line, records as soft rows, SET / RESULT / LEFT IN TANK tables, plain words ("Estimated 1-rep max", "Warm"). |
+| V-30 | Records page in the board layout: no eyebrow, no "E1RM", RECORD / BEST / WHEN heads. |
+| V-31 | History list: "Bench — Bench press" wraps onto two lines instead of an ellipsis. |
+| V-32 | Search and notifications: meta lines are sentences, with no arrows or middle dots (design review D-3, D-7). |
+| V-33 | Landscape phones: a `short:` variant shrinks the dock to 56 px. |
+| V-34 | Column charts skip a label that would collide with the last one. |
+| V-35 | An app-wide not-found page, in the auth layout's stack. |
+| V-36 | Onboarding hides the dock and rail until setup is answered (D-11). |
+| V-37 | Exercises list: no "Library" eyebrow, no stray " · ," in the meta line. |
+| V-38 | Exercises list: names and muscles wrap instead of truncating. |
+
+### New tonight
+
+## V-39 — The admin 44 px rule never applied (CSS layer order)
+- **Severity:** Low
+- **Page + widths:** every `/admin/*` page at 375–430
+- **What is wrong:** The `[data-admin]` tap-target rule was unlayered CSS, so it beat Tailwind's `@layer utilities`.
+  - Every admin control got `min-height: 44px`, and every link got `display:inline-flex`, including links meant to be hidden by the `lg:hidden` / `hidden` helpers.
+  - Admin table rows overflowed: 20 elements off-screen on `/admin/programs` and `/admin/exercises` at 375.
+  - The desktop-only "Back to app" link showed on phones.
+- **Root cause:** Unlayered CSS outranks every `@layer`, whatever the specificity.
+- **Fix:** The rule moved into `@layer base` (`src/app/globals.css`), so utilities still win. It now applies below 1024 px, which covers tablets too. Because utilities now win, the few admin controls that set their own smaller height (`min-h-9` links and day-notes summaries in the builder, the `/admin` "All programs" link, the week-notes textarea) get `max-lg:min-h-11` / `max-lg:h-11` of their own.
+- **Status:** Fixed + retested (re-capture at 375–812).
+
+## V-40 — Small tap targets left on athlete pages
+- **Severity:** Low
+- **Page + widths:** 375–430:
+  - workout: Substitute button (129×40)
+  - summary: record and table links (21 px tall)
+  - nutrition scan: servings stepper (40×40), plus the "Search by name" and "scan again" links
+  - admin: colour picker (40×44)
+- **Fix:**
+  - Substitute: `h-11`.
+  - Summary links: `-my-3 py-3`, which gives a 44 px hit area with the same layout.
+  - Servings stepper: IconButtons back to their default 44 px; the input `h-11`.
+  - Scan links: `-my-3.5 inline-block py-3.5` (44 px; `py-3` measured 41 px).
+  - Colour input: `size-11`.
+- **Status:** Fixed + retested (re-capture).
+
+## V-41 — Program weekday picker 40 px wide at 375/390
+- **Severity:** Low
+- **Page + widths:** `/programs/[slug]` enroll panel at 375 (40×56) and 390 (42×56)
+- **Fix:** Below 400 px the grid bleeds 8 px each side with 1 px gaps (`-mx-2 gap-px min-[400px]:mx-0 min-[400px]:gap-1`), so each day is at least 44 px wide (`enroll-panel.tsx`). A first try with 2 px gaps measured 43.x px at 375 and was tightened.
+- **Status:** Fixed + retested (re-capture).
+
+## V-42 — AMRAP hint repeated under the program note
+- **Severity:** Cosmetic
+- **Page + widths:** open workout, every width
+- **What is wrong:** An AMRAP set's program note already says "as many reps as possible", and the technique line said it again directly below.
+- **Fix:** `exercise-card.tsx` skips the technique line when the note already says it ("nothing repeated").
+- **Status:** Fixed.
+
+## V-43 — Exercises: count line floated far below the search box
+- **Severity:** Cosmetic
+- **Page + widths:** `/exercises`, every width
+- **Fix:** The count line's margin went from `mt-5` to `mt-1`, so the count reads as part of the search.
+- **Status:** Fixed.
+
+## V-44 — Record wording: "Est. 1RM" jargon and records run together
+- **Severity:** Low
+- **Page + widths:** workout summary, PR celebration, activity feed, notifications
+- **What is wrong:**
+  - Records were labelled "Est. 1RM".
+  - The notification body joined every record into one run-on line.
+  - The activity title read "PR: Bench Press".
+- **Fix:**
+  - The record label is "Estimated 1-rep max" everywhere (`src/domain/records.ts`, `pr-celebration.tsx`).
+  - The activity title reads "New Bench Press record".
+  - The notification is titled "New personal record: Bench Press", with one sentence per record ("Bench Press: estimated 1-rep max.").
+- **Status:** Fixed + retested (`day6-pr`, acceptance, record unit tests).
+
+## V-45 — "9 other programs" sat flush under the current program card
+- **Severity:** Cosmetic
+- **Page + widths:** `/programs` at ≥1024, when there is a current program
+- **Fix:** The count line gets `mt-6` when the current-program card is shown (`src/app/(app)/programs/page.tsx`).
+- **Status:** Fixed.
+
+## V-46 — The dev compiler crashed when CSS rebuilt while the database was busy
+- **Severity:** Low (development only; production builds are not affected)
+- **What is wrong:**
+  - Tailwind scanned the whole project for class names, including `data/strng.db-shm`, which SQLite keeps locked.
+  - Any CSS rebuild during database activity therefore panicked Turbopack ("The process cannot access the file… os error 33").
+  - After the panic, every page returned 500 until the next edit.
+  - It showed up as unrelated test failures (the sign-up page stuck on "Runtime Error").
+- **Fix:** `@import "tailwindcss" source("..");` limits scanning to `src/`. This also replaces the earlier `.claude` exclusion. The compiled CSS was checked for classes from across the app (`lg:pl-60`, `min-[400px]:…`, `short:…`, `[data-admin]`).
+- **Status:** Fixed + retested.
+
+## V-47 — Headlines repeated the lift: "SQUAT BACK SQUAT", "PRESS OVERHEAD PRESS"
+- **Severity:** Low
+- **Page + widths:** workout summary (headline and "Next workout"), home (today and next workout), workout picker, every width, on programs whose day is named after its lift (5/3/1: "Squat — Back Squat", "Press — Overhead press")
+- **What is wrong:** The headline stacks both halves of the day name, so the same word appears twice in the biggest type on the screen ("nothing repeated").
+- **Fix:** New `nameLines()` in `src/lib/format.ts`. When every word of one half is in the other, only the longer half is shown; "Upper A — Bench" still stacks as two lines. Used by the home, summary and picker headlines. Unit tests are in `tests/unit/set-format.test.ts`. `ppl-to-531.spec.ts` now expects "Overhead press".
+- **Status:** Fixed + retested (unit; journey rerun in the gate).
+
+---
+
 ## V-1 — Admin exercise editor overflows the viewport on laptop widths
 - **Severity:** High
 - **Page + widths:** `/admin/exercises/[id]` at 1024×768 (167 px horizontal overflow), 1280×800 (92 px), 1440×900 (23 px)
@@ -104,7 +240,7 @@ Token check: the runtime style sweep found no element with a corner radius above
 - **What is wrong:** `table.min-w-[28rem]` inside `overflow-x-auto` is 448 px wide in a 350 px column: the VOLUME column and the right edge of WORKING SETS are cut ("270", "72" half visible) with no scrollbar or fade to say it scrolls (17 elements measured outside the viewport, all inside the scroller).
 - **Evidence:** `test-results/visual/390x844/progress.png` (Monthly totals)
 - **Recommended fix:** `src/app/(app)/progress/page.tsx:227-228` drop `min-w-[28rem]`, set `text-[12px]` and `px-1` on the cells so four columns fit at 350 px, or show Month / Workouts / Volume only below `sm`.
-- **Status:** Open
+- **Status:** Obsolete — overtaken by the Round 3 layout and re-verified gone (Round 2)
 
 ## V-12 — Program description column leaves half the hero card empty on desktop
 - **Severity:** Low
@@ -112,7 +248,7 @@ Token check: the runtime style sweep found no element with a corner radius above
 - **What is wrong:** The description is `max-w-[36ch]` (~250 px) inside a 530 px hero card, producing a tall ragged column with empty space to the right; the right-hand column (Restart / Coach) ends at y≈220 so the rest of the row is blank.
 - **Evidence:** `test-results/visual/1440x900/program-detail.png`
 - **Recommended fix:** `src/app/(app)/programs/[slug]/page.tsx:76` use `max-w-[56ch]`; consider moving the Coach card under the progress block on `lg`.
-- **Status:** Open
+- **Status:** Obsolete — overtaken by the Round 3 layout and re-verified gone (Round 2)
 
 ## V-13 — 1024 px (rail just appeared) truncates day names and program titles
 - **Severity:** Low
@@ -120,7 +256,7 @@ Token check: the runtime style sweep found no element with a corner radius above
 - **What is wrong:** With the 240 px rail and a two-column grid, the week strip cells are 46 px wide so session names truncate to "UPP…" / "LOW…", and the program card title truncates to "FOUNDATION STREN…" (home) / "FOUNDATION ST…" (progress). At 390 the strip shows the status word instead and is fine.
 - **Evidence:** `test-results/visual/1024x768/home.top.png`, `1024x768/progress.bottom.png`
 - **Recommended fix:** `src/features/home/week-strip.tsx:50` show the session name only from `xl:` (status word below); for the program title (`src/app/(app)/page.tsx` program card and `src/app/(app)/progress/page.tsx:351`) replace `truncate` with `line-clamp-2` and `leading-[0.9]`.
-- **Status:** Open
+- **Status:** Fixed + retested (Round 2)
 
 ## V-14 — Admin controls below 44 px on phone widths
 - **Severity:** Low
@@ -128,7 +264,7 @@ Token check: the runtime style sweep found no element with a corner radius above
 - **What is wrong:** Admin uses a dense scale (`h-8` chips at `src/features/admin/ui.tsx:318`, `h-10` inputs at `ui.tsx:190`, `IconButton size="sm"` = `size-9`) that is fine with a mouse but under the 44 px minimum on phones, unlike the athlete-facing `/exercises/new` chips (44 px).
 - **Evidence:** `test-results/visual/390x844/admin-program-builder.top.png`, `390x844/metrics.json` → `admin-program-builder.smallTargets`
 - **Recommended fix:** `src/features/admin/ui.tsx:318` chips `h-8` → `h-8 max-md:h-11`; `src/components/ui/button.tsx:69` IconButton `sm` → `size-9 max-md:size-11`; builder toolbar buttons `size="sm"` → `size="md"` below `md` (`src/features/admin/builder/builder-header.tsx:66-85`, `day-card.tsx:73-76`).
-- **Status:** Open
+- **Status:** Fixed + retested (Round 2; see V-39)
 
 ## V-15 — Record date links are 12 px tall tap targets
 - **Severity:** Low
@@ -136,7 +272,7 @@ Token check: the runtime style sweep found no element with a corner radius above
 - **What is wrong:** Each "Nov 2, 2026" under EST. 1RM / HEAVIEST / BEST SET is an inline `<a>` with only its 12 px text as hit area.
 - **Evidence:** `test-results/visual/390x844/metrics.json` → `progress-records.smallTargets`
 - **Recommended fix:** `src/app/(app)/progress/records/page.tsx` date links: `inline-block py-3 -my-3` (keeps the layout, 44 px hit area), or make the whole figure+date block the link.
-- **Status:** Open
+- **Status:** Fixed + retested (Round 2)
 
 ## V-16 — "Show data table" disclosures are 16 px tall
 - **Severity:** Low
@@ -144,7 +280,7 @@ Token check: the runtime style sweep found no element with a corner radius above
 - **What is wrong:** The chart `<summary>` is a bare text line (308–350 × 16 px).
 - **Evidence:** `test-results/visual/390x844/metrics.json` → `progress.smallTargets`
 - **Recommended fix:** `src/components/charts/charts.tsx` summary element: add `flex min-h-11 items-center` (the `details` already has `cursor-pointer select-none`).
-- **Status:** Open
+- **Status:** Fixed + retested (Round 2)
 
 ## V-17 — 40 px segmented controls on athlete pages
 - **Severity:** Low
@@ -152,7 +288,7 @@ Token check: the runtime style sweep found no element with a corner radius above
 - **What is wrong:** These `rounded-xs border px-3` toggles are `h-10`; every other control on those pages is 44–48 px.
 - **Evidence:** `test-results/visual/390x844/settings.png`, `390x844/exercise-bench.png`, `metrics.json` small target lists
 - **Recommended fix:** The shared segmented-button class (the `rounded-xs border px-3` + `h-10` buttons rendered by `src/components/ui/tabs.tsx` / the settings segmented control) → `h-11`; weekday picker buttons in the program page `flex-1 min-w-11`.
-- **Status:** Open
+- **Status:** Fixed + retested (Round 2; see V-41)
 
 ## V-18 — Display headline word space reads as missing ("DECEMBER1")
 - **Severity:** Cosmetic
@@ -160,7 +296,7 @@ Token check: the runtime style sweep found no element with a corner radius above
 - **What is wrong:** `text-display` is `font-stretch: 62%` + `letter-spacing: -0.005em`; Archivo's space glyph compresses with the width axis so "December 1" renders as "DECEMBER1".
 - **Evidence:** `test-results/visual/390x844/home.top.png`, `375x812/home.top.png`
 - **Recommended fix:** `src/app/globals.css` `@utility text-display` add `word-spacing: 0.12em;` (verify on "WORKOUT IN PROGRESS" / "FOUNDATION STRENGTH" at 1440 so they do not loosen too much).
-- **Status:** Open
+- **Status:** Fixed + retested (Round 2)
 
 ## V-19 — Offline page: wordmark centred, everything else left-aligned
 - **Severity:** Cosmetic
@@ -168,7 +304,7 @@ Token check: the runtime style sweep found no element with a corner radius above
 - **What is wrong:** The `Logo` sits centred (x≈390 of 780 at 390 wide) above a left-aligned status chip, headline, copy and button; the page is also vertically centred so on a phone the logo floats at 40% height.
 - **Evidence:** `test-results/visual/390x844/offline.png`
 - **Recommended fix:** `src/app/offline/page.tsx:12` `<Logo className="h-6 self-start" />` (or `items-start` on the `main`), and `justify-center` → `justify-start pt-10` to match `/login`.
-- **Status:** Open
+- **Status:** Fixed + retested (Round 2)
 
 ## V-20 — Seeded notification copy uses the old product name
 - **Severity:** Cosmetic
@@ -176,7 +312,7 @@ Token check: the runtime style sweep found no element with a corner radius above
 - **What is wrong:** Body copy says STRNG while the app is DATUM everywhere else. The string is not in `src/` (it is seeded data), so check the workout-reminder notification template / seed.
 - **Evidence:** `test-results/visual/1440x900/notifications.top.png`
 - **Recommended fix:** Update the reminder text in the seed / notification builder to "Open DATUM…" (or drop the app name: "Today's workout and recommended loads are ready.").
-- **Status:** Open
+- **Status:** Fixed + retested (Round 2)
 
 ## V-21 — Placeholder photo panels read as broken images (and carry the only gradient)
 - **Severity:** Low
@@ -184,7 +320,7 @@ Token check: the runtime style sweep found no element with a corner radius above
 - **What is wrong:** `PhotoPanel` renders a dark noise rectangle with a caption chip ("LIFTER WALKING OUT A SQUAT", "LOADED BAR IN A RACK, LOW ANGLE", "DEMONSTRATION", "PHOTO — RACK, CHALK, LOW LIGHT") — on a phone the exercise page spends a full screen on it before any stats. It also uses `linear-gradient(rgb(10 10 10/0.15), var(--bg) 72%)`, the one gradient in the product (the token header says "no gradients"); the hatched `repeating-linear-gradient` on the current week bar is a pattern and reads fine.
 - **Evidence:** `test-results/visual/390x844/exercise-bench.png`, `390x844/programs.png`, `1440x900/exercise-bench.png`, `metrics.json` → `gradients`
 - **Recommended fix:** `src/components/ui/primitives.tsx:155-168` — until photography lands, cap the panel at `h-24 sm:h-40` on list/detail pages (`/exercises/[slug]` could drop it entirely when `media.length === 0`, the muscle map already covers it), and hide the caption chip (it is alt text for a photo that does not exist). Keep the scrim gradient only when a real image is present.
-- **Status:** Open
+- **Status:** Obsolete — overtaken by the Round 3 layout and re-verified gone (Round 2)
 
 ## V-22 — Programs filter sidebar wraps chips into ragged two-up rows
 - **Severity:** Low
@@ -192,7 +328,7 @@ Token check: the runtime style sweep found no element with a corner radius above
 - **What is wrong:** The FILTERS column is ~230 px wide, so each chip group wraps 2 + 2 + 2 ("ALL · MUSCLE / STRENGTH · FAT LOSS / FITNESS · ATHLETIC") with uneven right edges; six groups stack to 1100 px while the list beside it is 1400 px. On phones the same filters are a single horizontal scroller with "More filters" and read better.
 - **Evidence:** `test-results/visual/1440x900/programs.png`
 - **Recommended fix:** `src/features/programs/filters.tsx` — on `lg` render each group as a vertical list of full-width 40 px rows (`flex-col`), or widen the column (`lg:grid-cols-[16rem_minmax(0,1fr)]` in `src/app/(app)/programs/page.tsx`).
-- **Status:** Open
+- **Status:** Fixed + retested (Round 2)
 
 ## V-23 — The workout picker is unreachable while a workout is open
 - **Severity:** Low
@@ -200,7 +336,7 @@ Token check: the runtime style sweep found no element with a corner radius above
 - **What is wrong:** A lifter with an open session cannot see the picker / schedule or start a different day without finishing or discarding first; the dock's WORKOUT tab and the home card both lead to the same place.
 - **Evidence:** `test-results/visual/390x844/workout-picker.top.png` (identical to `workout-open.top.png`)
 - **Recommended fix:** `src/app/(app)/workout/page.tsx` — render the picker with a "Workout in progress — Resume" card at the top instead of `redirect()`.
-- **Status:** Open
+- **Status:** Open (product decision)
 
 ## V-24 — Phone tab order visits the dock before the page content
 - **Severity:** Low
@@ -208,7 +344,7 @@ Token check: the runtime style sweep found no element with a corner radius above
 - **What is wrong:** The bottom nav is rendered before `<main>` in `src/components/shell/nav-shell.tsx`, so keyboard users pass five dock items before reaching the primary action. Focus rings themselves are correct everywhere (2 px `#3D7EFF`, offset 2 px, `:focus-visible` true on all 48 sampled stops).
 - **Evidence:** `test-results/visual/focus.json`, `390x844/focus/home-tab-09.png`
 - **Recommended fix:** Move the mobile `<nav>` after `<main>` in the shell (CSS `fixed` keeps the visual position) or add a "Skip to content" link as the first focusable.
-- **Status:** Open
+- **Status:** Fixed + retested (Round 2: skip link)
 
 ## V-26 — History detail set tables stretch to the full 1070 px column on desktop
 - **Severity:** Low
@@ -216,7 +352,7 @@ Token check: the runtime style sweep found no element with a corner radius above
 - **What is wrong:** Each exercise's set table is `w-full` inside the 1070 px content column (`src/app/(app)/history/[id]/page.tsx` set `<table>`), so "W1 105 × 8" sits at x=280 while the "—" RIR and the WARM-UP chip sit at x≈1165–1240 — 900 px of empty row between figure and effort, the phone layout merely stretched. Everything else on desktop (home, progress, profile, settings, admin) re-flows into columns, so this page is the exception.
 - **Evidence:** `test-results/visual/1280x800/history-detail.top.png`, `1440x900/history-detail.top.png`
 - **Recommended fix:** Wrap the exercise list in `lg:grid lg:grid-cols-2 lg:gap-x-10` (one exercise per cell) or cap the table with `max-w-2xl`; the header stat grid can keep its 4-up width.
-- **Status:** Open
+- **Status:** Fixed + retested (Round 2)
 
 ## V-25 — Admin exercises table: USED IN and STATUS columns touch
 - **Severity:** Cosmetic
@@ -224,7 +360,7 @@ Token check: the runtime style sweep found no element with a corner radius above
 - **What is wrong:** Header reads "USED IN STATUS" with no gap and the counts ("16", "94") sit 10 px from the PUBLISHED chips.
 - **Evidence:** `test-results/visual/1440x900/admin-exercises.top.png`
 - **Recommended fix:** `src/app/(app)/admin/exercises/page.tsx:19` widen the last tracks (`4.5rem_7rem` → `5rem_8rem`) and right-align the USED IN cell with `pr-3`.
-- **Status:** Open
+- **Status:** Fixed + retested (Round 2)
 
 ---
 

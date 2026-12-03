@@ -25,7 +25,7 @@ export default function AdminProgramsPage() {
 }
 
 async function ProgramList() {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const rows = await listAdminPrograms();
   const published = rows.filter((p) => p.status === "published").length;
   const drafts = rows.filter((p) => p.status === "draft").length;
@@ -47,7 +47,7 @@ async function ProgramList() {
           </ButtonLink>
         }
       />
-      <AdminNav active="programs" />
+      <AdminNav active="programs" accounts={admin.role === "admin"} />
       {rows.length === 0 ? (
         <EmptyState
           title="No programs yet"

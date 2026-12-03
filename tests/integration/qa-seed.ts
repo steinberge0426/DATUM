@@ -383,11 +383,19 @@ export type LogPlan = {
   reps?: number | ((set: SetState, index: number) => number);
   rir?: number | null;
   weightKg?: number | ((set: SetState) => number | null);
+  /** Measured work: the seconds held, metres carried or calories burned per set (defaults: the target, else 45 s / 40 m / 12 cal). */
+  durationSec?: number;
+  distanceM?: number;
+  calories?: number;
 };
 
 /**
  * Build set.upsert ops that "accept the recommendation": every pre-filled set is completed
  * with its suggested load and reps (or the plan's overrides), spaced two minutes apart.
+ *
+ * Non-weight work is sent the way the workout screen sends it (src/features/workout/set-row.tsx):
+ * timed sets carry seconds only, carries metres only, machine work calories only. None of them
+ * has a weight or a reps field on screen, so none is invented here unless the plan says so.
  */
 export function acceptAll(
   workoutId: string,
@@ -403,24 +411,30 @@ export function acceptAll(
     for (const s of ex.sets) {
       t += 120_000;
       const tracking = ex.exercise.trackingType;
+      const measured = tracking === "duration" || tracking === "distance" || tracking === "calories";
       let weightKg = s.weightKg;
       if (typeof p.weightKg === "function") weightKg = p.weightKg(s);
       else if (p.weightKg != null) weightKg = p.weightKg;
-      else if (weightKg == null && p.startKg != null) weightKg = s.setType === "warmup" ? Math.round(p.startKg * 0.6 * 2) / 2 : p.startKg;
+      else if (weightKg == null && p.startKg != null && !measured && tracking !== "reps") weightKg = s.setType === "warmup" ? Math.round(p.startKg * 0.6 * 2) / 2 : p.startKg;
       let reps = s.reps ?? s.targetRepsMax ?? s.targetRepsMin ?? null;
       if (s.setType !== "warmup" && p.reps != null) reps = typeof p.reps === "function" ? p.reps(s, working) : p.reps;
       if (s.setType !== "warmup") working++;
       let rir: number | null = s.setType === "warmup" ? null : p.rir === undefined ? s.targetRir ?? 2 : p.rir;
       if (tracking === "bodyweight_reps") {
-        weightKg = weightKg ?? 0;
+        // "BW" on screen: no added load unless the lifter types one.
         reps = reps ?? 10;
       }
-      if (tracking === "duration") {
-        // Timed work has no reps; the client sends the seconds held.
+      if (tracking === "reps") reps = reps ?? 10;
+      let durationSec = s.durationSec;
+      let distanceM = s.distanceM;
+      let calories = s.calories;
+      if (measured) {
+        // The screen shows one field (sec / m / cal) and no effort for these.
         rir = null;
-      }
-      if (tracking === "distance" || tracking === "calories" || tracking === "reps") {
-        reps = reps ?? 1;
+        if (p.reps == null) reps = s.reps;
+        if (tracking === "duration") durationSec = p.durationSec ?? durationSec ?? 45;
+        if (tracking === "distance") distanceM = p.distanceM ?? distanceM ?? 40;
+        if (tracking === "calories") calories = p.calories ?? calories ?? 12;
       }
       ops.push({
         opId: id(),
@@ -428,7 +442,7 @@ export function acceptAll(
         type: "set.upsert",
         workoutId,
         workoutExerciseId: ex.id,
-        set: { ...s, weightKg, reps, rir, isCompleted: true, completedAt: t, clientUpdatedAt: t },
+        set: { ...s, weightKg, reps, rir, durationSec, distanceM, calories, isCompleted: true, completedAt: t, clientUpdatedAt: t },
       });
     }
   }

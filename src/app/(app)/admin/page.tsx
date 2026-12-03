@@ -25,7 +25,7 @@ export default function AdminPage() {
 }
 
 async function Overview() {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const o = await adminOverview();
   const exerciseTotal = o.exercises.published + o.exercises.unpublished;
   return (
@@ -40,13 +40,13 @@ async function Overview() {
           </ButtonLink>
         }
       />
-      <AdminNav active="overview" />
+      <AdminNav active="overview" accounts={admin.role === "admin"} />
 
       <dl className="grid grid-cols-2 border-l border-t border-line sm:grid-cols-3 lg:grid-cols-5">
         <StatTile label="Published" value={o.programs.published} hint={`${o.programs.archived} archived`} href="/admin/programs" tone="accent" />
         <StatTile label="Drafts" value={o.programs.draft} hint="Not visible to athletes" href="/admin/programs" />
         <StatTile label="Exercises" value={exerciseTotal} hint={o.exercises.unpublished ? `${o.exercises.unpublished} unpublished` : "All published"} href="/admin/exercises" />
-        <StatTile label="Accounts" value={o.users} hint="In total" />
+        <StatTile label="Accounts" value={o.users} hint="In total" href={admin.role === "admin" ? "/admin/accounts" : undefined} />
         <StatTile label="Active enrollments" value={o.activeEnrollments} hint="Following a program" />
       </dl>
 
@@ -56,7 +56,7 @@ async function Overview() {
             <h2 id="recent-title" className="text-label text-ink-2">
               Recently edited
             </h2>
-            <Link href="/admin/programs" className="inline-flex min-h-9 items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink hover:text-signal-soft">
+            <Link href="/admin/programs" className="inline-flex min-h-9 max-lg:min-h-11 items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink hover:text-signal-soft">
               All programs <ArrowRight className="size-3.5" aria-hidden />
             </Link>
           </div>

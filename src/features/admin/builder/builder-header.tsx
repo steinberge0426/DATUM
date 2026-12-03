@@ -183,11 +183,11 @@ function IssuesPanel({ programId, issues, status, highlighted }: { programId: st
         {shown.map((i, k) => (
           <li key={k} className="text-[13px] text-ink-2">
             {i.weekNumber ? (
-              <Link href={`/admin/programs/${programId}?week=${i.weekNumber}`} scroll={false} className="inline-flex min-h-9 items-center hover:text-ink hover:underline">
+              <Link href={`/admin/programs/${programId}?week=${i.weekNumber}`} scroll={false} className="inline-flex min-h-9 max-lg:min-h-11 items-center hover:text-ink hover:underline">
                 {i.message}
               </Link>
             ) : (
-              <Link href={`/admin/programs/${programId}?tab=details`} className="inline-flex min-h-9 items-center hover:text-ink hover:underline">
+              <Link href={`/admin/programs/${programId}?tab=details`} className="inline-flex min-h-9 max-lg:min-h-11 items-center hover:text-ink hover:underline">
                 {i.message}
               </Link>
             )}
@@ -195,7 +195,7 @@ function IssuesPanel({ programId, issues, status, highlighted }: { programId: st
         ))}
       </ul>
       {issues.length > 5 ? (
-        <button type="button" onClick={() => setAll((a) => !a)} className="mt-1 min-h-9 text-[12px] font-bold text-ink hover:underline">
+        <button type="button" onClick={() => setAll((a) => !a)} className="mt-1 min-h-9 max-lg:min-h-11 text-[12px] font-bold text-ink hover:underline">
           {all ? "Show fewer" : `Show all ${issues.length}`}
         </button>
       ) : null}

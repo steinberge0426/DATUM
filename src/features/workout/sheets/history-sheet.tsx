@@ -4,7 +4,7 @@ import type { WorkoutExerciseState, WorkoutState } from "@/lib/workout-types";
 import type { ExerciseSession } from "@/server/services/exercise-history";
 import { Sheet } from "@/components/ui/sheet";
 import { formatWeight } from "@/domain/units";
-import { setLine } from "@/lib/format";
+import { setLabel } from "@/features/history/set-format";
 import { LoadState, useFetched } from "../shared";
 
 /** Past sessions of this exercise, newest first. */
@@ -24,7 +24,8 @@ export function HistorySheet({ ex, units, onClose }: { ex: WorkoutExerciseState;
                 <p className="mt-1.5 font-condensed text-[20px] font-bold text-ink tnum">
                   {s.sets
                     .filter((x) => x.setType !== "warmup")
-                    .map((x) => (x.durationSec && !x.reps ? `${x.durationSec}s` : setLine(x.weightKg, x.reps, units)))
+                    // One formatter for every kind of set: "60 × 8", "45 s", "100 kg for 20 m" (E-15, S-37).
+                    .map((x) => setLabel(x, ex.exercise.trackingType, units))
                     .join("  ·  ")}
                 </p>
               </li>

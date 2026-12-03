@@ -8,7 +8,7 @@
  *   ordered and durations / rest timers are deterministic.
  * - The browser runs in UTC so "today" never straddles a date boundary.
  */
-import { test as base, type BrowserContext, type Page } from "@playwright/test";
+import { test as base, expect, type BrowserContext, type Page } from "@playwright/test";
 import { setClock } from "./helpers";
 
 let ipCounter = Math.floor(Math.random() * 200);
@@ -51,7 +51,65 @@ export class Clock {
   }
 }
 
-export const test = base.extend<{ clock: Clock }>({
+/**
+ * Page health, recorded for the whole test: console errors, uncaught page errors, failed requests
+ * and the same GET fired several times on one page (section 14 of the brief). Steps that go
+ * offline or abort /api/sync on purpose wrap themselves in `pause()` / `resume()`.
+ */
+export class Health {
+  consoleErrors: string[] = [];
+  pageErrors: string[] = [];
+  failedRequests: string[] = [];
+  /** `${url} ×n` for GETs repeated on one page view. */
+  repeated: string[] = [];
+  private paused = false;
+  private gets = new Map<string, number>();
+
+  constructor(page: Page) {
+    page.on("console", (m) => {
+      if (this.paused || m.type() !== "error") return;
+      const t = m.text();
+      // Next dev tooling noise and the favicon are not product errors; everything else is.
+      if (/favicon|Download the React DevTools/i.test(t)) return;
+      this.consoleErrors.push(`${new URL(page.url()).pathname}: ${t}`);
+    });
+    page.on("pageerror", (e) => {
+      if (!this.paused) this.pageErrors.push(`${new URL(page.url()).pathname}: ${String(e)}`);
+    });
+    page.on("requestfailed", (r) => {
+      if (this.paused) return;
+      // A navigation cancelled by the next one is not a failure.
+      if (/net::ERR_ABORTED|NS_BINDING_ABORTED/i.test(r.failure()?.errorText ?? "")) return;
+      this.failedRequests.push(`${r.method()} ${r.url()} — ${r.failure()?.errorText}`);
+    });
+    page.on("response", (res) => {
+      if (this.paused) return;
+      const req = res.request();
+      if (res.status() >= 400 && !/\/_next\//.test(req.url())) this.failedRequests.push(`${req.method()} ${req.url()} — HTTP ${res.status()}`);
+      if (req.method() === "GET" && req.resourceType() === "fetch") {
+        const key = `${new URL(page.url()).pathname} ${req.url()}`;
+        const n = (this.gets.get(key) ?? 0) + 1;
+        this.gets.set(key, n);
+        if (n === 3) this.repeated.push(key);
+      }
+    });
+    page.on("framenavigated", (f) => {
+      if (f === page.mainFrame()) this.gets.clear();
+    });
+  }
+  pause() {
+    this.paused = true;
+  }
+  resume() {
+    this.paused = false;
+  }
+  /** Everything recorded so far, as the findings quote it. */
+  report() {
+    return { consoleErrors: this.consoleErrors, pageErrors: this.pageErrors, failedRequests: this.failedRequests, repeated: this.repeated };
+  }
+}
+
+export const test = base.extend<{ clock: Clock; health: Health }>({
   context: async ({ context }, provide) => {
     await context.setExtraHTTPHeaders({ "x-forwarded-for": uniqueIp() });
     await provide(context);
@@ -62,8 +120,25 @@ export const test = base.extend<{ clock: Clock }>({
     await clock.set(clock.iso);
     await provide(clock);
   },
+  health: async ({ page }, provide) => {
+    await provide(new Health(page));
+  },
 });
 
 test.use({ timezoneId: "UTC", locale: "en-US" });
+
+// E2E_VIEWPORT=1024x900 runs the same journeys at another size (the project's device stays as it is).
+const vpOverride = /^(\d+)x(\d+)$/.exec(process.env.E2E_VIEWPORT ?? "");
+if (vpOverride) test.use({ viewport: { width: Number(vpOverride[1]), height: Number(vpOverride[2]) } });
+
+/** Fail the test if the page recorded errors; attaches the full report either way. */
+export async function expectHealthy(health: Health, testInfo: import("@playwright/test").TestInfo, what = "page health") {
+  const r = health.report();
+  await testInfo.attach(`${what}.json`, { body: JSON.stringify(r, null, 2), contentType: "application/json" });
+  expect.soft(r.pageErrors, `${what}: uncaught page errors`).toEqual([]);
+  expect.soft(r.consoleErrors, `${what}: console errors`).toEqual([]);
+  expect.soft(r.failedRequests, `${what}: failed requests`).toEqual([]);
+  expect.soft(r.repeated, `${what}: the same GET three or more times on one page`).toEqual([]);
+}
 
 export { expect, type Page } from "@playwright/test";

@@ -175,3 +175,113 @@ any page at any width. Cold compiles of a route in dev take 2–6 s and are excl
 - Wall-clock-windowed dashboard tiles (E-9) and anything needing a real elapsed rest (the browser clock is fixed per step; the timer logic was checked through ±30 s and clock jumps instead).
 - Push / Notification API, Web Share, wake lock, vibration: headless no-ops.
 - Imperial progression increments (5 / 10 lb) were only exercised for one session (day2); progression rules were verified in metric.
+
+---
+
+## Round 2 (2026-12-02)
+
+Tester: the same daily lifter, now on the plasma-glow build and the new catalogue. Round 1 walked
+**First Barbell** only; round 2 walks **Push Pull Legs** (six days: rollover, rest day, missed day and
+make-up, the superset block), **5/3/1 Boring But Big** (switched to from PPL: history kept, waves from
+the earned e1RMs, the Easy week), **Blood and Guts** (16 sessions over four simulated weeks, the one
+all-out set and its week-4 switch to failure), **Strongman Base** (events day: carries in metres, timed
+holds) and the section-18 acceptance flow on one fresh account. Journey (b) was asked for on Olympia
+Split or Blood and Guts "including a superset day": neither programme has a superset in the seed, so
+the superset behaviour is asserted in the Push Pull Legs journeys (Push A ends with Overhead Cable
+Triceps Extension + Cable Triceps Pushdown) and the 14+ days run on Blood and Guts.
+
+Method: an isolated worktree app on **http://localhost:3001** with its own `data/strng.db` (never the
+owner's :3000). Every spec creates its own account and drives the simulated clock (`datum_test_now`
+cookie + Playwright clock) from Monday 5 January 2026; every spec asserts the database (`rows()`)
+after each step and ends with `expectHealthy` (a `health` fixture in `tests/e2e/fixtures.ts` that
+records console errors, uncaught page errors, failed requests and the same GET fired three times on
+one page; the offline / aborted-sync steps pause it).
+
+Specs added (`tests/e2e/`): `acceptance.spec.ts` (section 18, one account, PPL), `ppl-to-531.spec.ts`
+(journey a), `blood-and-guts.spec.ts` (journey b, 26 simulated days), `strongman-events.spec.ts`
+(journey c), `interruption-ppl.spec.ts` (journey d on the new workout mode), `day7-nutrition-scan.spec.ts`
+(journey e incl. the typed-barcode flow and the no-camera fallback), `engine-checklist.spec.ts`
+(journey f, section 5). Changed: `mobile-ux.spec.ts` now runs 375×667 (not 375×812), shrinks the
+viewport to ≈487 px for the keyboard case and asserts the rest band and Skip rest stay in view;
+`fixtures.ts` (health fixture, `E2E_VIEWPORT=WxH` override), `flows.ts` (carry / hold helpers,
+`discardWorkout`, `startRecommended`, `dbEnrollments`, `dbExerciseSets`, `seedScannedProduct`),
+`playwright.config.ts` (opt-in `mobile-webkit` project behind `E2E_WEBKIT=1`; no `webServer` when
+`E2E_BASE_URL` is set, so a run can never start or attach to :3000 by accident).
+
+Run: `E2E_BASE_URL=http://localhost:3001 npx playwright test <specs> --project=mobile --output test-results/r2-<name>`
+(then `--project=desktop`; WebKit: `E2E_WEBKIT=1 … --project=mobile-webkit`; other sizes:
+`E2E_VIEWPORT=1024x900`). Evidence paths below are under `test-results/` in the worktree; Playwright
+empties an `--output` folder on every run, so each run got its own folder and the quoted strings are
+the durable evidence.
+
+### Round 2 re-check of E-11 (plate-rounded previous estimate)
+- **Status:** Open — the new Summary still shows it. The record card's second pill now reads "Was 46.75 kg" over "+13.25 kg" (`src/app/(focus)/workout/[id]/summary/page.tsx`, `wasLine` / `gainLine` → `formatWeightValue` → `roundDisplayWeight`); `day6-pr.spec.ts` line 66 asserts exactly that text and passed on both projects on 2026-12-02 (`test-results/r2-baseline-desktop`). Epley for 40 × 5 is 46.67 kg. Still a product call (one-decimal estimates on four pages, or keep plate steps).
+
+### E-12 — Carries are prescribed as "3 sets of 8 reps, leave 2 reps in the tank" and the home table says "3 sets —"
+- **Severity:** Medium (the events day is the point of Strongman Base; a lifter reading "8 reps" for a yoke walk has no idea the plan is 3 × 15 m)
+- **Location:** `src/features/workout/exercise-card.tsx` (prescription line), `src/app/(app)/page.tsx` (`LiftsTable`), `src/features/workout/workout-mode.tsx` (`nextSetInfo`); root cause shared with `src/server/services/program-content.ts` `prescriptionFor` (defaults `repsMin`/`repsMax` to 8 when a set has no rep target) and `src/lib/format.ts` `prescriptionWords` (no distance branch)
+- **Steps:** Enrol in Strongman Base; on Saturday 10 Jan open home, then start the events day and page to Yoke Walk (or Farmer's Carry, Sandbag Carry).
+- **Expected:** Home: "Yoke Walk · 3 carries · 15 m". Card: "3 carries of 15 m, rest 2 min 30 sec between sets". Rest band after a carry: "Up next: set 2 of 3 · 15 m".
+- **Actual:** Home: "Yoke Walk 3 sets —". Card: "3 sets of 8 reps, leave 2 reps in the tank, rest 2 min 30 sec between sets" (exploration aria snapshot of the Yoke Walk card; `test-results/r2-journeys-run4-evidence/strongman-events-*/` holds a failing run: `Received string: "Yoke Walk3 sets—"`). The rest band had no load line for a carry (`nextSetInfo` only knew weight, reps and seconds).
+- **Root cause:** The prescription object carries `distanceM` (the server sends it, like `durationSec` for holds) but neither the card nor the home table read it; the card fell through to the reps wording with the server's 8-rep default; the effort words were added for every non-hold.
+- **Fix:** Card: "N carries of D m" when the exercise tracks distance (or the prescription has `distanceM`), no effort words for a carry. Home: "N carries" and "D m" in the Today column. Rest band: a "D m" line. The seed, the server default and `prescriptionWords` are untouched (other tracks); `src/lib/workout-types.ts` still types `prescription` without `distanceM` — hand-off below.
+- **Status:** Fixed, retested (`strongman-events.spec.ts` asserts all three on mobile and desktop).
+
+### E-13 — Superset markers glue to the lift name in the home table's accessible names ("A1Barbell Curl")
+- **Severity:** Cosmetic (accessibility; the E-7 pattern again)
+- **Location:** `src/app/(app)/page.tsx` (`LiftsTable`, the `groupKey` span)
+- **Steps:** Enrol in Push Pull Legs; read the home "Exercises today" table with a screen reader or `ariaSnapshot`.
+- **Expected:** "A1 Overhead Cable Triceps Extension".
+- **Actual:** `row "A1Overhead Cable Triceps Extension 3 sets Find your load"` (exploration aria snapshot of home on Monday 5 Jan): the marker span had a visual margin but no whitespace, so `textContent` and the accessible name run the two together.
+- **Fix:** A real space after the marker (margin reduced to keep the same gap).
+- **Status:** Fixed, retested (`acceptance.spec.ts` reads the rows by name).
+
+### E-14 — A huge load is accepted by the field but silently clamped by the server; after a reload the set reads 1,000 kg
+- **Severity:** Low (data looks different on the next load with no message)
+- **Location:** `src/features/workout/set-row.tsx` (`NumberField`); server ceilings in `src/server/services/workouts.ts` (`num(s.weightKg, 0, 1000)`, reps 1000, duration 86,400, distance 1,000,000, calories 10,000)
+- **Steps:** In a set's weight field type `100000`, press Enter; reload.
+- **Expected:** The field never shows more than the app will keep, or says so.
+- **Actual:** The field showed 100000 kg and the row synced; the server stored 1000 kg; the reload showed 1000 kg with no explanation (engine-checklist exploration, first run).
+- **Fix:** `NumberField` takes the same ceilings (`LIMITS`) and caps typed and stepped values, so the field, the outbox and the database agree (`typeValue(w, "100000")` → `1000`, DB 1000). No server change.
+- **Status:** Fixed, retested (`engine-checklist.spec.ts`, "decimals, commas, zero, empty, invalid, negative and huge values").
+
+### E-15 — The history sheet of a carry shows "— · — · —" for last week's sets
+- **Severity:** Low (the only place in workout mode a lifter can see last week's carry distances; the card has no Target / Last time pills for distance exercises)
+- **Location:** `src/server/services/exercise-history.ts` (`ExerciseSession.sets` has `weightKg`, `reps`, `durationSec`, no `distanceM`); consumer `src/features/workout/sheets/history-sheet.tsx` (`setLine` falls back to "—" when reps are null)
+- **Steps:** Strongman Base, events day on Sat 10 Jan: log Yoke Walk 15 / 15 / 20 m and finish. Sat 17 Jan: start the events day, Yoke Walk → Exercise options → History.
+- **Expected:** "Jan 10 · 15 m · 15 m · 20 m".
+- **Actual:** "Jan 10 · Events — Carry & Load · — · — · —" (`test-results/r2-journeys-run4-evidence/strongman-events-*/error-context.md`; `strongman-events.spec.ts` pins the dashes with a comment so the change is visible when it lands).
+- **Root cause:** The per-session history query does not select `workout_sets.distance_m`, so the sheet has nothing to print.
+- **Fix:** `exerciseSessions` now selects `distance_m` and `calories` (and orders by block, S-42); the sheet prints "15 m", "30 cal" or "45s" when a set has no reps (`measuredLine` in `history-sheet.tsx`). Done on `qa/round-2` after the merge (services commit 41e4696).
+- **Status:** Fixed, retested (`qa-substitutions.test.ts` asserts the metres on the service; `strongman-events.spec.ts` now expects "15 m · 15 m · 20 m" in the sheet).
+
+### E-16 — "Add exercise" from the Exercises list closes itself at once; an exercise cannot be added to a session
+- **Severity:** High (the list's Add exercise button is the only way to add a lift to a running workout; the sheet flashes and is gone, every time)
+- **Location:** `src/features/workout/workout-mode.tsx` (the `Exercises` `<Sheet open={sheet?.kind === "list"}>` and its `onClose`), with `src/components/ui/sheet.tsx` (a `<dialog>` that fires `close` for a programmatic `close()` too)
+- **Steps:** Start any workout; tap the "1 of 5" pager; tap "Add exercise" at the foot of the list.
+- **Expected:** The "Add exercise" sheet with its search box.
+- **Actual:** No dialog at all: `engine-checklist.spec.ts` waited 8 minutes for `getByRole('dialog', { name: 'Add exercise' }) › textbox "Search exercises"`, and the page snapshot at the timeout shows workout mode with no sheet (`test-results/r2-journeys-run4-evidence/engine-checklist-add-exercise-E16/error-context.md`, `trace.zip` alongside).
+- **Root cause:** The list sheet stays mounted and is closed by flipping `open`; `d.close()` fires the dialog's `close` event, whose handler was `setSheet(null)`, which wiped the `add-exercise` state that had just replaced `list`. The other sheets are unmounted instead of closed, which is why History from the exercise menu works.
+- **Fix:** The list sheet's `onClose` only clears the state when the list is still what is open (`setSheet((s) => (s?.kind === "list" ? null : s))`).
+- **Status:** Fixed, retested (`engine-checklist.spec.ts`, "a custom exercise, created in the library and added to this session": search, add, the block appears as 7 of 7, a set logs and lands in the database).
+
+### E-17 — A set to failure does not count as a working set: from Blood and Guts week 5 the target ignores every "all out" week
+- **Severity:** High for Blood and Guts (weeks 4–7 are the programme; after week 4 the lifter is asked for the same load every week and "Last time" names a set from three weeks ago), Medium elsewhere (any set a lifter re-types as Failure in the set menu vanishes from progression)
+- **Location:** `src/domain/progression.ts` — `WORKING_TYPES = new Set(["working", "top", "backoff", "amrap", undefined])`; `workingSets()` filters by it, and `recommend()` drops exposures with no working set (`history = allHistory.filter(... workingSets(e.sets).length > 0)`). Records (`src/domain/records.ts`) do count the set, so the week-4 PR is detected while the target is not.
+- **Steps:** Enrol in Blood and Guts. Incline Barbell Bench Press: week 1 60 × 8 (1 RIR), week 2 62.5 × 7, week 3 62.5 × 8 (0 RIR), week 4 (the set is now type `failure`) 65 × 8 (0 RIR). Open home on Monday 2 February (week 5).
+- **Expected:** "Incline Barbell Bench Press today 67.5 kg × 6 reps · Last time 65 kg × 8" (65 × 8 at the programme's 0-RIR target is a clean top of the range: add 2.5 kg).
+- **Actual:** "Incline Barbell Bench Press today 65 kg × 6 reps · Last time 62.5 kg × 8" — week 4's own target repeated, judged from the week-3 set (`blood-and-guts.spec.ts`, step "week 5…", run of 2026-12-02: `Received string: "…Incline Barbell Bench Press today65 kg × 6 repsLast time62.5 kg × 8…"`). The week-4 workout stored the set as `set_type = failure`, `weight_kg 65`, `reps 8`, and `pr_count 1`.
+- **Root cause:** The programme seeds the all-out set as `type: "failure"` (`scripts/seed-data/programs.ts`, `oneSet`), but the progression engine's notion of a working set predates that type.
+- **Fix:** Same defect as S-29, fixed on the services track in parallel (`failure` joined `WORKING_TYPES` in `src/domain/progression.ts`). After the merge the spec's week-5 step asserts the fixed lines ("Last time 65 kg × 8", "today 67.5 kg × 6 reps").
+- **Status:** Fixed, retested (duplicate of S-29; `blood-and-guts.spec.ts` week 5).
+
+### After the merge (overnight, 2026-12-02/03): test corrections, not app defects
+The three tracks' changes met in one tree for the first time. These journey failures were the specs, not the app, and were corrected:
+- **acceptance.spec.ts:** the bench sets were read from the database the instant the screen ticked them; the outbox batches saves for 600 ms, so the read now polls (15 s) like the other database checks. The records step now expects "Estimated 1-rep max" (the visual track's plain-words records page; "Est. 1RM" is gone by design).
+- **blood-and-guts.spec.ts:** the closing step runs on Monday 2 February, the first day of week 5, so History, Progress and the program page rightly say "week 5 of 8" and week 5 is "this week"; the spec expected week 4. The Recent records list is now a table with heads (design rule), so rows are matched instead of list items.
+- **engine-checklist.spec.ts:** the custom exercise's set was read before its save landed; now polls.
+- **flows.ts:** the first visit to the workout and summary routes on a freshly started dev server compiles them (10–40 s here); `startTodaysWorkout` and `finishWorkout` wait 60 s instead of 20 / 30.
+- **security-admin.spec.ts:** the app-wide not-found page (V-35) says "Page not found"; the refusal check accepts it, and `/admin/accounts` (new) is in the admin-only list.
+- **strongman-events.spec.ts:** now also covers the carry's LOAD field (S-37), LAST TIME for a carry (S-30) and "100 kg for 20 m" in the history sheet; its first run found S-45.
+
+Environment note: the dev server slowed to 40–66 s a page after hours of running. The side sessions' worktrees under `.claude/worktrees/` (with their own `node_modules` and `.next`) were inside the TypeScript `include` and Tailwind's source scan; both now exclude `.claude/` (`tsconfig.json`, `@source not` in `globals.css`). A fresh server answers compiled pages in about 0.15 s.

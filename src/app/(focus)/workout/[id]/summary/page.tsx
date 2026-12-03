@@ -6,7 +6,7 @@ import { requireUser } from "@/server/auth/dal";
 import { getCompletionSummary, WorkoutError } from "@/server/services/workouts";
 import type { CompletionSummary } from "@/lib/workout-types";
 import { formatVolume, formatWeightValue, weightUnit, type UnitSystem } from "@/domain/units";
-import { relativeDay } from "@/lib/format";
+import { nameLines, relativeDay } from "@/lib/format";
 import { todayInTz } from "@/domain/dates";
 import { getSettings } from "@/server/services/settings";
 import { ButtonLink } from "@/components/ui/button";
@@ -76,7 +76,7 @@ async function Summary({ params }: { params: Promise<{ id: string }> }) {
           {moreRecords.map((r) => (
             <SoftRow key={r.exerciseId + r.kind} className="flex items-center justify-between gap-3.5">
               <span className="min-w-0">
-                <Link href={`/exercises/${r.exerciseSlug}`} className="block truncate text-[14px] font-bold text-ink hover:text-signal-strong">
+                <Link href={`/exercises/${r.exerciseSlug}`} className="-my-3 block truncate py-3 text-[14px] font-bold text-ink hover:text-signal-strong">
                   {r.exerciseName}
                 </Link>
                 <span className="mt-0.5 block text-meta text-ink-2">
@@ -149,7 +149,7 @@ async function Summary({ params }: { params: Promise<{ id: string }> }) {
               return (
                 <TableRow key={l.slug} columns={LIFT_COLS} className="py-[11px]">
                   <Cell column={LIFT_COLS[0]} className="truncate text-[14px] font-bold text-ink">
-                    <Link href={`/exercises/${l.slug}`} className="hover:text-signal-strong">
+                    <Link href={`/exercises/${l.slug}`} className="-my-3 inline-block max-w-full truncate py-3 align-bottom hover:text-signal-strong">
                       {l.name}
                     </Link>
                   </Cell>
@@ -184,11 +184,11 @@ async function Summary({ params }: { params: Promise<{ id: string }> }) {
   );
 }
 
-/** "Upper A — Bench" stacks as two display lines. */
+/** "Upper A — Bench" stacks as two display lines; "Squat — Back Squat" shows once (`nameLines`). */
 function DisplayName({ name }: { name: string }) {
   return (
     <>
-      {name.split(" — ").map((p, i) => (
+      {nameLines(name).map((p, i) => (
         <span key={i} className="block">
           {p}
         </span>
@@ -209,7 +209,7 @@ function RecordCard({ r, units }: { r: Record_; units: UnitSystem }) {
         <h2 id="record-heading" className="text-label tracking-[0.12em] text-signal-strong">
           New record
         </h2>
-        <Link href={`/exercises/${r.exerciseSlug}`} className="mt-2.5 block text-[14px] font-extrabold tracking-[0.04em] text-ink hover:text-signal-strong">
+        <Link href={`/exercises/${r.exerciseSlug}`} className="-mb-3 mt-[-2px] block py-3 text-[14px] font-extrabold tracking-[0.04em] text-ink hover:text-signal-strong">
           {r.exerciseName}
         </Link>
         {/* Wide figures ("102.5 kg × 12 reps") step down so the line never leaves the card at 390. */}

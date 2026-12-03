@@ -6,15 +6,19 @@ import { OfflineBanner } from "@/components/shell/offline-banner";
 import { InstallPrompt } from "@/components/shell/install-prompt";
 import { requireUser, isAdmin } from "@/server/auth/dal";
 import { db } from "@/server/db";
-import { notifications } from "@/server/db/schema";
+import { notifications, profiles } from "@/server/db/schema";
 
 async function NavWithUser() {
   const user = await requireUser();
-  const [{ n }] = await db
-    .select({ n: count() })
-    .from(notifications)
-    .where(and(eq(notifications.userId, user.id), isNull(notifications.readAt)));
-  return <AppNav isAdmin={isAdmin(user)} unread={n} />;
+  const [[{ n }], [profile]] = await Promise.all([
+    db
+      .select({ n: count() })
+      .from(notifications)
+      .where(and(eq(notifications.userId, user.id), isNull(notifications.readAt))),
+    db.select({ onboardedAt: profiles.onboardedAt }).from(profiles).where(eq(profiles.userId, user.id)).limit(1),
+  ]);
+  // Until setup is answered there is nowhere useful to go: no dock, no rail (design review D-11).
+  return <AppNav isAdmin={isAdmin(user)} unread={n} onboarded={!!profile?.onboardedAt} />;
 }
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
@@ -26,7 +30,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <Suspense fallback={<NavShell />}>
         <NavWithUser />
       </Suspense>
-      <main id="main" className="pb-32 lg:pb-12 lg:pl-60">
+      <main id="main" className="pb-32 short:pb-20 lg:pb-12 lg:pl-60">
         <OfflineBanner />
         <InstallPrompt />
         <div className="mx-auto w-full max-w-6xl px-5 pt-6 sm:px-6 lg:px-10 lg:pt-10">{children}</div>

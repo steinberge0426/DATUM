@@ -6,10 +6,20 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 const SESSION_COOKIE = "datum_session";
-const PUBLIC_PREFIXES = ["/login", "/signup", "/forgot-password", "/reset-password", "/verify-email", "/dev/mail", "/offline", "/api/cron"];
+// /dev/mail is deliberately not public: it lists live tokens, so it needs a session (and the page needs admin).
+const PUBLIC_PREFIXES = ["/login", "/signup", "/forgot-password", "/reset-password", "/verify-email", "/offline", "/api/cron"];
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  // Development-only routes do not exist in production. Answer before the session check so the
+  // status is a real 404 for everyone: the page's own notFound() runs inside a prerendered shell
+  // and would stream the not-found UI into a 200 (X-10, round 2).
+  if (process.env.NODE_ENV === "production" && (pathname === "/dev" || pathname.startsWith("/dev/"))) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/__dev_route_not_in_production";
+    url.search = "";
+    return NextResponse.rewrite(url);
+  }
   const hasSession = Boolean(request.cookies.get(SESSION_COOKIE)?.value);
   const isPublic = PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 

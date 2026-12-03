@@ -101,17 +101,21 @@ test("bad UUIDs and unknown op types are rejected without touching the database"
 /* Numbers and strings                                                  */
 /* ------------------------------------------------------------------ */
 
-test("numeric extremes are clamped or rejected, never stored raw", async () => {
+test("numeric extremes are rejected, never stored raw or invented", async () => {
+  // S-21 (round 2): an out-of-range value refuses the whole op with a plain message instead of being
+  // clamped into a made-up 1000 kg set; nothing is written.
   const id = crypto.randomUUID();
   const r = await syncOne(op("set.upsert", workoutId, { workoutExerciseId: weId, set: set(id, { weightKg: 1e9, reps: -1, rir: 99, rpe: -5, position: 1e9 }) }));
   expect(r.status).toBe(200);
-  expect((r.json as { applied: string[] }).applied).toHaveLength(1);
-  const row = await setRow(id);
-  expect(row.weight_kg).toBe(1000);
-  expect(row.reps).toBe(0);
-  expect(row.rir).toBe(10);
-  expect(row.rpe).toBe(1);
-  expect(row.position).toBe(500);
+  const res = r.json as { applied: string[]; rejected: { reason: string; message: string }[] };
+  expect(res.applied).toHaveLength(0);
+  expect(res.rejected).toEqual([expect.objectContaining({ reason: "invalid", message: expect.stringMatching(/between 0 and 1000/) })]);
+  expect(await setRow(id)).toBeUndefined();
+  // The edges of the range are still valid.
+  const edge = crypto.randomUUID();
+  const ok = await syncOne(op("set.upsert", workoutId, { workoutExerciseId: weId, set: set(edge, { weightKg: 1000, reps: 0, rir: 10, rpe: 1, position: 500 }) }));
+  expect((ok.json as { applied: string[] }).applied).toHaveLength(1);
+  expect(await setRow(edge)).toMatchObject({ weight_kg: 1000, reps: 0, rir: 10, rpe: 1, position: 500 });
 
   // wrong types are 422 (zod), not coerced
   for (const bad of [{ weightKg: "80" }, { reps: true }, { isCompleted: "yes" }, { note: 42 }]) {
@@ -296,11 +300,16 @@ test("security headers on pages and API; dev mailbox and cron route behaviour", 
   expect(apiRes.headers()["cache-control"]).toBe("no-store");
   expect(apiRes.headers()["x-content-type-options"]).toBe("nosniff");
 
-  // /dev/mail: NODE_ENV-gated (404 in production, src/app/dev/mail/page.tsx); in dev it is public and lists tokens
+  // /dev/mail lists live reset / verification tokens: 404 in production, and outside production the proxy
+  // sends anonymous visitors to /login and the page itself 404s for a signed-in non-admin (X-10).
   const anon = await U.ctx.browser()!.newContext();
-  const mail = await anon.request.get(`${ORIGIN}/dev/mail`);
-  expect([200, 404]).toContain(mail.status());
-  test.info().annotations.push({ type: "note", description: `/dev/mail unauthenticated status in this environment: ${mail.status()}` });
+  const mail = await anon.request.get(`${ORIGIN}/dev/mail`, { maxRedirects: 0 });
+  expect([302, 303, 307, 308, 404]).toContain(mail.status());
+  // A plain user gets the not-found UI streamed into the shell (HTTP 200, like the admin pages): no mail may render.
+  const mailAsUser = await U.page.request.get(`${ORIGIN}/dev/mail`, { maxRedirects: 0 });
+  const mailBody = await mailAsUser.text();
+  expect(mailBody).not.toMatch(/token=/);
+  expect(mailBody).not.toMatch(/>To /);
   // cron: without CRON_SECRET the route is disabled (404); with it, a missing/wrong bearer is 401
   const cron = await anon.request.get(`${ORIGIN}/api/cron/reminders`);
   expect([401, 404]).toContain(cron.status());

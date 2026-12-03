@@ -12,6 +12,7 @@ import { MuscleFigure, pickView } from "@/features/exercises/muscle-figure";
 import { cn } from "@/lib/cn";
 import { formatWeightValue, weightUnit } from "@/domain/units";
 import { celebratable, detectRecords } from "@/domain/records";
+import { bestSet, setLabel } from "@/features/history/set-format";
 import { effortWords, EQUIPMENT_LABEL, prescriptionWords, restWords, TECHNIQUE_LABEL, tempoWords } from "@/lib/format";
 
 /*
@@ -69,6 +70,11 @@ export function ExerciseCard({
   const childKind = ex.technique === "drop_set" ? "drop" : ex.technique === "rest_pause" ? "rest_pause" : ex.technique === "myo_reps" ? "myo" : null;
   const [notesOpen, setNotesOpen] = useState(!!ex.notes);
   const showsReps = ["weight_reps", "bodyweight_reps", "reps"].includes(tracking);
+  // Nothing said twice: when the coach's note already says "as many reps as you can", the generic AMRAP line goes.
+  const noteSaysIt = ex.technique === "amrap" && /as many/i.test(ex.programNotes ?? "");
+  // Holds, carries, intervals and bodyweight work: what the best set was last time, in its own terms.
+  const prevBest = tracking === "weight_reps" ? undefined : bestSet(ex.previous?.sets.filter((s) => s.setType !== "warmup") ?? [], tracking);
+  const prevBestText = prevBest ? lastTimeText(prevBest, tracking, units) : null;
   const emitter = !label || !!current;
 
   // The how-to row: the user's choice wins; otherwise open on a first meeting until the first tick.
@@ -79,10 +85,19 @@ export function ExerciseCard({
   const [howToChoice, setHowToChoice] = useState<boolean | null>(null);
   const howToOpen = howToChoice ?? (ex.previous == null && doneCount === 0);
 
+  // The server sends `distanceM` for carries alongside `durationSec` for holds (see prescriptionFor).
+  const prescription = ex.prescription as (NonNullable<WorkoutExerciseState["prescription"]> & { distanceM?: number | null }) | null;
+  const carry = tracking === "distance" || !!prescription?.distanceM;
   const effort =
-    ex.prescription?.targetRir != null && !ex.prescription.durationSec && tracking !== "duration"
-      ? effortWords(w.settings.effortScale === "rpe" ? 10 - ex.prescription.targetRir : ex.prescription.targetRir, w.settings.effortScale)
+    prescription?.targetRir != null && !prescription.durationSec && tracking !== "duration" && !carry
+      ? effortWords(w.settings.effortScale === "rpe" ? 10 - prescription.targetRir : prescription.targetRir, w.settings.effortScale)
       : "";
+  // "3 carries of 15 m" for a carry; `prescriptionWords` covers sets of reps and timed holds.
+  const prescriptionText = !prescription
+    ? `${ex.sets.length} ${ex.sets.length === 1 ? "set" : "sets"}`
+    : carry
+      ? `${prescription.sets} ${prescription.sets === 1 ? "carry" : "carries"}${prescription.distanceM ? ` of ${prescription.distanceM} m` : ""}`
+      : prescriptionWords(prescription);
   const restText = `rest ${restWords(ex.restSec ?? w.settings.restTimerDefaultSec)} between sets`;
   const tempo = tempoWords(ex.tempo);
   const muscles = ex.exercise.primaryMuscles.map((m) => m.replace(/_/g, " ")).join(", ");
@@ -112,7 +127,7 @@ export function ExerciseCard({
         </p>
         <div className="-mr-2.5 flex shrink-0 items-center gap-1">
           {!readOnly ? (
-            <Button variant="secondary" size="sm" className="h-10 gap-1.5 px-3 text-[11px]" icon={<ArrowLeftRight className="size-3.5" strokeWidth={2} />} onClick={onSubstitute} aria-label={`Substitute ${ex.exercise.name}`}>
+            <Button variant="secondary" size="sm" className="h-11 gap-1.5 px-3 text-[11px]" icon={<ArrowLeftRight className="size-3.5" strokeWidth={2} />} onClick={onSubstitute} aria-label={`Substitute ${ex.exercise.name}`}>
               Substitute
             </Button>
           ) : null}
@@ -173,7 +188,7 @@ export function ExerciseCard({
 
       {/* The prescription in words. */}
       <p className="mt-2.5 font-semicondensed text-[24px] font-black leading-none tracking-[0.02em] text-ink">
-        {ex.prescription ? prescriptionWords(ex.prescription) : `${ex.sets.length} ${ex.sets.length === 1 ? "set" : "sets"}`}
+        {prescriptionText}
         <span className="ml-1.5 text-[13px] font-semibold tracking-normal text-ink-2" style={{ fontStretch: "100%" }}>
           {[effort, restText].filter(Boolean).join(", ")}
         </span>
@@ -206,9 +221,13 @@ export function ExerciseCard({
           </div>
           {rec?.reason ? <p className="mt-3 text-[13px] leading-[1.5] text-ink-2">{rec.reason}</p> : null}
         </>
+      ) : prevBestText ? (
+        <PillRow className="mt-[18px]">
+          <Pill label="Last time" value={prevBestText} />
+        </PillRow>
       ) : null}
 
-      {ex.technique !== "none" ? (
+      {ex.technique !== "none" && !noteSaysIt ? (
         <p className="mt-3 text-[13px] leading-[1.5] text-ink-2">
           <span className="font-extrabold text-signal-strong">{TECHNIQUE_LABEL[ex.technique]}: </span>
           {techniqueHint(ex)}
@@ -223,7 +242,7 @@ export function ExerciseCard({
             <div className={cn("grid gap-1 px-[7px] pb-2 text-center text-label text-ink-2", SET_COLS)}>
               <span>Set</span>
               <span>{labelFor(tracking)}</span>
-              <span>{showsReps ? "Reps" : ""}</span>
+              <span>{showsReps ? "Reps" : tracking === "distance" ? "Load" : ""}</span>
               <span>{showsReps ? (w.settings.effortScale === "rpe" ? "Effort" : "Left in tank") : ""}</span>
               <span>Log</span>
             </div>
@@ -299,6 +318,14 @@ function techniqueHint(ex: WorkoutExerciseState) {
     default:
       return "follow the coach's notes.";
   }
+}
+
+/** "45 s", "100 kg for 15 m", "18 cal", "12 reps", "+10 kg × 8": the unit always shown on the pill. */
+function lastTimeText(s: Parameters<typeof setLabel>[0], tracking: string, units: WorkoutState["settings"]["units"]): string | null {
+  const text = setLabel(s, tracking, units);
+  if (text === "—") return null;
+  if (tracking === "bodyweight_reps" && s.weightKg) return text.replace(" × ", ` ${weightUnit(units)} × `);
+  return text;
 }
 
 /** Column heading for the first figure; the unit itself sits beside each value. */

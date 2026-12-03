@@ -173,6 +173,15 @@ export function workoutsDone(done: number, total: number): string {
   return `${done} of ${total} ${total === 1 ? "workout" : "workouts"} done`;
 }
 
+/**
+ * The week's line: sessions against the plan's days. A repeated or extra session is said as
+ * "plus 1 extra" rather than "6 of 5 workouts done" (S-39).
+ */
+export function weekWorkoutsDone(done: number, planned: number): string {
+  if (done <= planned) return workoutsDone(done, planned);
+  return `${workoutsDone(planned, planned)}, plus ${done - planned} extra`;
+}
+
 /** "Week 6 of 12, day 2." / "Week 6 of 12." */
 export function weekPhrase(week: number, totalWeeks: number, day?: number | null): string {
   return day ? `Week ${week} of ${totalWeeks}, day ${day}.` : `Week ${week} of ${totalWeeks}.`;
@@ -211,3 +220,23 @@ export const TECHNIQUE_PLAIN: Record<string, string> = {
   cluster: "cluster: small groups of reps with short rests",
   partials: "partial reps: the short range only",
 };
+
+/**
+ * A day name as display lines: "Upper A — Bench" stacks as two lines, but when one half already
+ * says the other ("Squat — Back Squat", "Press — Overhead Press") only the longer half is shown,
+ * so a headline never reads "SQUAT BACK SQUAT".
+ */
+export function nameLines(name: string): string[] {
+  const parts = name.split(" — ").map((p) => p.trim()).filter(Boolean);
+  if (parts.length !== 2) return parts.length ? parts : [name];
+  const [a, b] = parts;
+  const words = (s: string) => s.toLowerCase().split(/\s+/);
+  const within = (short: string, long: string) => {
+    const s = words(short);
+    const l = words(long);
+    return s.every((w) => l.includes(w));
+  };
+  if (within(a, b)) return [b];
+  if (within(b, a)) return [a];
+  return parts;
+}

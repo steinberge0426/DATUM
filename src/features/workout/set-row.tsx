@@ -39,6 +39,9 @@ export const CHILD_COLS = SET_COLS;
 
 const FIGURE = "font-condensed text-[28px] font-black leading-none tnum";
 
+/** The server's ceilings for a set (src/server/services/workouts.ts `applySetUpsert`): the field never shows more than it keeps. */
+const LIMITS = { weightKg: 1000, reps: 1000, durationSec: 86_400, distanceM: 1_000_000, calories: 10_000 } as const;
+
 function NumberField({
   value,
   onCommit,
@@ -48,6 +51,7 @@ function NumberField({
   suffix,
   placeholder = "—",
   disabled,
+  max,
 }: {
   value: number | null;
   onCommit: (v: number | null) => void;
@@ -57,6 +61,8 @@ function NumberField({
   suffix?: string;
   placeholder?: string;
   disabled?: boolean;
+  /** The most the server stores (it clamps silently); the field shows the same ceiling instead of a value a reload would shrink. */
+  max: number;
 }) {
   const [draft, setDraft] = useState<string>(value == null ? "" : String(value));
   const [focused, setFocused] = useState(false);
@@ -75,14 +81,15 @@ function NumberField({
     }
     const n = Number(cleaned);
     if (Number.isFinite(n) && n >= 0) {
-      const next = decimals ? Math.round(n * 100) / 100 : Math.round(n);
+      const next = Math.min(max, decimals ? Math.round(n * 100) / 100 : Math.round(n));
       if (next !== value) onCommit(next);
+      else if (next !== n) setDraft(String(next)); // typed past the ceiling: show what is kept
     } else setDraft(value == null ? "" : String(value));
   };
 
   const bump = (dir: 1 | -1) => {
     const base = draft === "" ? 0 : Number(draft.replace(",", ".")) || 0;
-    const next = Math.max(0, Math.round((base + dir * step) * 100) / 100);
+    const next = Math.min(max, Math.max(0, Math.round((base + dir * step) * 100) / 100));
     setDraft(String(next));
     onCommit(next);
   };
@@ -222,31 +229,47 @@ function SetRowImpl({ set, index, warmupIndex, tracking, units, effortScale, isN
               step={weightStep}
               decimals
               suffix={tracking === "bodyweight_reps" ? `+${unit}` : unit}
+              max={displayWeight(LIMITS.weightKg, units)!}
             />
           )
         ) : tracking === "duration" ? (
           done ? (
             <Readout value={set.durationSec != null ? String(set.durationSec) : "—"} suffix="sec" />
           ) : (
-            <NumberField label={`Set ${name} duration in seconds`} value={set.durationSec} onCommit={(v) => onChange({ durationSec: v })} step={5} decimals={false} suffix="sec" />
+            <NumberField label={`Set ${name} duration in seconds`} value={set.durationSec} onCommit={(v) => onChange({ durationSec: v })} step={5} decimals={false} suffix="sec" max={LIMITS.durationSec} />
           )
         ) : tracking === "calories" ? (
           done ? (
             <Readout value={set.calories != null ? String(set.calories) : "—"} suffix="cal" />
           ) : (
-            <NumberField label={`Set ${name} calories`} value={set.calories} onCommit={(v) => onChange({ calories: v })} step={1} decimals={false} suffix="cal" />
+            <NumberField label={`Set ${name} calories`} value={set.calories} onCommit={(v) => onChange({ calories: v })} step={1} decimals={false} suffix="cal" max={LIMITS.calories} />
           )
         ) : done ? (
           <Readout value={set.distanceM != null ? String(set.distanceM) : "—"} suffix="m" />
         ) : (
-          <NumberField label={`Set ${name} distance in metres`} value={set.distanceM} onCommit={(v) => onChange({ distanceM: v })} step={10} decimals={false} suffix="m" />
+          <NumberField label={`Set ${name} distance in metres`} value={set.distanceM} onCommit={(v) => onChange({ distanceM: v })} step={10} decimals={false} suffix="m" max={LIMITS.distanceM} />
         )}
 
         {showReps ? (
           done ? (
             <Readout value={set.reps != null ? String(set.reps) : "—"} />
           ) : (
-            <NumberField label={`Set ${name} reps`} value={set.reps} onCommit={(v) => onChange({ reps: v })} step={1} decimals={false} placeholder={repsTarget} />
+            <NumberField label={`Set ${name} reps`} value={set.reps} onCommit={(v) => onChange({ reps: v })} step={1} decimals={false} placeholder={repsTarget} max={LIMITS.reps} />
+          )
+        ) : tracking === "distance" ? (
+          // Carries: the load in the third column (optional; empty for an unloaded sled or run).
+          done ? (
+            <Readout value={set.weightKg ? String(displayWeight(set.weightKg, units)) : "—"} suffix={set.weightKg ? unit : undefined} />
+          ) : (
+            <NumberField
+              label={`Set ${name} load in ${unit}`}
+              value={displayWeight(set.weightKg, units)}
+              onCommit={(v) => onChange({ weightKg: v == null ? null : toKg(v, units) })}
+              step={weightStep}
+              decimals
+              suffix={unit}
+              max={displayWeight(LIMITS.weightKg, units)!}
+            />
           )
         ) : (
           <span className="text-center text-[12px] font-semibold text-ink-3">{target}</span>

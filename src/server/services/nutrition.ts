@@ -501,22 +501,32 @@ export async function createFood(userId: string, input: Macros & { name: string;
 export async function updateEntryServings(userId: string, entryId: string, servings: number) {
   const entry = await getOwnedEntry(userId, entryId);
   if (!entry) throw new NutritionNotFoundError("That entry");
-  // Recompute from the saved food when it still exists, so repeated edits never drift;
-  // otherwise rescale the entry's own snapshot. An entry logged in its own serving (a scanned
-  // product's "1 pot (170 g)") is not per the food's serving, so it rescales its snapshot too.
-  const food = entry.foodId && !entry.servingLabel
+  // Recompute from the saved food when it still exists, so repeated edits never drift; otherwise
+  // rescale the entry's own snapshot. A scanned product logged in its own serving ("1 pot (170 g)")
+  // is recomputed from the per-100 g row and the grams that serving stands for, so 1 pot edited to
+  // 2 pots equals 2 pots logged at once (S-32).
+  const food = entry.foodId
     ? (await db
         .select()
         .from(foods)
         .where(and(eq(foods.id, entry.foodId), eq(foods.ownerUserId, userId), isNull(foods.deletedAt)))
         .limit(1))[0]
     : undefined;
-  const next = food ? scaleMacros(food, servings) : rescaleEntry(entry, entry.servings, servings);
+  const grams = food && entry.servingLabel ? servingGrams(food, entry.servingLabel) : null;
+  const next = food && !entry.servingLabel ? scaleMacros(food, servings) : food && grams ? macrosFor(food, grams, servings) : rescaleEntry(entry, entry.servings, servings);
   await db
     .update(nutritionEntries)
     .set({ ...next, servings, updatedAt: new Date() })
     .where(and(eq(nutritionEntries.id, entry.id), eq(nutritionEntries.userId, userId)));
   return { name: entry.name };
+}
+
+/** The grams a scanned product's entry label stands for: the maker's serving or 100 g; null for any other label. */
+function servingGrams(food: typeof foods.$inferSelect, label: string): number | null {
+  if (food.source !== "barcode") return null;
+  if (label === "100 g") return 100;
+  if (food.productServingLabel && label === food.productServingLabel && food.productServingGrams) return food.productServingGrams;
+  return null;
 }
 
 export async function setEntryDeleted(userId: string, entryId: string, deleted: boolean) {

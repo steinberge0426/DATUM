@@ -48,7 +48,7 @@ export function Segmented<T extends string>({
             onKeyDown={(e) => onKey(e, i)}
             onClick={() => onChange(o.value)}
             className={cn(
-              "rounded-soft border px-3 font-extrabold uppercase tracking-[0.04em] font-semicondensed transition-colors",
+              "min-w-11 rounded-soft border px-3 font-extrabold uppercase tracking-[0.04em] font-semicondensed transition-colors",
               size === "sm" ? "h-10 text-[10px]" : "h-11 text-[11px]",
               active ? "border-chalk bg-chalk text-iron-950" : "border-line text-ink-2 hover:border-line-strong hover:text-ink",
             )}

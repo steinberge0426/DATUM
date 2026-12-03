@@ -27,10 +27,12 @@ async function pinClock(ctx: BrowserContext) {
 }
 
 const VIEWPORTS = [
+  { width: 375, height: 667 },
   { width: 375, height: 812 },
   { width: 390, height: 844 },
   { width: 430, height: 932 },
   { width: 812, height: 375 },
+  { width: 768, height: 1024 },
   { width: 1024, height: 768 },
   { width: 1280, height: 800 },
   { width: 1440, height: 900 },
@@ -153,7 +155,13 @@ test.describe("visual capture", () => {
     await actx.close();
 
     // A new lifter: registered and onboarded (get stronger, intermediate, 4 days, commercial gym), nothing started.
-    const nctx = await browser.newContext({ baseURL: BASE_URL, colorScheme: "dark", viewport: { width: 390, height: 844 } });
+    // Its own client address, like the journeys' fixture: sign-ups are limited to 5 an hour per network.
+    const nctx = await browser.newContext({
+      baseURL: BASE_URL,
+      colorScheme: "dark",
+      viewport: { width: 390, height: 844 },
+      extraHTTPHeaders: { "x-forwarded-for": `10.77.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250) + 1}` },
+    });
     await pinClock(nctx);
     const npage = await nctx.newPage();
     await signUp(npage, { email: uniqueEmail("qa+visual"), name: "Jordan Reyes" });
@@ -195,6 +203,14 @@ test.describe("visual capture", () => {
             await page.screenshot({ path: path.join(dir, `${spec.name}.top.png`), fullPage: false });
             const tall = await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight + 40);
             if (tall) {
+              // Intermediate viewport-height steps (.v2, .v3, …) so a long phone page can be read at
+              // full resolution instead of from the downscaled full-page PNG; capped at six steps.
+              const steps = await page.evaluate(() => Math.min(6, Math.ceil(document.documentElement.scrollHeight / window.innerHeight)));
+              for (let s = 2; s < steps; s++) {
+                await page.evaluate((k) => window.scrollTo(0, (k - 1) * window.innerHeight), s);
+                await page.waitForTimeout(150);
+                await page.screenshot({ path: path.join(dir, `${spec.name}.v${s}.png`), fullPage: false });
+              }
               await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
               await page.waitForTimeout(250);
               await page.screenshot({ path: path.join(dir, `${spec.name}.bottom.png`), fullPage: false });
@@ -205,7 +221,8 @@ test.describe("visual capture", () => {
           }
           let metrics: Record<string, unknown> = {};
           try {
-            metrics = await measure(page, isPhone(vp.width));
+            // Tap targets are audited on every touch layout (anything under the lg rail), landscape and tablet included.
+            metrics = await measure(page, vp.width < 1024);
           } catch (e) {
             metrics = { measureError: String(e) };
           }
@@ -298,7 +315,7 @@ test.describe("visual capture", () => {
   test("focus states: tab through home and workout", async ({ browser }) => {
     test.setTimeout(300_000);
     const out: Record<string, unknown>[] = [];
-    for (const vp of [VIEWPORTS[1], VIEWPORTS[6]]) {
+    for (const vp of VIEWPORTS.filter((v) => v.width === 390 || v.width === 1440)) {
       const dir = path.join(OUT, `${vp.width}x${vp.height}`, "focus");
       mkdirSync(dir, { recursive: true });
       const ctx = await browser.newContext({ ...ctxOptions(vp), storageState: demoState });
@@ -379,6 +396,7 @@ function pageSpecs(): PageSpec[] {
     { name: "admin-programs", url: "/admin/programs", role: "admin" },
     { name: "admin-exercises", url: "/admin/exercises", role: "admin" },
     { name: "admin-program-new", url: "/admin/programs/new", role: "admin" },
+    { name: "admin-accounts", url: "/admin/accounts", role: "admin" },
   ];
   if (adminProgramId) specs.push({ name: "admin-program-builder", url: `/admin/programs/${adminProgramId}`, role: "admin" });
   if (adminExerciseId) specs.push({ name: "admin-exercise-detail", url: `/admin/exercises/${adminExerciseId}`, role: "admin" });
@@ -550,8 +568,10 @@ async function measure(page: Page, phone: boolean) {
             return parseFloat(v) || 0;
           }),
         );
-        // On-token radii: 14 px for every rectangle, 1–2 px for thin bars (4 and 6 remain until the old scale is retired).
-        const onTokenRadius = [0, 1, 2, 4, 6, 14].includes(maxR);
+        // On-token radii (Round 3 addendum): 14 px for every rectangle, 1–2 px for thin bars; a radius of at
+        // least half the shorter side is a dot or a round pill (rounded-full computes to a large px value).
+        const round = maxR >= Math.min(r.width, r.height) / 2;
+        const onTokenRadius = [0, 1, 2, 14, 999].includes(maxR) || round;
         if (!onTokenRadius && (parseFloat(cs.borderTopWidth) > 0 || cs.backgroundColor !== "rgba(0, 0, 0, 0)" || cs.boxShadow !== "none")) {
           radii.push({ el: describe(el), radius: `${cs.borderTopLeftRadius} (${Math.round(r.width)}x${Math.round(r.height)})` });
         }

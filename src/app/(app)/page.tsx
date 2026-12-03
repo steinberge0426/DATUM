@@ -9,7 +9,7 @@ import { requireUser } from "@/server/auth/dal";
 import { getToday, type HeroLift, type TodayData } from "@/server/services/today";
 import { formatDateLabel } from "@/domain/dates";
 import { formatBodyweightValue, formatVolume, formatWeightValue, weightUnit, type UnitSystem } from "@/domain/units";
-import { relativeDayPhrase, timeAgo, workoutsDone } from "@/lib/format";
+import { nameLines, relativeDayPhrase, timeAgo, weekWorkoutsDone, workoutsDone } from "@/lib/format";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader, Eyebrow, SectionHeading, Skeleton, Stat, StatCell, StatRow } from "@/components/ui/primitives";
 import { Pill, PillRow, RowList, SoftRow } from "@/components/ui/rows";
@@ -60,7 +60,7 @@ async function Home() {
         <p className="mt-3.5 text-display text-[48px] text-ink">
           {weekday}
           <br />
-          {monthDay}
+          <DisplayDate text={monthDay} />
         </p>
       </header>
 
@@ -76,7 +76,7 @@ async function Home() {
           {noProgram ? <WhatYouWillSee /> : null}
           {data.week.length ? (
             <section aria-labelledby="week-label">
-              <SectionHeading id="week-label" title="This week" rule={false} hint={data.snapshot.weeklyPlanned ? workoutsDone(data.snapshot.weeklyDone, data.snapshot.weeklyPlanned) : undefined} />
+              <SectionHeading id="week-label" title="This week" rule={false} hint={data.snapshot.weeklyPlanned ? weekWorkoutsDone(data.snapshot.weeklyDone, data.snapshot.weeklyPlanned) : undefined} />
               <WeekStrip days={data.week} className="mt-3" />
             </section>
           ) : null}
@@ -91,9 +91,24 @@ async function Home() {
   );
 }
 
+/**
+ * "December 1" in display type: Archivo's space glyph collapses at 62 % width, so the day number
+ * gets a visible gap of its own (design review D-14, QA V-18).
+ */
+function DisplayDate({ text }: { text: string }) {
+  const m = /^(.*\S)\s+(\d+)$/.exec(text);
+  if (!m) return <>{text}</>;
+  return (
+    <>
+      {m[1]}
+      <span className="ml-[0.14em]">{m[2]}</span>
+    </>
+  );
+}
+
 /** "Upper A — Bench" stacks as two display lines, the way the boards set a workout name. */
 function DisplayName({ name }: { name: string }) {
-  const parts = name.split(" — ");
+  const parts = nameLines(name);
   return (
     <>
       {parts.map((p, i) => (
@@ -336,22 +351,31 @@ function LiftsTable({ day, units, label, head, className }: { day: Day; units: U
         {day.exercises.map((e, i) => {
           const sets = e.prescription?.sets ?? e.sets.length;
           const hold = !!e.prescription?.durationSec;
+          // Carries (yoke, farmer's, sandbag) are prescribed in metres: "3 carries · 15 m", never "3 sets · —".
+          const carry = !hold && !!e.prescription?.distanceM;
           const grouped = !!e.groupKey && day.exercises.some((o, j) => j !== i && o.groupKey === e.groupKey);
           const order = grouped ? day.exercises.filter((o, j) => j <= i && o.groupKey === e.groupKey).length : 0;
           return (
             <TableRow key={e.id} columns={cols} className="py-3">
-              <Cell column={cols[0]} className="truncate text-[15px] font-bold text-ink">
-                <Link href={`/exercises/${e.exercise.slug}`} className="hover:text-signal-strong">
-                  {grouped ? <span className="mr-1.5 text-ink-3 font-semicondensed">{e.groupKey}{order}</span> : null}
+              <Cell column={cols[0]} className="line-clamp-2 text-[15px] font-bold leading-[1.15] text-ink [overflow-wrap:anywhere]">
+                <Link href={`/exercises/${e.exercise.slug}`} className="-my-3.5 inline-block py-3.5 hover:text-signal-strong">
+                  {/* The superset marker and the name are two words for a screen reader ("A1 Barbell Curl"), one line on screen (E-13). */}
+                  {grouped ? (
+                    <>
+                      <span className="mr-1 text-ink-3 font-semicondensed">{e.groupKey}{order}</span>{" "}
+                    </>
+                  ) : null}
                   {e.exercise.name}
                 </Link>
               </Cell>
               <Cell column={cols[1]} className="whitespace-nowrap font-semicondensed text-[16px] font-extrabold text-ink-2 tnum">
-                {sets} {hold ? (sets === 1 ? "hold" : "holds") : sets === 1 ? "set" : "sets"}
+                {sets} {hold ? (sets === 1 ? "hold" : "holds") : carry ? (sets === 1 ? "carry" : "carries") : sets === 1 ? "set" : "sets"}
               </Cell>
               <Cell column={cols[2]} className="whitespace-nowrap font-semicondensed text-[20px] font-black text-ink tnum">
                 {hold ? (
                   `${e.prescription!.durationSec} sec`
+                ) : carry ? (
+                  `${e.prescription!.distanceM} m`
                 ) : e.recommendation?.weightKg ? (
                   `${formatWeightValue(e.recommendation.weightKg, units)} ${unit} × ${e.recommendation.reps}`
                 ) : (
@@ -429,7 +453,7 @@ function ProgramSection({ data }: { data: TodayData }) {
         title={e.programName}
         rule={false}
         hint={
-          <Link href={`/programs/${e.programSlug}`} className="hover:text-ink">
+          <Link href={`/programs/${e.programSlug}`} className="-my-4 inline-flex items-center py-4 hover:text-ink">
             Full program
           </Link>
         }
@@ -464,7 +488,7 @@ function RecentActivity({ data, className }: { data: TodayData; className?: stri
               const body = (
                 <>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-bold text-ink">{a.title}</span>
+                    <span className="line-clamp-2 block text-sm font-bold leading-snug text-ink [overflow-wrap:anywhere]">{a.title}</span>
                     {a.detail ? <span className="block truncate text-meta text-ink-2">{a.detail}</span> : null}
                   </span>
                   <time className="shrink-0 text-meta text-ink-3 tnum" dateTime={a.occurredAt.toISOString()}>

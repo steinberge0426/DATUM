@@ -17,7 +17,7 @@ import {
   type EnrollmentSchedule,
   type OverviewDay,
 } from "@/domain/schedule";
-import { incrementFor, isLightExposure, percentRecommendation, recommend, workingSets, type Recommendation } from "@/domain/progression";
+import { HISTORY_DEPTH, incrementFor, percentRecommendation, recommend, type Recommendation } from "@/domain/progression";
 import { getSettings, type ResolvedSettings } from "./settings";
 import { currentBests, recentExposures } from "./exercise-history";
 import { dayNamesForProgram, findDay, loadDays, prescriptionFor, type LoadedDay } from "./program-content";
@@ -50,6 +50,36 @@ export async function getActiveEnrollment(userId: string, settings?: ResolvedSet
     weekStartsOn: s.weekStartsOn,
   });
   return { ...row, schedule, completed: await completedSlots(userId, row.enrollment.id) };
+}
+
+/**
+ * "Done today" means a session of the program was finished today (the latest one is the one shown).
+ * When today's slot was done on an earlier day (ahead of schedule) and nothing was done today,
+ * today is a rest day with the next session previewed (S-34). Null when nothing was finished today.
+ */
+export async function sessionDoneToday(userId: string, enrollmentId: string, settings: ResolvedSettings, nowMs: number): Promise<{ id: string; name: string } | null> {
+  const today = todayInTz(settings.timezone, new Date(nowMs));
+  const recentDone = await db
+    .select({ id: workouts.id, name: workouts.name, completedAt: workouts.completedAt, startedAt: workouts.startedAt })
+    .from(workouts)
+    .where(
+      and(
+        eq(workouts.userId, userId),
+        eq(workouts.enrollmentId, enrollmentId),
+        eq(workouts.status, "completed"),
+        isNull(workouts.deletedAt),
+        gte(workouts.completedAt, new Date(nowMs - 2 * 86_400_000)),
+      ),
+    )
+    .orderBy(desc(workouts.completedAt));
+  const row = recentDone.find((w) => dateInTz((w.completedAt ?? w.startedAt).getTime(), settings.timezone) === today);
+  return row ? { id: row.id, name: row.name } : null;
+}
+
+/** The kind the home and the Programs page agree on: `done_today` only when a session was finished today. */
+export async function todayKindFor(userId: string, enrollmentId: string, settings: ResolvedSettings, nowMs: number, resolved: ReturnType<typeof resolveToday>) {
+  if (resolved.kind !== "done_today") return resolved.kind;
+  return (await sessionDoneToday(userId, enrollmentId, settings, nowMs)) ? "done_today" : "rest";
 }
 
 export type PlannedExercise = LoadedDay["exercises"][number] & {
@@ -160,30 +190,15 @@ export async function getToday(userId: string): Promise<TodayData> {
     // Show today's slot; on a rest day or once today is done, preview the next session.
     const target = sessionToShow(resolved);
     if (resolved.kind === "done_today" && resolved.slot) {
-      const doneRow = (
-        await db
-          .select({ id: workouts.id, name: workouts.name })
-          .from(workouts)
-          .where(
-            and(
-              eq(workouts.userId, userId),
-              eq(workouts.enrollmentId, enrollment.id),
-              eq(workouts.weekNumber, resolved.slot.weekNumber),
-              eq(workouts.dayNumber, resolved.slot.dayNumber),
-              eq(workouts.status, "completed"),
-              isNull(workouts.deletedAt),
-            ),
-          )
-          .limit(1)
-      )[0];
-      doneToday = doneRow ?? null;
+      doneToday = await sessionDoneToday(userId, enrollment.id, settings, nowMs);
+      if (!doneToday) kind = "rest";
     }
     if (target) {
       const dayId = await findDay(program.id, target.weekNumber, target.dayNumber);
       const loaded = dayId ? (await loadDays([dayId])).get(dayId) : null;
       if (loaded) {
         const exIds = loaded.exercises.map((e) => e.exercise.id);
-        const [history, bests] = await Promise.all([recentExposures(userId, exIds, 4), currentBests(userId, exIds)]);
+        const [history, bests] = await Promise.all([recentExposures(userId, exIds, HISTORY_DEPTH), currentBests(userId, exIds)]);
         const doneRow = (
           await db
             .select({ id: workouts.id })
@@ -210,10 +225,12 @@ export async function getToday(userId: string): Promise<TodayData> {
             const hist = history.get(e.exercise.id) ?? [];
             const pctRec =
               e.exercise.trackingType === "weight_reps"
-                ? percentRecommendation(e.sets, bests.get(e.exercise.id)?.est_1rm ?? null, {
-                    units: settings.units,
-                    increment: incrementFor(e.exercise, settings.progressionPrefs),
-                  })
+                ? percentRecommendation(
+                    e.sets,
+                    bests.get(e.exercise.id)?.est_1rm ?? null,
+                    { units: settings.units, increment: incrementFor(e.exercise, settings.progressionPrefs) },
+                    hist,
+                  )
                 : null;
             const rec =
               pctRec ??
@@ -243,18 +260,14 @@ export async function getToday(userId: string): Promise<TodayData> {
         const hero = day.exercises.find((e) => e.exercise.trackingType === "weight_reps" && e.recommendation);
         if (hero) {
           const rec = hero.recommendation!;
-          // `rec.previous` is the top set of the exposure the engine judged (the latest real one:
-          // not a deload, at least one working set), so its date comes from that same exposure.
-          const judged = (history.get(hero.exercise.id) ?? []).find((x) => !isLightExposure(x) && workingSets(x.sets).length > 0);
+          // `rec.previous` is the top set of the exposure the engine judged (the latest real one, or
+          // on a rotating rep scheme the latest at today's rep target) and carries that session's date.
           const prev = rec.previous;
           heroLift = {
             name: hero.exercise.name,
             slug: hero.exercise.slug,
             recommendation: rec.weightKg != null ? { weightKg: rec.weightKg, reps: rec.reps } : null,
-            previousTop:
-              prev && prev.weightKg != null && prev.reps != null && judged
-                ? { weightKg: prev.weightKg, reps: prev.reps, date: dateInTz(judged.date, settings.timezone) }
-                : null,
+            previousTop: prev && prev.weightKg != null && prev.reps != null ? { weightKg: prev.weightKg, reps: prev.reps, date: dateInTz(prev.date, settings.timezone) } : null,
           };
         }
       }

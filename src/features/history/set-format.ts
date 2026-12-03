@@ -4,7 +4,7 @@ import { formatNumber, formatWeightValue, weightUnit, type UnitSystem } from "@/
 export type LoggedSet = {
   weightKg: number | null;
   reps: number | null;
-  durationSec: number | null;
+  durationSec?: number | null;
   distanceM?: number | null;
   calories?: number | null;
 };
@@ -18,7 +18,8 @@ export function formatSeconds(sec: number): string {
 }
 
 export function formatDistance(m: number, units: UnitSystem): string {
-  if (units === "imperial") return `${formatNumber(m / 1609.344, 2)} mi`;
+  // Carries are logged in metres in both systems; "0.01 mi" for a 15 m carry says nothing.
+  if (units === "imperial" && m >= 400) return `${formatNumber(m / 1609.344, 2)} mi`;
   return m >= 1000 ? `${formatNumber(m / 1000, 2)} km` : `${formatNumber(m)} m`;
 }
 
@@ -29,7 +30,9 @@ export function setLabel(s: LoggedSet, trackingType: string, units: UnitSystem):
       return s.durationSec != null ? formatSeconds(s.durationSec) : s.reps != null ? `${s.reps} reps` : "—";
     case "distance": {
       if (s.distanceM == null) return s.durationSec != null ? formatSeconds(s.durationSec) : "—";
-      return s.durationSec ? `${formatDistance(s.distanceM, units)} in ${formatSeconds(s.durationSec)}` : formatDistance(s.distanceM, units);
+      const dist = s.durationSec ? `${formatDistance(s.distanceM, units)} in ${formatSeconds(s.durationSec)}` : formatDistance(s.distanceM, units);
+      // A loaded carry: "100 kg for 15 m".
+      return s.weightKg && s.weightKg > 0 ? `${formatWeightValue(s.weightKg, units)} ${weightUnit(units)} for ${dist}` : dist;
     }
     case "calories":
       return s.calories != null ? `${formatNumber(s.calories)} cal` : "—";
@@ -42,6 +45,17 @@ export function setLabel(s: LoggedSet, trackingType: string, units: UnitSystem):
       if (s.reps == null) return s.durationSec != null ? formatSeconds(s.durationSec) : "—";
       return s.weightKg && s.weightKg > 0 ? `${formatWeightValue(s.weightKg, units)} × ${s.reps}` : `${s.reps} reps`;
   }
+}
+
+/** The best set of a session for its tracking type: longest hold, furthest (then heaviest) carry, most calories, heaviest then most reps. */
+export function bestSet<T extends LoggedSet>(sets: T[], trackingType: string): T | undefined {
+  const key = (s: T): [number, number] => {
+    if (trackingType === "duration") return [s.durationSec ?? 0, s.weightKg ?? 0];
+    if (trackingType === "distance") return [s.distanceM ?? 0, s.weightKg ?? 0];
+    if (trackingType === "calories") return [s.calories ?? 0, 0];
+    return [s.weightKg ?? 0, s.reps ?? 0];
+  };
+  return [...sets].sort((a, b) => key(b)[0] - key(a)[0] || key(b)[1] - key(a)[1])[0];
 }
 
 /** Whether a tracking type carries load (so weight unit, e1RM and volume apply). */

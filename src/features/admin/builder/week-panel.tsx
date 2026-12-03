@@ -178,7 +178,7 @@ export function WeekPanel({ data }: { data: BuilderData }) {
             <label htmlFor={`wnotes-${week.id}`} className="text-label mb-2 block text-ink-2">
               Notes <span className="font-medium normal-case tracking-normal text-ink-3">(shown to athlete)</span>
             </label>
-            <BlurTextarea id={`wnotes-${week.id}`} value={week.notes} onSave={(v) => patch({ notes: v })} rows={1} maxLength={1000} placeholder="What this week is for, shown to the athlete" className="h-10 min-h-10 resize-y py-2.5" />
+            <BlurTextarea id={`wnotes-${week.id}`} value={week.notes} onSave={(v) => patch({ notes: v })} rows={1} maxLength={1000} placeholder="What this week is for, shown to the athlete" className="h-10 min-h-10 max-lg:h-11 max-lg:min-h-11 resize-y py-2.5" />
           </div>
         </div>
       </Card>

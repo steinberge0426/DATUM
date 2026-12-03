@@ -30,7 +30,9 @@ export function WeekdayPicker({
       <p id={`${idPrefix}-label`} className="mb-2 text-meta text-ink-2">
         Training days
       </p>
-      <div className="grid grid-cols-7 gap-px sm:gap-1.5">
+      {/* 7 × 44 px: at 375 the row borrows 8 px of the card's padding each side with 2 px gaps (the
+          4 px gap left 40 px buttons); wider screens get the board's 6 px (QA V-17). */}
+      <div className="-mx-2 grid grid-cols-7 gap-px min-[400px]:mx-0 min-[400px]:gap-1 sm:gap-1.5">
         {days.map((d) => {
           const on = value.includes(d);
           return (
@@ -45,7 +47,7 @@ export function WeekdayPicker({
                 else onChange([...value.slice(1), d]);
               }}
               className={cn(
-                "flex h-14 flex-col items-center justify-center gap-1 rounded-soft border text-[12px] font-extrabold uppercase tracking-[0.04em] transition-colors",
+                "flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-soft border text-[12px] font-extrabold uppercase tracking-[0.04em] transition-colors",
                 on ? "border-chalk bg-chalk text-iron-950" : "border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink",
               )}
             >

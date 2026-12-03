@@ -103,7 +103,7 @@ export function DayCard({
           </div>
         </div>
         <details className="group mt-2">
-          <summary className="flex min-h-9 cursor-pointer list-none items-center text-[12px] font-bold text-ink-2 hover:text-ink">
+          <summary className="flex min-h-9 max-lg:min-h-11 cursor-pointer list-none items-center text-[12px] font-bold text-ink-2 hover:text-ink">
             {day.notes ? "Day notes" : "Add day notes"}
             <span className="ml-1 font-medium text-ink-3 group-open:hidden">({day.notes ? "show" : "optional"})</span>
           </summary>
