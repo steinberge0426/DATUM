@@ -1,5 +1,5 @@
 /**
- * QA round 2: twelve weeks on 5/3/1 Boring But Big (Mon/Tue/Thu/Fri). Three-week waves at rising
+ * QA round 2: twelve weeks on Waves and Volume (5/3/1 Boring But Big) (Mon/Tue/Thu/Fri). Three-week waves at rising
  * percentages of the estimated max, an Easy week every fourth week, a Test week at the end. The
  * AMRAP set of the first week of each cycle is pushed three reps past target, so the next cycle
  * must load from the new e1RM on its own.

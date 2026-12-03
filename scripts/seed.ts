@@ -5,12 +5,13 @@
  * what the app itself would have produced.
  *
  * Usage: npm run db:seed   (destructive: recreates the local database)
- *        npm run db:seed:content   (production: exercise library, coach and programs only,
+ *        npm run db:seed:content   (production: exercise library and programs only,
  *                                   into an EMPTY migrated database; never drops anything;
  *                                   make your own admin with scripts/make-admin.ts)
  *        npm run db:seed:add-missing   (production: adds library exercises, substitutions and
  *                                   programs whose slugs are not in the database yet; never
  *                                   edits or removes what is there, never creates accounts)
+ *        npm run db:sync-program-text   (production: see scripts/sync-program-text.ts)
  */
 import { mkdirSync } from "node:fs";
 import { loadEnv } from "./env";
@@ -132,7 +133,7 @@ async function main() {
     await db.insert(S.users).values({
       id: adminId,
       email: (process.env.ADMIN_EMAIL ?? "coach@strng.test").toLowerCase(),
-      name: "Mara Okafor",
+      name: "Program Admin",
       role: "admin",
       passwordHash: await hashPassword(process.env.ADMIN_PASSWORD ?? "programbuilder123"),
       emailVerifiedAt: new Date(),
@@ -140,14 +141,8 @@ async function main() {
     await ensureUserRows(adminId, { units: "metric", timezone: tz });
     await db.update(S.profiles).set({ goal: "get_stronger", experience: "advanced", daysPerWeek: 4, onboardedAt: new Date() }).where(eq(S.profiles.userId, adminId));
   }
-  const existingCoach = addMissing ? (await db.select({ id: S.coaches.id }).from(S.coaches).where(eq(S.coaches.name, "Mara Okafor")).limit(1))[0] : undefined;
-  const coachId = existingCoach?.id ?? id();
-  if (!existingCoach) await db.insert(S.coaches).values({
-    id: coachId,
-    userId: adminId,
-    name: "Mara Okafor",
-    bio: "Strength coach. Twelve years programming for lifters from first session to national meets.",
-  });
+  // No coach profile is seeded: programs credit the real originator in `basedOn` instead
+  // (a made-up coach with invented credentials would be misleading).
 
   /* ---------------- Programs ---------------- */
   const programIds = new Map<string, string>();
@@ -175,7 +170,7 @@ async function main() {
       defaultWeekdays: p.defaultWeekdays,
       equipment: p.equipment,
       location: p.location,
-      coachId,
+      basedOn: p.basedOn ?? null,
       accent: p.accent,
       status: p.status,
       publishedAt: p.status === "published" ? new Date() : null,

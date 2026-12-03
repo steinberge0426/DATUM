@@ -1,5 +1,5 @@
 /**
- * QA round 2: eight weeks on Blood and Guts (Mon/Tue/Thu/Fri): one or two warm-ups then a single
+ * QA round 2: eight weeks on One Hard Set (Mon/Tue/Thu/Fri): one or two warm-ups then a single
  * working set per lift. Weeks 1–3 stop a rep short (set type "working"), weeks 4–7 go to failure
  * (set type "failure"), week 8 is two moderate sets. Progression must read the failure set like
  * any other working set; the rep-range edges are walked on the machine chest press.
@@ -20,7 +20,7 @@ const run = describeProgramRun({
   plan: ({ slug, week }) => (slug === "machine-chest-press" && CHEST_PRESS_REPS[week] ? { startKg: CATALOGUE_START_KG[slug], reps: CHEST_PRESS_REPS[week] } : { startKg: CATALOGUE_START_KG[slug] }),
 });
 
-describe("Blood and Guts: one all-out set", () => {
+describe("One Hard Set: one all-out set", () => {
   it("materialises warm-ups plus one working set, which becomes a failure set from week 4 and two moderate sets in week 8", () => {
     const incline = (w: number) => run.log.find((l) => l.week === w && l.day === 1)!.state.exercises[0];
     expect(incline(1).sets.map((s) => [s.setType, s.targetRir])).toEqual([["warmup", null], ["warmup", null], ["working", 1]]);

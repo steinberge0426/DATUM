@@ -42,6 +42,17 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
           <Logo className="h-[35px]" />
         </Link>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col pt-[30px] lg:justify-center lg:pt-0">{children}</div>
+        <nav aria-label="Legal" className="mx-auto mt-6 flex w-full max-w-sm flex-wrap gap-x-5 text-[12px]">
+          {[
+            ["/privacy", "Privacy"],
+            ["/terms", "Terms"],
+            ["/credits", "Data & credits"],
+          ].map(([href, label]) => (
+            <Link key={href} href={href} className="inline-flex h-11 items-center text-ink-3 underline-offset-2 hover:text-ink hover:underline">
+              {label}
+            </Link>
+          ))}
+        </nav>
       </div>
     </div>
   );

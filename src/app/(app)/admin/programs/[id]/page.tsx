@@ -50,7 +50,7 @@ async function Builder({ params, searchParams }: PageProps<"/admin/programs/[id]
           <Card className="max-w-[920px] p-5 sm:p-6">
             <ProgramImage programId={p.id} imageUrl={p.imageUrl} accent={p.accent} name={p.name} />
             <ProgramMetaForm
-              key={JSON.stringify([p.name, p.slug, p.tagline, p.description, p.goal, p.difficulty, p.daysPerWeek, p.defaultWeekdays, p.equipment, p.location, p.coachId, p.accent])}
+              key={JSON.stringify([p.name, p.slug, p.tagline, p.description, p.basedOn, p.goal, p.difficulty, p.daysPerWeek, p.defaultWeekdays, p.equipment, p.location, p.coachId, p.accent])}
               mode="edit"
               programId={p.id}
               coaches={data.coaches}
@@ -62,6 +62,7 @@ async function Builder({ params, searchParams }: PageProps<"/admin/programs/[id]
                 slug: p.slug,
                 tagline: p.tagline ?? "",
                 description: p.description ?? "",
+                basedOn: p.basedOn ?? "",
                 goal: p.goal,
                 difficulty: p.difficulty,
                 daysPerWeek: p.daysPerWeek,

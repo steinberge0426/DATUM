@@ -42,13 +42,14 @@ async function NewProgram() {
             slug: "",
             tagline: "",
             description: "",
+            basedOn: "",
             goal: "build_muscle",
             difficulty: "intermediate",
             daysPerWeek: 3,
             defaultWeekdays: [1, 3, 5],
             equipment: ["barbell", "dumbbell", "bench"],
             location: "commercial_gym",
-            coachId: coaches[0]?.id ?? "",
+            coachId: "",
             accent: "",
           }}
         />

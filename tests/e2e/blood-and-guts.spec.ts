@@ -1,5 +1,5 @@
 /**
- * USER A's daily routine on Blood and Guts (Mon / Tue / Thu / Fri, one all-out set per lift) for
+ * USER A's daily routine on One Hard Set (Mon / Tue / Thu / Fri, one all-out set per lift) for
  * four simulated weeks — 26 days, 16 sessions. Every session lands on its slot with the right
  * day, the one working set drives the next week's target (reps up, then load up), the week-4
  * switch from "stop a rep short" to a set to failure still carries into week 5, records are
@@ -35,7 +35,7 @@ const INCLINE_PLAN = [
   { week: 4, target: "65 kg × 6 reps", last: "62.5 × 8", weight: "65", reps: "8", rir: "0", pr: true, setType: "failure" },
 ];
 
-test("sixteen Blood and Guts sessions over four weeks: slots, one-set progression, failure week, records, streak", async ({ page, clock, health }, testInfo) => {
+test("sixteen One Hard Set sessions over four weeks: slots, one-set progression, failure week, records, streak", async ({ page, clock, health }, testInfo) => {
   const email = uniqueEmail("usera");
   await signUp(page, { email, name: "Dana Reyes" });
   await onboard(page, { goal: /build muscle/i, level: /advanced/i, days: 4, location: /commercial gym/i, units: "metric", bodyweight: "88" });
@@ -80,7 +80,7 @@ test("sixteen Blood and Guts sessions over four weeks: slots, one-set progressio
         } else {
           await runSession(page, clock, [{ name: d.lift, sets: 1, weight: d.weight, reps: d.reps, rir: "1" }]);
         }
-        await expect(page.getByText(new RegExp(`Blood and Guts, week ${week}, day ${day} done`))).toBeVisible();
+        await expect(page.getByText(new RegExp(`One Hard Set, week ${week}, day ${day} done`))).toBeVisible();
         expect(await dbWorkout(id)).toMatchObject({ status: "completed", week_number: week, day_number: day, scheduled_date: date, name: d.name });
       });
     }
@@ -135,10 +135,10 @@ test("sixteen Blood and Guts sessions over four weeks: slots, one-set progressio
     await page.goto("/history");
     await expect(page.getByRole("region", { name: "Workouts" }).getByRole("link", { name: /Tap for its sets/ })).toHaveCount(16);
     // The clock is Monday 2 February: all four weeks done, so the program is in week 5.
-    await expect(page.getByText("Blood and Guts, week 5 of 8.")).toBeVisible();
+    await expect(page.getByText("One Hard Set, week 5 of 8.")).toBeVisible();
     await page.goto("/progress");
     await expect(page.getByRole("region", { name: "Consistency" })).toContainText(/Streak\s*4\s*weeks/i);
-    await expect(page.getByText(/16 of 32 workouts done, week 5 of 8 in\s*Blood and Guts/)).toBeVisible();
+    await expect(page.getByText(/16 of 32 workouts done, week 5 of 8 in\s*One Hard Set/)).toBeVisible();
     await page.goto("/progress/records");
     await expect(page.getByRole("region", { name: "Recent" }).getByRole("row").filter({ hasText: INCLINE }).first()).toBeVisible();
     await page.goto("/programs/blood-and-guts");

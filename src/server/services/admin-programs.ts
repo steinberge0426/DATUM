@@ -82,6 +82,7 @@ export const programMetaSchema = z
     slug: z.union([slugSchema, z.literal("")]).optional(),
     tagline: optText(140),
     description: optText(4000),
+    basedOn: optText(160),
     goal: z.enum(GOALS),
     difficulty: z.enum(LEVELS),
     daysPerWeek: z.number().int().min(1, "At least 1 day a week.").max(7, "At most 7 days a week."),
@@ -214,6 +215,7 @@ export type BuilderProgram = {
   name: string;
   tagline: string | null;
   description: string | null;
+  basedOn: string | null;
   goal: ProgramRow["goal"];
   difficulty: ProgramRow["difficulty"];
   durationWeeks: number;
@@ -246,6 +248,7 @@ function toBuilderProgram(p: ProgramRow): BuilderProgram {
     name: p.name,
     tagline: p.tagline,
     description: p.description,
+    basedOn: p.basedOn,
     goal: p.goal,
     difficulty: p.difficulty,
     durationWeeks: p.durationWeeks,
@@ -719,6 +722,7 @@ export async function createProgram(userId: string, raw: z.input<typeof createPr
       name: m.name,
       tagline: m.tagline ?? null,
       description: m.description ?? null,
+      basedOn: m.basedOn ?? null,
       goal: m.goal,
       difficulty: m.difficulty,
       durationWeeks: input.durationWeeks,
@@ -757,6 +761,7 @@ export async function updateProgramMeta(programId: string, raw: ProgramMetaInput
         name: m.name,
         tagline: m.tagline ?? null,
         description: m.description ?? null,
+        basedOn: m.basedOn ?? null,
         goal: m.goal,
         difficulty: m.difficulty,
         daysPerWeek: m.daysPerWeek,

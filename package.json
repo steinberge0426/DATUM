@@ -18,6 +18,7 @@
     "test:e2e:ui": "playwright test --ui",
     "db:seed:content": "tsx --conditions=react-server scripts/seed.ts --content",
     "db:seed:add-missing": "tsx --conditions=react-server scripts/seed.ts --add-missing",
+    "db:sync-program-text": "tsx --conditions=react-server scripts/sync-program-text.ts",
     "start:server": "node scripts/fly/start.mjs"
   },
   "dependencies": {

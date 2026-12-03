@@ -1,7 +1,7 @@
 /**
  * USER B: brand new → onboarding (every step) → recommendations → Push Pull Legs (six days a week):
  * a full week with a missed day made up on the Saturday, the Sunday rest day, the week-2 rollover
- * with loads carried over, then a switch to 5/3/1 Boring But Big: history preserved, the right
+ * with loads carried over, then a switch to Waves and Volume: history preserved, the right
  * week and day, percentage loads from the e1RMs earned on PPL, and the Easy week loading.
  */
 import { test, expect, expectHealthy } from "./fixtures";
@@ -105,15 +105,15 @@ test("a week of Push Pull Legs with a make-up day, then a switch to 5/3/1 that k
 
   let e1rmOhp = 0;
   let e1rmBench = 0;
-  await test.step("Tue 13 Jan: switch to 5/3/1 Boring But Big; the PPL history stays", async () => {
+  await test.step("Tue 13 Jan: switch to Waves and Volume; the PPL history stays", async () => {
     await clock.set("2026-01-13T09:00:00Z");
     await page.goto("/programs/five-three-one");
     await page.getByRole("complementary").getByRole("button", { name: "Start program" }).click();
     const dialog = page.getByRole("dialog", { name: "End Push Pull Legs?" });
-    await expect(dialog).toContainText("Push Pull Legs ends and 5/3/1 Boring But Big takes its place on your schedule.");
+    await expect(dialog).toContainText("Push Pull Legs ends and Waves and Volume takes its place on your schedule.");
     await expect(dialog).toContainText("Completed workouts, records and progress charts are kept.");
     await expect(dialog).toContainText(/Training days\s*Mon, Tue, Thu, Fri/);
-    await dialog.getByRole("button", { name: "Start 5/3/1 Boring But Big" }).click();
+    await dialog.getByRole("button", { name: "Start Waves and Volume" }).click();
     await page.waitForURL((u) => u.pathname === "/", { timeout: 20_000 });
     const enr = await dbEnrollments(userId);
     expect(enr.map((e) => [e.slug, e.status])).toEqual([
@@ -134,7 +134,7 @@ test("a week of Push Pull Legs with a make-up day, then a switch to 5/3/1 that k
     await expect(page.getByRole("region", { name: "Workouts" }).getByRole("link", { name: /Tap for its sets/ })).toHaveCount(7);
     await expect(page.getByRole("combobox", { name: "Program" }).getByRole("option", { name: "Push Pull Legs" })).toHaveCount(1);
     await page.goto("/programs");
-    await expect(page.getByRole("region", { name: "Current program" })).toContainText("5/3/1 Boring But Big");
+    await expect(page.getByRole("region", { name: "Current program" })).toContainText("Waves and Volume");
     // Tuesday the 13th: Monday was the first training day of this week, so week 1 starts next Monday.
     await page.goto("/");
     await expect(page.getByText("Starting soon", { exact: true })).toBeVisible();
@@ -168,7 +168,7 @@ test("a week of Push Pull Legs with a make-up day, then a switch to 5/3/1 that k
     const w = (await dbWorkoutsForUser(userId)).at(-1)!;
     expect(w).toMatchObject({ week_number: 1, day_number: 1, scheduled_date: "2026-01-19", name: "Press — Overhead press", status: "in_progress" });
     await runSession(page, clock, [{ name: OHP, sets: 3, reps: "5", rir: "2" }]);
-    await expect(page.getByText(/5\/3\/1 Boring But Big, week 1, day 1 done/)).toBeVisible();
+    await expect(page.getByText(/Waves and Volume, week 1, day 1 done/)).toBeVisible();
   });
 
   await test.step("Mon 9 Feb: week 4 is the Easy week and loads accordingly", async () => {
