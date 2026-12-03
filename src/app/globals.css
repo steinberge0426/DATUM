@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Session worktrees under .claude/ are other copies of the app: never scan them for classes. */
+@source not "../../.claude";
 
 /*
  * DATUM design tokens — gritty, premium, industrial, with plasma glow. Dark only.

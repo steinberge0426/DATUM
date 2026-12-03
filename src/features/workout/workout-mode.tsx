@@ -150,7 +150,12 @@ export function WorkoutMode({ initial }: { initial: WorkoutState }) {
         const n = main.findIndex((x) => x.id === s.id) + 1;
         const which = s.setType === "warmup" ? "warm-up set" : n > 0 ? `set ${n} of ${main.length}` : (SET_TYPE_WORD[s.setType] ?? "set");
         const label = e.id === afterExId ? which : `${e.exercise.name}, ${which}`;
-        const line = s.weightKg
+        // A carry is metres, with the load if there is one: "100 kg for 15 m", never "100 kg × ? reps".
+        const line = e.exercise.trackingType === "distance" && s.distanceM
+          ? s.weightKg
+            ? `${formatWeightValue(s.weightKg, units)} ${unit} for ${s.distanceM} m`
+            : `${s.distanceM} m`
+          : s.weightKg
           ? `${formatWeightValue(s.weightKg, units)} ${unit} × ${s.reps ?? "?"} reps`
           : s.reps
             ? `${s.reps} reps`

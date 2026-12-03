@@ -1357,6 +1357,9 @@ function topSetOf(rows: TopSet[]): TopSet | null {
  * later sessions). Sets are grouped by the exercise they were performed on, so a substitution
  * compares like with like. Lifts without a completed working set are left out.
  */
+/** A top set is weight × reps: a carry's load with no reps (S-37) is not one, so it reads "—" like a hold. */
+const asTopSet = (r: { weightKg: number | null; reps: number | null }): TopSet => ({ weightKg: r.reps == null ? null : r.weightKg, reps: r.reps });
+
 async function liftDeltas(userId: string, w: typeof workouts.$inferSelect): Promise<CompletionSummary["lifts"]> {
   const mine = await db
     .select({ exerciseId: workoutSets.exerciseId, weightKg: workoutSets.weightKg, reps: workoutSets.reps, name: exercises.name, slug: exercises.slug })
@@ -1383,7 +1386,7 @@ async function liftDeltas(userId: string, w: typeof workouts.$inferSelect): Prom
       byExercise.set(r.exerciseId, g);
       order.push(r.exerciseId);
     }
-    g.sets.push({ weightKg: r.weightKg, reps: r.reps });
+    g.sets.push(asTopSet(r));
   }
 
   const earlier = await db
@@ -1408,8 +1411,8 @@ async function liftDeltas(userId: string, w: typeof workouts.$inferSelect): Prom
   const previous = new Map<string, { workoutId: string; sets: TopSet[] }>();
   for (const r of earlier) {
     const p = previous.get(r.exerciseId);
-    if (!p) previous.set(r.exerciseId, { workoutId: r.workoutId, sets: [{ weightKg: r.weightKg, reps: r.reps }] });
-    else if (p.workoutId === r.workoutId) p.sets.push({ weightKg: r.weightKg, reps: r.reps });
+    if (!p) previous.set(r.exerciseId, { workoutId: r.workoutId, sets: [asTopSet(r)] });
+    else if (p.workoutId === r.workoutId) p.sets.push(asTopSet(r));
   }
 
   return order.map((exerciseId) => {

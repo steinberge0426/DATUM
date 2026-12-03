@@ -210,9 +210,10 @@ test("set logging, exercise management, rest timer and completion edge cases", a
     await expect(page.getByRole("button", { name: /^7 of 7$/ })).toBeVisible();
     await clock.advance(60);
     await logSet(page, CUSTOM, 1, { weight: "100", reps: "10", rir: "2" });
-    const sets = await rows<{ weight_kg: number; reps: number; is_completed: number }>("select weight_kg, reps, is_completed from workout_sets where workout_id = ? and exercise_id = ? and deleted_at is null order by position", [workoutId, custom.id]);
-    expect(sets.length).toBe(3);
-    expect(sets[0]).toEqual({ weight_kg: 100, reps: 10, is_completed: 1 });
+    // The tick saves a moment later (the outbox flushes on a short debounce): wait for the row, as the other steps do.
+    const customSets = () => rows<{ weight_kg: number; reps: number; is_completed: number }>("select weight_kg, reps, is_completed from workout_sets where workout_id = ? and exercise_id = ? and deleted_at is null order by position", [workoutId, custom.id]);
+    await expect.poll(async () => (await customSets())[0], { timeout: 15_000 }).toEqual({ weight_kg: 100, reps: 10, is_completed: 1 });
+    expect(await customSets()).toHaveLength(3);
   });
 
   await test.step("rest timer: start, −30, +30, pause, resume, background, over, skip, reload", async () => {

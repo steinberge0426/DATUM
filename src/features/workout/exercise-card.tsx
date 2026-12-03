@@ -12,6 +12,7 @@ import { MuscleFigure, pickView } from "@/features/exercises/muscle-figure";
 import { cn } from "@/lib/cn";
 import { formatWeightValue, weightUnit } from "@/domain/units";
 import { celebratable, detectRecords } from "@/domain/records";
+import { bestSet, setLabel } from "@/features/history/set-format";
 import { effortWords, EQUIPMENT_LABEL, prescriptionWords, restWords, TECHNIQUE_LABEL, tempoWords } from "@/lib/format";
 
 /*
@@ -69,6 +70,9 @@ export function ExerciseCard({
   const childKind = ex.technique === "drop_set" ? "drop" : ex.technique === "rest_pause" ? "rest_pause" : ex.technique === "myo_reps" ? "myo" : null;
   const [notesOpen, setNotesOpen] = useState(!!ex.notes);
   const showsReps = ["weight_reps", "bodyweight_reps", "reps"].includes(tracking);
+  // Holds, carries, intervals and bodyweight work: what the best set was last time, in its own terms.
+  const prevBest = tracking === "weight_reps" ? undefined : bestSet(ex.previous?.sets.filter((s) => s.setType !== "warmup") ?? [], tracking);
+  const prevBestText = prevBest ? lastTimeText(prevBest, tracking, units) : null;
   const emitter = !label || !!current;
 
   // The how-to row: the user's choice wins; otherwise open on a first meeting until the first tick.
@@ -215,6 +219,10 @@ export function ExerciseCard({
           </div>
           {rec?.reason ? <p className="mt-3 text-[13px] leading-[1.5] text-ink-2">{rec.reason}</p> : null}
         </>
+      ) : prevBestText ? (
+        <PillRow className="mt-[18px]">
+          <Pill label="Last time" value={prevBestText} />
+        </PillRow>
       ) : null}
 
       {ex.technique !== "none" ? (
@@ -232,7 +240,7 @@ export function ExerciseCard({
             <div className={cn("grid gap-1 px-[7px] pb-2 text-center text-label text-ink-2", SET_COLS)}>
               <span>Set</span>
               <span>{labelFor(tracking)}</span>
-              <span>{showsReps ? "Reps" : ""}</span>
+              <span>{showsReps ? "Reps" : tracking === "distance" ? "Load" : ""}</span>
               <span>{showsReps ? (w.settings.effortScale === "rpe" ? "Effort" : "Left in tank") : ""}</span>
               <span>Log</span>
             </div>
@@ -308,6 +316,14 @@ function techniqueHint(ex: WorkoutExerciseState) {
     default:
       return "follow the coach's notes.";
   }
+}
+
+/** "45 s", "100 kg for 15 m", "18 cal", "12 reps", "+10 kg × 8": the unit always shown on the pill. */
+function lastTimeText(s: Parameters<typeof setLabel>[0], tracking: string, units: WorkoutState["settings"]["units"]): string | null {
+  const text = setLabel(s, tracking, units);
+  if (text === "—") return null;
+  if (tracking === "bodyweight_reps" && s.weightKg) return text.replace(" × ", ` ${weightUnit(units)} × `);
+  return text;
 }
 
 /** Column heading for the first figure; the unit itself sits beside each value. */

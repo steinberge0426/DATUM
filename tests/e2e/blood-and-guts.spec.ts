@@ -98,18 +98,15 @@ test("sixteen Blood and Guts sessions over four weeks: slots, one-set progressio
     });
   }
 
-  await test.step("week 5: the week-4 set to failure should drive the target (65 × 8 at 0 RIR → 67.5 × 6)", async () => {
+  await test.step("week 5: the week-4 set to failure drives the target (65 × 8 at 0 RIR → 67.5 × 6)", async () => {
     await clock.set("2026-02-02T18:00:00Z");
     await page.goto("/");
     const today = page.getByRole("region", { name: "Today", exact: true });
     await expect(today).toContainText("Week 5 of 8, day 1.");
-    // E-17 (open, domain track): the engine does not count a "failure" set as a working set, so
-    // week 4 is invisible to it and week 5 repeats week 4's target from the week-3 set. Pinned so
-    // the change shows when the engine is fixed; the expected lines are the two commented out.
-    // await expect(today).toContainText(/Last time\s*65 kg × 8/);
-    // await expect(today).toContainText(/Incline Barbell Bench Press today\s*67\.5\s*kg\s*×\s*6\s*reps/);
-    await expect(today).toContainText(/Last time\s*62\.5 kg × 8/);
-    await expect(today).toContainText(/Incline Barbell Bench Press today\s*65\s*kg\s*×\s*6\s*reps/);
+    // E-17 = S-29 (fixed): a set to failure is a working set, so week 4's 65 × 8 at 0 RIR is a clean
+    // top of the range and week 5 adds a step.
+    await expect(today).toContainText(/Last time\s*65 kg × 8/);
+    await expect(today).toContainText(/Incline Barbell Bench Press today\s*67\.5\s*kg\s*×\s*6\s*reps/);
   });
 
   await test.step("the database and the pages agree on sixteen workouts and the record trail", async () => {
@@ -137,14 +134,17 @@ test("sixteen Blood and Guts sessions over four weeks: slots, one-set progressio
     await expect(page.getByRole("region", { name: "Your numbers" })).toContainText("4 workouts since Jan 5.");
     await page.goto("/history");
     await expect(page.getByRole("region", { name: "Workouts" }).getByRole("link", { name: /Tap for its sets/ })).toHaveCount(16);
-    await expect(page.getByText("Blood and Guts, week 4 of 8.")).toBeVisible();
+    // The clock is Monday 2 February: all four weeks done, so the program is in week 5.
+    await expect(page.getByText("Blood and Guts, week 5 of 8.")).toBeVisible();
     await page.goto("/progress");
     await expect(page.getByRole("region", { name: "Consistency" })).toContainText(/Streak\s*4\s*weeks/i);
-    await expect(page.getByText(/16 of 32 workouts done, week 4 of 8 in\s*Blood and Guts/)).toBeVisible();
+    await expect(page.getByText(/16 of 32 workouts done, week 5 of 8 in\s*Blood and Guts/)).toBeVisible();
     await page.goto("/progress/records");
-    await expect(page.getByRole("region", { name: "Recent" }).getByRole("listitem").filter({ hasText: INCLINE }).first()).toBeVisible();
+    await expect(page.getByRole("region", { name: "Recent" }).getByRole("row").filter({ hasText: INCLINE }).first()).toBeVisible();
     await page.goto("/programs/blood-and-guts");
-    await expect(page.getByRole("link", { name: /^Week 4, All out, this week, 4 of 4 done/ })).toBeVisible();
+    // Monday of week 5: week 4 is behind us and week 5 is "this week", nothing done yet.
+    await expect(page.getByRole("link", { name: /^Week 4, All out, 4 of 4 done/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Week 5, [^,]+, this week, 0 of 4 done/ })).toBeVisible();
     await expect(page.getByRole("link", { name: /^Week 1, Build, 4 of 4 done/ })).toBeVisible();
   });
 

@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { bestSet, formatDistance, setLabel } from "@/features/history/set-format";
+
+const set = (p: Partial<{ weightKg: number | null; reps: number | null; durationSec: number | null; distanceM: number | null; calories: number | null }>) => ({
+  weightKg: null,
+  reps: null,
+  durationSec: null,
+  distanceM: null,
+  calories: null,
+  ...p,
+});
+
+describe("setLabel for measured work", () => {
+  it("a loaded carry names the load and the distance (S-37)", () => {
+    expect(setLabel(set({ distanceM: 15, weightKg: 100 }), "distance", "metric")).toBe("100 kg for 15 m");
+    expect(setLabel(set({ distanceM: 15 }), "distance", "metric")).toBe("15 m");
+  });
+  it("short carries stay in metres in pounds mode (S-44)", () => {
+    expect(formatDistance(15, "imperial")).toBe("15 m");
+    expect(formatDistance(1609.344, "imperial")).toBe("1 mi");
+  });
+  it("holds and intervals read in their own measure", () => {
+    expect(setLabel(set({ durationSec: 45 }), "duration", "metric")).toBe("45 s");
+    expect(setLabel(set({ calories: 18 }), "calories", "metric")).toBe("18 cal");
+  });
+});
+
+describe("bestSet picks last time's best in the exercise's own terms (S-30)", () => {
+  it("longest hold, furthest then heaviest carry, most calories", () => {
+    expect(bestSet([set({ durationSec: 45 }), set({ durationSec: 60 }), set({ durationSec: 50 })], "duration")?.durationSec).toBe(60);
+    const carry = bestSet([set({ distanceM: 20 }), set({ distanceM: 20, weightKg: 100 }), set({ distanceM: 15, weightKg: 140 })], "distance");
+    expect(carry).toMatchObject({ distanceM: 20, weightKg: 100 });
+    expect(bestSet([set({ calories: 12 }), set({ calories: 18 })], "calories")?.calories).toBe(18);
+  });
+  it("bodyweight work: added load first, then reps", () => {
+    expect(bestSet([set({ reps: 12 }), set({ reps: 8, weightKg: 10 }), set({ reps: 10 })], "bodyweight_reps")).toMatchObject({ reps: 8, weightKg: 10 });
+    expect(bestSet([], "duration")).toBeUndefined();
+  });
+});

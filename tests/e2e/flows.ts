@@ -98,7 +98,8 @@ export async function startTodaysWorkout(page: Page, firstExercise?: string): Pr
     .getByRole("button", { name: /^(Start workout|Start make-up workout|Start next workout early|Start .* today|Train .* today instead)$/ })
     .first()
     .click();
-  await page.waitForURL(WORKOUT_URL, { timeout: 20_000 });
+  // The first visit on a fresh dev server compiles the workout route (10–40 s on a busy machine).
+  await page.waitForURL(WORKOUT_URL, { timeout: 60_000 });
   await waitForWorkoutMode(page, firstExercise);
   return workoutIdFromUrl(page);
 }
@@ -193,7 +194,8 @@ export async function finishWorkout(page: Page): Promise<string> {
   await page.locator("header").getByRole("button", { name: "Finish" }).click();
   const dialog = page.getByRole("dialog", { name: "Finish workout?" });
   await dialog.getByRole("button", { name: "Finish workout" }).click();
-  await page.waitForURL(new RegExp(`/workout/${id}/summary$`), { timeout: 30_000 });
+  // Same for the summary route's first compile.
+  await page.waitForURL(new RegExp(`/workout/${id}/summary$`), { timeout: 60_000 });
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   return id;
 }
@@ -206,6 +208,11 @@ export type PlanItem = { name: string; sets: number; weight?: string; reps?: str
 
 export function durationInput(page: Page, exercise: string, label: string | number): Locator {
   return setsList(page, exercise).getByRole("textbox", { name: `Set ${label} duration in seconds` });
+}
+
+/** The optional load beside a carry's metres (S-37). */
+export function loadInput(page: Page, exercise: string, label: string | number, unit = "kg"): Locator {
+  return setsList(page, exercise).getByRole("textbox", { name: `Set ${label} load in ${unit}` });
 }
 
 export function distanceInput(page: Page, exercise: string, label: string | number): Locator {

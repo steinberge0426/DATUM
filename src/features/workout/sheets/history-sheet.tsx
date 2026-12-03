@@ -4,7 +4,7 @@ import type { WorkoutExerciseState, WorkoutState } from "@/lib/workout-types";
 import type { ExerciseSession } from "@/server/services/exercise-history";
 import { Sheet } from "@/components/ui/sheet";
 import { formatWeight } from "@/domain/units";
-import { setLine } from "@/lib/format";
+import { setLabel } from "@/features/history/set-format";
 import { LoadState, useFetched } from "../shared";
 
 /** Past sessions of this exercise, newest first. */
@@ -24,7 +24,8 @@ export function HistorySheet({ ex, units, onClose }: { ex: WorkoutExerciseState;
                 <p className="mt-1.5 font-condensed text-[20px] font-bold text-ink tnum">
                   {s.sets
                     .filter((x) => x.setType !== "warmup")
-                    .map((x) => measuredLine(x) ?? setLine(x.weightKg, x.reps, units))
+                    // One formatter for every kind of set: "60 × 8", "45 s", "100 kg for 20 m" (E-15, S-37).
+                    .map((x) => setLabel(x, ex.exercise.trackingType, units))
                     .join("  ·  ")}
                 </p>
               </li>
@@ -38,13 +39,4 @@ export function HistorySheet({ ex, units, onClose }: { ex: WorkoutExerciseState;
       )}
     </Sheet>
   );
-}
-
-/** A carry, hold or interval reads in its own measure (E-15): metres, seconds or calories, not "—". */
-function measuredLine(x: ExerciseSession["sets"][number]): string | null {
-  if (x.reps) return null;
-  if (x.distanceM) return `${x.distanceM} m`;
-  if (x.calories) return `${x.calories} cal`;
-  if (x.durationSec) return `${x.durationSec}s`;
-  return null;
 }

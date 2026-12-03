@@ -252,8 +252,8 @@ the durable evidence.
 - **Expected:** "Jan 10 · 15 m · 15 m · 20 m".
 - **Actual:** "Jan 10 · Events — Carry & Load · — · — · —" (`test-results/r2-journeys-run4-evidence/strongman-events-*/error-context.md`; `strongman-events.spec.ts` pins the dashes with a comment so the change is visible when it lands).
 - **Root cause:** The per-session history query does not select `workout_sets.distance_m`, so the sheet has nothing to print.
-- **Fix:** Needs `src/server/services/exercise-history.ts` to carry `distanceM` (and the sheet to print "D m" when reps are null) — other track.
-- **Status:** Open — other track (services).
+- **Fix:** `exerciseSessions` now selects `distance_m` and `calories` (and orders by block, S-42); the sheet prints "15 m", "30 cal" or "45s" when a set has no reps (`measuredLine` in `history-sheet.tsx`). Done on `qa/round-2` after the merge (services commit 41e4696).
+- **Status:** Fixed, retested (`qa-substitutions.test.ts` asserts the metres on the service; `strongman-events.spec.ts` now expects "15 m · 15 m · 20 m" in the sheet).
 
 ### E-16 — "Add exercise" from the Exercises list closes itself at once; an exercise cannot be added to a session
 - **Severity:** High (the list's Add exercise button is the only way to add a lift to a running workout; the sheet flashes and is gone, every time)
@@ -272,5 +272,16 @@ the durable evidence.
 - **Expected:** "Incline Barbell Bench Press today 67.5 kg × 6 reps · Last time 65 kg × 8" (65 × 8 at the programme's 0-RIR target is a clean top of the range: add 2.5 kg).
 - **Actual:** "Incline Barbell Bench Press today 65 kg × 6 reps · Last time 62.5 kg × 8" — week 4's own target repeated, judged from the week-3 set (`blood-and-guts.spec.ts`, step "week 5…", run of 2026-12-02: `Received string: "…Incline Barbell Bench Press today65 kg × 6 repsLast time62.5 kg × 8…"`). The week-4 workout stored the set as `set_type = failure`, `weight_kg 65`, `reps 8`, and `pr_count 1`.
 - **Root cause:** The programme seeds the all-out set as `type: "failure"` (`scripts/seed-data/programs.ts`, `oneSet`), but the progression engine's notion of a working set predates that type.
-- **Fix:** Add `"failure"` to `WORKING_TYPES` (and treat it like `top` when judging effort, since its target RIR is 0) — `src/domain/**`, other track. The spec pins today's behaviour with the expected lines commented beside it.
-- **Status:** Open — other track (domain / services).
+- **Fix:** Same defect as S-29, fixed on the services track in parallel (`failure` joined `WORKING_TYPES` in `src/domain/progression.ts`). After the merge the spec's week-5 step asserts the fixed lines ("Last time 65 kg × 8", "today 67.5 kg × 6 reps").
+- **Status:** Fixed, retested (duplicate of S-29; `blood-and-guts.spec.ts` week 5).
+
+### After the merge (overnight, 2026-12-02/03): test corrections, not app defects
+The three tracks' changes met in one tree for the first time. These journey failures were the specs, not the app, and were corrected:
+- **acceptance.spec.ts:** the bench sets were read from the database the instant the screen ticked them; the outbox batches saves for 600 ms, so the read now polls (15 s) like the other database checks. The records step now expects "Estimated 1-rep max" (the visual track's plain-words records page; "Est. 1RM" is gone by design).
+- **blood-and-guts.spec.ts:** the closing step runs on Monday 2 February, the first day of week 5, so History, Progress and the program page rightly say "week 5 of 8" and week 5 is "this week"; the spec expected week 4. The Recent records list is now a table with heads (design rule), so rows are matched instead of list items.
+- **engine-checklist.spec.ts:** the custom exercise's set was read before its save landed; now polls.
+- **flows.ts:** the first visit to the workout and summary routes on a freshly started dev server compiles them (10–40 s here); `startTodaysWorkout` and `finishWorkout` wait 60 s instead of 20 / 30.
+- **security-admin.spec.ts:** the app-wide not-found page (V-35) says "Page not found"; the refusal check accepts it, and `/admin/accounts` (new) is in the admin-only list.
+- **strongman-events.spec.ts:** now also covers the carry's LOAD field (S-37), LAST TIME for a carry (S-30) and "100 kg for 20 m" in the history sheet; its first run found S-45.
+
+Environment note: the dev server slowed to 40–66 s a page after hours of running. The side sessions' worktrees under `.claude/worktrees/` (with their own `node_modules` and `.next`) were inside the TypeScript `include` and Tailwind's source scan; both now exclude `.claude/` (`tsconfig.json`, `@source not` in `globals.css`). A fresh server answers compiled pages in about 0.15 s.

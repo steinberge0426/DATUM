@@ -256,6 +256,21 @@ function SetRowImpl({ set, index, warmupIndex, tracking, units, effortScale, isN
           ) : (
             <NumberField label={`Set ${name} reps`} value={set.reps} onCommit={(v) => onChange({ reps: v })} step={1} decimals={false} placeholder={repsTarget} max={LIMITS.reps} />
           )
+        ) : tracking === "distance" ? (
+          // Carries: the load in the third column (optional; empty for an unloaded sled or run).
+          done ? (
+            <Readout value={set.weightKg ? String(displayWeight(set.weightKg, units)) : "—"} suffix={set.weightKg ? unit : undefined} />
+          ) : (
+            <NumberField
+              label={`Set ${name} load in ${unit}`}
+              value={displayWeight(set.weightKg, units)}
+              onCommit={(v) => onChange({ weightKg: v == null ? null : toKg(v, units) })}
+              step={weightStep}
+              decimals
+              suffix={unit}
+              max={displayWeight(LIMITS.weightKg, units)!}
+            />
+          )
         ) : (
           <span className="text-center text-[12px] font-semibold text-ink-3">{target}</span>
         )}

@@ -375,7 +375,7 @@ Run: `npx vitest run tests/integration/qa-cat-*.test.ts tests/integration/qa-eng
 - **Evidence (red run):** `qa-cat-first-barbell.test.ts > the plank is a timed hold`: `expected [[undefined, null, null], …] to equal [[40, null, null], …]`; same for yoke metres (`qa-cat-strongman`) and rower calories (`qa-cat-contest-cut`).
 - **Root cause:** the exposure rows selected weight / reps / effort only.
 - **Fix:** `PerformedSet` and `PreviousExposure.sets` carry optional `durationSec`, `distanceM`, `calories`; `recentExposures` selects them; `previousFor` passes them through.
-- **Status:** Fixed, retested (services). The card still prints weight × reps for the previous top set: hand-off to the UI track.
+- **Status:** Fixed, retested (services; UI after the merge: the workout card shows LAST TIME for holds, carries, intervals and bodyweight work in its own measure — "60 s", "100 kg for 20 m", "18 cal", "+10 kg × 8" — picked by `bestSet`; `strongman-events.spec.ts` week 2 and `tests/unit/set-format.test.ts`).
 
 ## S-31 — A new rep target read as a miss: fives → fours "decreased", 4 × 3 after 3 × 8 asked for 8 reps at the triple's load minus a step
 - **Severity:** High (Strongman Base's three blocks and its rotating stones, Peak's volume → intensity change, any program that changes rep targets)
@@ -448,7 +448,7 @@ Run: `npx vitest run tests/integration/qa-cat-*.test.ts tests/integration/qa-eng
 - **Actual:** the client can only send `distanceM`; the services store what they get (`weightKg: null`), so history shows 15 m, no volume, no record; "previous" (after S-30) shows the metres only.
 - **Evidence:** `qa-cat-strongman.test.ts > carries are logged in metres only` pins the service behaviour; `set-row.tsx:170` by review.
 - **Root cause:** distance tracking has one input; `detectRecords` has no distance / duration kind.
-- **Status:** Open — other track (UI: a load input for distance sets; design: a "heaviest carry" / "longest hold" record kind).
+- **Status:** Partly fixed, retested. A carry's set row has an optional LOAD field in the third column; the load is stored on the set and reads "100 kg for 20 m" in history, the history sheet, the rest band and LAST TIME (`strongman-events.spec.ts`). Still open (design): carries add no volume and set no record; a "heaviest carry" / "longest hold" record kind is a product decision.
 
 ## S-38 — The client tells the lifter "the exercise no longer exists" for any refused op, including the new "invalid" value refusals
 - **Severity:** Medium (with S-21 a refused set is dropped from the outbox under a wrong message; the lifter's screen keeps the value the server never saved)
@@ -457,7 +457,9 @@ Run: `npx vitest run tests/integration/qa-cat-*.test.ts tests/integration/qa-eng
 - **Expected:** the row shows the server's message ("Reps must be a number between 0 and 1000.") and keeps the previous saved value, or the input is bounded before it is sent.
 - **Actual:** the op leaves the outbox, the status says error with the exercise-missing text, the local set keeps 5000.
 - **Evidence:** `store.ts:319-325` by review; the server now returns `rejected: [{ opId, reason: "invalid", message }]` (`qa-engine-edges.test.ts`).
-- **Status:** Open — other track (UI: surface `message` per reason and revert the local value; API: `src/app/api/sync/route.ts` could add the same bounds to its zod schema so bad batches fail fast).
+- **Fix (after the merge):** `store.flush` words the error by reason: an `invalid` refusal shows the server's message plus "The saved value is back on screen." and `revertSets` reloads the workout and puts each refused set back to the server's copy (or drops it if the server never stored it; a newer queued edit to the same set still wins); only `not_found` / `exercise_not_found` get "…the exercise or set no longer exists." The header chip, whose reason lived only in a hover `title`, now reads "Not saved" when nothing is queued (there is nothing to retry) and carries the reason as screen-reader text. With E-14 the field already caps at the server's limits, so this is the backstop for any other refusal.
+- **Evidence:** `tests/e2e/sync-refusal.spec.ts` rewrites one sync batch in flight to 5,000 reps: on the unfixed client `getByRole('button', { name: /Not saved/ })` was never found (red run); fixed, the chip names "Reps must be a number between 0 and 1000. The saved value is back on screen.", the field returns to 8, the database keeps 8, and the next edit saves.
+- **Status:** Fixed, retested (mobile). The route's zod bounds were left as they are: the service refuses per op, which is what lets the rest of a batch land.
 
 ## S-39 — "This week" counts workouts, not program days, so a repeated day reads 6 of 5
 - **Severity:** Low
@@ -497,6 +499,33 @@ Run: `npx vitest run tests/integration/qa-cat-*.test.ts tests/integration/qa-eng
 - **Fix:** join the workout exercise and order by block position before set position.
 - **Status:** Fixed, retested. The same change carries `distanceM` and `calories` on `exerciseSessions` sets, the service half of E-15 (the history sheet now prints "15 m" / "30 cal").
 
+## S-43 — A save request that never answered held the autosave queue for good ("Saving set…" forever)
+- **Severity:** High (every later edit in the session waits behind it; the lifter sees "Saving set…" and nothing reaches the server until the page is reloaded)
+- **Location:** `src/features/workout/store.ts` (`flush`)
+- **Steps:** Start a workout, log a set while the server is slow to answer one `/api/sync` request (seen on the overnight run: the dev server stalled one request until the browser closed; on a phone, a stalled mobile connection does the same).
+- **Expected:** the request gives up after a while and the outbox retries with the usual backoff (ops are idempotent).
+- **Actual:** `fetch` had no time limit, `inFlight` stayed true, and every later flush only rescheduled itself 300 ms on; the acceptance journey's database poll saw no write for 15 s with "Saving set…" on screen (trace: one `POST /api/sync` with no response).
+- **Root cause:** no timeout on the sync request; the in-flight guard has no way out.
+- **Fix:** the request carries `AbortSignal.timeout(20 s)` (not on the keepalive flush at page hide); a timeout lands in the existing offline/backoff path and the outbox is replayed.
+- **Status:** Fixed, retested (acceptance and engine-checklist journeys green on a fresh server; sync-refusal still green).
+
+## S-44 — Short carries in pounds mode read "0.01 mi"
+- **Severity:** Low (imperial users only, but a 15 m yoke walk read "0.01 mi" in history and on the exercise page)
+- **Location:** `src/features/history/set-format.ts` (`formatDistance`)
+- **Expected:** the distance as logged: carries are entered in metres in both unit systems.
+- **Fix:** miles only from 400 m; shorter distances stay in metres.
+- **Status:** Fixed, retested (`tests/unit/set-format.test.ts`: 15 m stays "15 m", a mile reads "1 mi").
+
+## S-45 — With a load on a carry, the summary's top-set table read "100 kg × null"
+- **Severity:** Medium (found the moment carries could take a load: the summary's TOP SET PER LIFT row for the carry printed "null", and next week's delta would have read "+100 kg" against an unloaded carry)
+- **Location:** `src/server/services/workouts.ts` (`liftDeltas`)
+- **Steps:** Strongman events day: log Yoke Walk set 3 as 100 kg for 20 m; finish.
+- **Expected:** the carry reads "—" in the weight × reps table, like a hold.
+- **Actual (red run):** `strongman-events.spec.ts`: `Received string: "Yoke Walk100 kg × nullFirst"`.
+- **Root cause:** a top set was picked by weight alone; a carry's load with no reps qualified.
+- **Fix:** a set with no reps carries no weight into the top-set comparison (`asTopSet`).
+- **Status:** Fixed, retested (`qa-engine-edges.test.ts` "a loaded carry keeps its load…"; `strongman-events.spec.ts`).
+
 ### Re-triage of the open round-1 items
 - S-20: **Fixed, retested** in round 2 (severity raised to Medium: four programs load every set from the e1RM, so a mistyped set inflated every future load and the edit did not correct it). `applyOps` rebuilds the touched lifts' records after `set.upsert`, `set.delete` and `exercise.delete` on a completed workout and refreshes the PR counts, with no new activity or notification; `qa-engine-edges.test.ts > S-20`.
 - S-21: **Fixed, retested** at the service boundary (`applyOps` refuses the op with `reason: "invalid"` and a message; valid edges 0 / 1000 kg / 1000 reps / RIR 10 still land); the route's zod bounds and the client message are hand-offs (S-38).
@@ -508,7 +537,7 @@ Run: `npx vitest run tests/integration/qa-cat-*.test.ts tests/integration/qa-eng
 ### Summary
 - **Test cases executed:** 952 (whole suite, final run after the substitution work: `qa-substitutions.test.ts`, 4 cases) — **952 passed, 0 failed**; `npm run typecheck` and `npm run lint` clean. 717 are new: 693 across the ten catalogue files (14–84 generated day tests per program plus 3–5 program checks each), 6 engine-edge, 9 barcode-service, 7 scheduling, 2 seed-content cases; six round-1 expectations in five tests were updated to the fixed behaviour (S-21 clamping, S-31 block change ×3, S-32 rescale, S-34 done-today).
 - **Programs simulated:** First Barbell 28 days, Texas Method 49, 5/3/1 84, Sheiko Block 84, Conjugate 84 (imperial), Push Pull Legs 56, Olympia Split 56, Blood and Guts 56, Strongman Base 84, Contest Cut 35 — 616 simulated days, 353 sessions, every day asserting home (kind, day, exercises, set count, cells, week strip, next up, hero, streak, 7-day volume, workouts done), the engine (set shapes and targets per exercise, percentage loads against the oracle's e1RM, "previous"), the summary (sets, reps, volume, program flags, `restTomorrow`, `next` and its headline, lift deltas) and, at the end, history, analytics, records and the integrity sweep.
-- **Bugs found:** 16 entries S-27 … S-42 — **12 fixed and retested** (S-27 … S-36, S-41, S-42), **4 open** (S-37, S-38 other track; S-39, S-40 design); of the round-1 open items S-20, S-21 and S-22 are fixed and retested, S-23 / S-25 stay open, S-24 noted.
+- **Bugs found:** 16 entries S-27 … S-42 — **13 fixed and retested** (S-27 … S-36, S-38, S-41, S-42), **3 open** (S-37 other track; S-39, S-40 design; S-38 fixed after the merge); of the round-1 open items S-20, S-21 and S-22 are fixed and retested, S-23 / S-25 stay open, S-24 noted.
 - **Files changed (fixes):** `src/domain/progression.ts`, `src/server/services/workouts.ts`, `src/server/services/today.ts`, `src/server/services/exercise-history.ts`, `src/server/services/nutrition.ts`, `src/lib/workout-types.ts` (additive fields), `scripts/seed-data/programs.ts` (5/3/1 training weight, Texas Friday, PPL notes); after the pause, `src/server/services/program-library.ts` and one formatter in `src/features/workout/sheets/history-sheet.tsx` (S-41, S-42, E-15). No schema or route change.
 
 ### Not tested (out of scope or blocked)

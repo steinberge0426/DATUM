@@ -5,7 +5,7 @@
  * week and day, percentage loads from the e1RMs earned on PPL, and the Easy week loading.
  */
 import { test, expect, expectHealthy } from "./fixtures";
-import { rows, signUp, uniqueEmail, userIdByEmail } from "./helpers";
+import { signUp, uniqueEmail, userIdByEmail } from "./helpers";
 import { dbEnrollments, dbRecords, dbWorkoutsForUser, exerciseCard, goToExercise, onboard, runSession, startRecommended, startTodaysWorkout } from "./flows";
 
 test.setTimeout(480_000);

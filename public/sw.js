@@ -3,7 +3,8 @@
  * - Hashed build assets and /vendor/ (the barcode reader's WebAssembly): cache-first (immutable).
  * - API calls: never cached. Workout logging is offline-safe through the client outbox.
  */
-const VERSION = "datum-v3";
+// v4: token pages (verify-email, reset-password, forgot-password) are never cached; the bump drops any cached before.
+const VERSION = "datum-v4";
 const SHELL = `${VERSION}-shell`;
 const PAGES = `${VERSION}-pages`;
 const ASSETS = `${VERSION}-assets`;
@@ -29,8 +30,10 @@ self.addEventListener("message", (event) => {
   }
 });
 
+/* Auth pages are never kept: their URLs can carry one-time tokens (?token=…) and their content is per visit. */
+const NEVER_CACHED = ["/api/", "/login", "/signup", "/dev/", "/verify-email", "/reset-password", "/forgot-password"];
 function isCacheablePage(url) {
-  return !url.pathname.startsWith("/api/") && !url.pathname.startsWith("/login") && !url.pathname.startsWith("/signup") && !url.pathname.startsWith("/dev/");
+  return !NEVER_CACHED.some((p) => url.pathname.startsWith(p));
 }
 
 self.addEventListener("fetch", (event) => {

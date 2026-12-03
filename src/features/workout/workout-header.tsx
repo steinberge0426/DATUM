@@ -81,7 +81,9 @@ export function SyncIndicator({ snap, onRetry }: { snap: Snapshot; onRetry: () =
   if (snap.status === "error") {
     return (
       <button type="button" onClick={onRetry} className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-soft border border-bad/40 bg-bad/8 px-2 text-[10px] font-extrabold uppercase tracking-[0.08em] text-bad" aria-live="assertive" title={snap.lastError ?? undefined}>
-        <AlertTriangle className="size-3" /> Unable to save. Retry
+        {/* Nothing queued means the server refused a value (S-38): there is nothing to retry, the saved value is back on screen. */}
+        <AlertTriangle className="size-3" /> {n ? "Unable to save. Retry" : "Not saved"}
+        {snap.lastError ? <span className="sr-only">. {snap.lastError}</span> : null}
       </button>
     );
   }

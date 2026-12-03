@@ -5,7 +5,7 @@
  */
 import { test, expect, expectHealthy } from "./fixtures";
 import { rows, signUp, uniqueEmail, userIdByEmail } from "./helpers";
-import { completeSet, dbRecords, dbSets, dbWorkout, distanceInput, durationInput, enroll, exerciseCard, finishWorkout, goToExercise, logCarry, logHold, logSet, onboard, restTimer, setsList, skipRest, startTodaysWorkout, typeValue } from "./flows";
+import { completeSet, dbRecords, dbSets, dbWorkout, distanceInput, durationInput, enroll, exerciseCard, finishWorkout, goToExercise, loadInput, logCarry, logHold, logSet, onboard, restTimer, setsList, skipRest, startTodaysWorkout, typeValue } from "./flows";
 
 test.setTimeout(420_000);
 
@@ -75,6 +75,9 @@ test("events day: carries in metres, a timed hold, and what next week shows", as
     await expect(yoke.locator("dl")).toHaveCount(0);
     await expect(distanceInput(page, YOKE, 1)).toHaveValue("15");
     await expect(setsList(page, YOKE).getByRole("textbox", { name: /reps/ })).toHaveCount(0);
+    // The third column takes the load carried (optional), so a yoke at 100 kg is not lost (S-37).
+    await expect(yoke).toContainText("Load");
+    await expect(loadInput(page, YOKE, 1)).toHaveValue("");
     await clock.advance(90);
     await typeValue(distanceInput(page, YOKE, 1), "15");
     await completeSet(page, YOKE, 1, { skipRest: false });
@@ -87,6 +90,7 @@ test("events day: carries in metres, a timed hold, and what next week shows", as
     await clock.advance(90);
     await logCarry(page, YOKE, 2, "15");
     await clock.advance(90);
+    await typeValue(loadInput(page, YOKE, 3), "100");
     await logCarry(page, YOKE, 3, "20");
     await expect(yoke.getByText("20", { exact: true })).toBeVisible();
     await goToExercise(page, FARMERS);
@@ -105,7 +109,7 @@ test("events day: carries in metres, a timed hold, and what next week shows", as
     expect(yokeSets).toEqual([
       { distance_m: 15, reps: null, weight_kg: null, is_completed: 1 },
       { distance_m: 15, reps: null, weight_kg: null, is_completed: 1 },
-      { distance_m: 20, reps: null, weight_kg: null, is_completed: 1 },
+      { distance_m: 20, reps: null, weight_kg: 100, is_completed: 1 },
     ]);
     const w = await dbWorkout(eventsId);
     expect(w).toMatchObject({ status: "completed", week_number: 1, day_number: 4, scheduled_date: "2026-01-10", total_sets: 6 });
@@ -147,14 +151,14 @@ test("events day: carries in metres, a timed hold, and what next week shows", as
     await goToExercise(page, YOKE);
     const yoke = exerciseCard(page, YOKE);
     await expect(yoke).toContainText("3 carries of 15 m");
-    // The history sheet of a carry lists last week's session but no distances: the per-session
-    // history the server sends carries no metres (E-15, open for the services track). The spec
-    // pins what a lifter sees today so the fix is visible when it lands.
+    // Last time for a carry: the furthest one, with its load (S-30).
+    await expect(yoke.locator("dl")).toContainText(/Last time\s*100 kg for 20 m/);
+    // The history sheet of a carry lists last week's distances (E-15, fixed).
     await yoke.getByRole("button", { name: "Exercise options" }).click();
     await page.getByRole("dialog", { name: YOKE }).getByRole("button", { name: `${YOKE} history` }).click();
     const hist = page.getByRole("dialog", { name: `${YOKE} history` });
     await expect(hist).toContainText("Jan 10");
-    await expect(hist).toContainText(/—\s*·\s*—\s*·\s*—/); // E-15: should read "15 m · 15 m · 20 m"
+    await expect(hist).toContainText(/15 m\s*·\s*15 m\s*·\s*100 kg for 20 m/);
     await hist.getByRole("button", { name: "Close" }).click();
   });
 

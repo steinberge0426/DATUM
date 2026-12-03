@@ -276,6 +276,26 @@ describe("workout lifecycle edges", () => {
     expect(pde.exerciseId).toBe(exId.get("barbell-bench-press"));
     await w.discardWorkout(user.id, workoutId);
   });
+
+  it("a loaded carry keeps its load, and the summary does not read it as a weight × reps top set (S-37)", async () => {
+    const w = await W();
+    const workoutId = uid();
+    await w.startWorkout(user.id, { workoutId, kind: "empty", name: "Events" }, { now: at(week(6), "10:00") });
+    const weYoke = uid();
+    const yoke = await w.addExercise(user.id, workoutId, { workoutExerciseId: weYoke, exerciseId: exId.get("yoke-walk")!, sets: 2 });
+    const t = at(week(6), "10:05");
+    await w.applyOps(user.id, [
+      upsert(workoutId, weYoke, yoke.sets[0], t, { distanceM: 20, weightKg: 100, isCompleted: true }),
+      upsert(workoutId, weYoke, yoke.sets[1], t + 1, { distanceM: 15, isCompleted: true }),
+    ]);
+    const saved = (await w.getWorkoutState(user.id, workoutId))!.exercises.find((e) => e.id === weYoke)!;
+    expect(saved.sets.map((x) => [x.distanceM, x.weightKg, x.reps])).toEqual([[20, 100, null], [15, null, null]]);
+    const summary = await w.finishWorkout(user.id, workoutId, { now: at(week(6), "10:30") });
+    // Before the fix: topWeightKg 100 with topReps null, printed "100 kg × null".
+    expect(summary.lifts.find((l) => l.slug === "yoke-walk")).toMatchObject({ topWeightKg: null, topReps: null, delta: { kind: "first" } });
+    expect(summary.volumeKg).toBe(0);
+    expect(summary.records.filter((r) => r.exerciseName === "Yoke Walk")).toEqual([]);
+  });
 });
 
 describe("data integrity after all of the above", () => {

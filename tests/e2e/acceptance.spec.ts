@@ -24,7 +24,6 @@ import {
   effortGroup,
   exerciseCard,
   fillSet,
-  finishWorkout,
   goToExercise,
   logSet,
   nextExercise,
@@ -146,8 +145,8 @@ test("final acceptance: register through to the next day's workout on one accoun
     await completeSet(page, BENCH, "warm-up 2");
     await expect(page.getByRole("progressbar", { name: "Sets completed" })).toHaveAttribute("aria-valuenow", "5");
     await expect(page.getByRole("button", { name: /Up next/ })).toContainText(INCLINE);
-    const bench = await dbSets(workoutId, "barbell-bench-press");
-    expect(bench.map((s) => [s.set_type, s.weight_kg, s.reps, s.rir, s.is_completed])).toEqual([
+    // The screen is optimistic; the save follows within a second (the outbox batches for 600 ms).
+    await expect.poll(async () => (await dbSets(workoutId, "barbell-bench-press")).map((s) => [s.set_type, s.weight_kg, s.reps, s.rir, s.is_completed]), { timeout: 15_000 }).toEqual([
       ["warmup", 30, 8, null, 1],
       ["warmup", 42.5, 5, null, 1],
       ["working", 60, 8, 2, 1],
@@ -264,7 +263,7 @@ test("final acceptance: register through to the next day's workout on one accoun
     await page.goto("/progress/records");
     const bests = page.getByRole("region", { name: "Current bests" });
     const bench = bests.getByRole("listitem").filter({ has: page.getByRole("link", { name: BENCH }) });
-    await expect(bench).toContainText(/Est\. 1RM\s*76 kg/);
+    await expect(bench).toContainText(/Estimated 1-rep max\s*from 60 × 8\s*76 kg/); // plain words since the round-2 records rework
     await expect(bench).toContainText(/from 60 × 8/);
     await expect(bench).toContainText(/Heaviest\s*60 kg × 8/);
     await expect(page.getByRole("region", { name: "Recent" })).toContainText("No improvements yet");

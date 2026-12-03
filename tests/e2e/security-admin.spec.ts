@@ -48,9 +48,9 @@ async function counts() {
 }
 
 test("admin pages are 404 for a plain user", async () => {
-  for (const p of ["/admin", "/admin/programs", "/admin/programs/new", `/admin/programs/${published.id}`, "/admin/exercises", "/admin/exercises/new"]) {
+  for (const p of ["/admin", "/admin/programs", "/admin/programs/new", `/admin/programs/${published.id}`, "/admin/exercises", "/admin/exercises/new", "/admin/accounts"]) {
     await user.page.goto(p);
-    await expect(user.page.getByText(/could not be found/i).first(), p).toBeVisible({ timeout: 15_000 });
+    await expect(user.page.getByText(/could not be found|page not found/i).first(), p).toBeVisible({ timeout: 15_000 });
     // Only the static <title> metadata survives the notFound(); no admin UI may render.
     await expect(user.page.getByRole("heading", { name: /program|exercise|admin/i }), p).toHaveCount(0);
     await expect(user.page.locator("form, table, [data-builder]"), p).toHaveCount(0);

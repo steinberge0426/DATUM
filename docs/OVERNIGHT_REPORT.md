@@ -1,0 +1,46 @@
+# Overnight report — 2–3 December 2026
+
+Plain-words summary of what was done while you slept. Technical detail is in `QA_TEST_REPORT.md`,
+`BUG_TRACKER.md` and the four findings files under `tests/qa/`.
+
+## The short version
+
+_(filled in at the end)_
+
+## What I fixed tonight
+
+### Things a lifter would notice
+- **Carries can record the weight carried.** A yoke walk or farmer's carry used to take metres only, so
+  "100 kg for 20 m" was lost. The set row now has an optional Load box next to the metres, and history,
+  the rest timer and "last time" all read "100 kg for 20 m".
+- **"Last time" for holds, carries and intervals.** The workout card only showed what you did last time
+  for weight-and-reps lifts. Planks, carries, rowing intervals and bodyweight work now show it too
+  ("60 s", "100 kg for 20 m", "18 cal", "+10 kg × 8").
+- **Saves can no longer get stuck.** If one save request never got an answer (a stalled phone connection),
+  the app showed "Saving set…" forever and nothing else reached the server until a reload. Saves now give
+  up after 20 seconds and retry on their own. Nothing is lost either way: sets stay on the phone until the
+  server confirms them.
+- **Refused values explain themselves.** If the server refuses a value (say 5000 reps), the app now says
+  why in plain words and puts the saved value back on screen, instead of claiming the exercise was deleted.
+- **The workout summary no longer prints "100 kg × null".** Found straight after adding the carry load:
+  the summary's top-set table treated a loaded carry as a weight-by-reps set. Carries read "—" there now,
+  like holds, and next week's comparison can't invent a "+100 kg".
+- **Short carries in pounds mode** read "0.01 mi"; they now stay in metres, as they were entered.
+
+### Behind the scenes
+- **Admins can see every account** (new Accounts page under Admin): name, email, sign-up date, whether
+  the email is confirmed, program, workouts done, last sign-in, role. Searchable. Coaches and members
+  get the not-found page.
+- **Two sign-ups at once from the same network** could both slip past the sign-up limit; the counter is
+  now a single database step, so the limit holds.
+- **Sign-in and password pages are never cached** by the offline service worker.
+
+## Test-environment problems I hit (not app bugs)
+
+- The dev server slowed to 40–60 seconds a page after running for hours. Part of the cause: the two side
+  sessions keep their copies of the app inside this folder (`.claude/worktrees/`), and the TypeScript
+  config and Tailwind's class scanner were reading those copies too. Both now skip `.claude/`.
+- The first visit to a page on a freshly started dev server compiles it (10–40 s). Two journeys timed out
+  on that alone; their waits are longer now.
+
+_(more below as the night goes on)_
