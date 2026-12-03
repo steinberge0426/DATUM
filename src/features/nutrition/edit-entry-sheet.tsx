@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form";
 import { Sheet } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
-import { LIMITS, rescaleEntry } from "@/domain/nutrition";
+import { LIMITS } from "@/domain/nutrition";
+import { macrosForServings } from "@/domain/barcode";
 import type { NutritionEntryView } from "@/server/services/nutrition";
 import { deleteEntryAction, restoreEntryAction, updateEntryServingsAction } from "@/app/(app)/nutrition/actions";
 import { MacroTotals } from "./macro-totals";
@@ -50,7 +51,8 @@ function EditEntryBody({ entry, onDone }: { entry: NutritionEntryView; onDone: (
   const [saving, startSave] = useTransition();
   const [deleting, startDelete] = useTransition();
   const n = parseServings(servings);
-  const preview = rescaleEntry(entry, entry.servings, n ?? 0);
+  // The same calculation the save runs, so the preview is the number that gets saved (E-18).
+  const preview = macrosForServings(entry, entry.basis, n ?? 0);
   const changed = n != null && n !== entry.servings;
 
   function save(e: FormEvent) {

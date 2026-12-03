@@ -178,6 +178,24 @@ describe("logging a scanned product", () => {
     expect([row.servings, row.calories, row.proteinG, row.servingLabel]).toEqual([1, 100, 18, "1 pot (170 g)"]);
   });
 
+  it("the edit sheet's preview equals what the save stores (QA E-18)", async () => {
+    as(me.id);
+    const A = await import("@/app/(app)/nutrition/actions");
+    const S = await import("@/server/db/schema");
+    const { getNutritionDay } = await import("@/server/services/nutrition");
+    const { macrosForServings } = await import("@/domain/barcode");
+    const food = (await env.db.select().from(S.foods).where(and(eq(S.foods.ownerUserId, me.id), eq(S.foods.barcode, YOGURT))))[0];
+    expect(await A.addBarcodeEntryAction({ date: today, mealName: "Snacks", mealId: null, foodId: food.id, unit: "product", servings: 2 })).toMatchObject({ ok: true });
+    const day = await getNutritionDay(me.id, today);
+    const view = day.meals.find((m) => m.name === "Snacks")!.entries.find((e) => e.servings === 2 && e.servingLabel === "1 pot (170 g)")!;
+    expect(view.basis).toEqual({ per100: expect.objectContaining({ calories: 59 }), grams: 170 });
+    const preview = macrosForServings(view, view.basis, 1.5);
+    expect(preview.calories).toBe(150); // not 201 x 0.75 = 150.75 -> 151
+    expect(await A.updateEntryServingsAction({ entryId: view.id, servings: 1.5 })).toMatchObject({ ok: true });
+    const row = (await env.db.select().from(S.nutritionEntries).where(eq(S.nutritionEntries.id, view.id)))[0];
+    expect({ calories: row.calories, proteinG: row.proteinG, carbsG: row.carbsG, fatG: row.fatG }).toEqual(preview);
+  });
+
   it("logs through the saved-foods path too, per 100 g, as a barcode entry", async () => {
     as(me.id);
     const A = await import("@/app/(app)/nutrition/actions");

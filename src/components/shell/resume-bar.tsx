@@ -12,6 +12,7 @@ import { formatMinutes } from "@/domain/units";
 import { useNow } from "@/features/workout/shared";
 import { buttonClass } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { nameLines } from "@/lib/format";
 
 const HIDDEN_ON = new Set(["/", "/workout"]);
 const weekday = new Intl.DateTimeFormat("en-US", { weekday: "long" });
@@ -31,11 +32,15 @@ export function ResumeBar({ id, name, startedAt }: { id: string; name: string; s
     <div className="sticky top-0 z-30 border-b border-hot-line bg-surface/95 backdrop-blur-sm" role="region" aria-label="Workout in progress">
       <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-5 py-2 sm:px-6 lg:px-10">
         <span className="size-2 shrink-0 rounded-[2px] bg-signal shadow-[0_0_10px_var(--color-signal)]" aria-hidden />
-        <p className="min-w-0 flex-1 truncate text-[13px] leading-tight text-ink-2">
-          <span className="font-bold text-ink">{name}</span>
-          <span className="max-[359px]:hidden"> in progress</span>
-          {since ? <span className="tnum">{` · ${since}`}</span> : null}
-        </p>
+        {/* Phones stack the name over "In progress · 23 min" so the time is never the part cut off;
+            wider screens keep one line and shorten the name first. The name reads as on the
+            Workout tab ("Bench press", not "Bench — Bench press"). */}
+        <div className="min-w-0 flex-1 text-[13px] leading-tight sm:flex sm:items-baseline sm:gap-1">
+          <p className="min-w-0 truncate font-bold text-ink">{nameLines(name).join(" — ")}</p>
+          <p className="truncate text-[12px] text-ink-2 max-sm:mt-0.5 max-sm:first-letter:uppercase sm:shrink-0 sm:text-[13px]">
+            in progress{since ? <span className="tnum">{` · ${since}`}</span> : null}
+          </p>
+        </div>
         <Link
           href={`/workout/${id}`}
           className={cn(buttonClass("primary", "sm", "h-11 shrink-0 gap-1.5 px-4 lg:h-9"))}

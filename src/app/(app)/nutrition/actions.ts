@@ -223,8 +223,8 @@ const barcodeCode = z
 
 /**
  * Finds a product by barcode: the user's cached products first, then Open Food Facts. Only a
- * cache miss counts against the limits (30 a minute per person, 12 a minute for everyone,
- * under Open Food Facts' own ceiling).
+ * cache miss counts against the limits (12 a minute for everyone, under Open Food Facts' own
+ * ceiling, and at most half of that, 6, for one person: X-14).
  */
 const BARCODE_SHARED = 12;
 const BARCODE_PER_PERSON = BARCODE_SHARED / 2;

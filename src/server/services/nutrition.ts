@@ -11,13 +11,12 @@ import { addDays } from "@/domain/dates";
 import {
   DEFAULT_MEALS,
   isDefaultMeal,
-  rescaleEntry,
   scaleMacros,
   sumMacros,
   type DayIntake,
   type Macros,
 } from "@/domain/nutrition";
-import { macrosFor, type ServingUnit } from "@/domain/barcode";
+import { macrosFor, macrosForServings, type ServingBasis, type ServingUnit } from "@/domain/barcode";
 import { commonMacros, gramsForLabel, type CommonFood } from "@/domain/common-foods";
 import type { EntrySource, FoodCandidate } from "./food-sources";
 import { getCommonFood } from "./common-foods";
@@ -37,6 +36,8 @@ export type NutritionEntryView = Macros & {
   /** Set on the foods of a logged saved meal: they show together under `groupName`. */
   groupId: string | null;
   groupName: string | null;
+  /** What a servings edit recomputes from, so the edit sheet previews exactly what is saved (E-18). */
+  basis: ServingBasis;
 };
 
 export type MealView = {
@@ -137,6 +138,17 @@ async function loadDays(userId: string, dates: string[]) {
       groupName: nutritionEntries.groupName,
       servingLabel: foods.servingLabel,
       entryServingLabel: nutritionEntries.servingLabel,
+      foodKey: nutritionEntries.foodKey,
+      food: {
+        source: foods.source,
+        calories: foods.calories,
+        proteinG: foods.proteinG,
+        carbsG: foods.carbsG,
+        fatG: foods.fatG,
+        productServingLabel: foods.productServingLabel,
+        productServingGrams: foods.productServingGrams,
+        deletedAt: foods.deletedAt,
+      },
     })
     .from(nutritionEntries)
     // Serving label only; the food row is joined on the same owner so nothing leaks.
@@ -168,6 +180,7 @@ export async function getNutritionDay(userId: string, date: string): Promise<Nut
       source: e.source,
       groupId: e.groupId,
       groupName: e.groupName,
+      basis: servingBasis(e.food?.source != null && !e.food.deletedAt ? e.food : null, e.foodKey, e.entryServingLabel),
     };
     if (e.mealId && liveMealIds.has(e.mealId)) {
       const list = byMeal.get(e.mealId) ?? [];
@@ -535,10 +548,9 @@ export async function createFood(userId: string, input: Macros & { name: string;
 export async function updateEntryServings(userId: string, entryId: string, servings: number) {
   const entry = await getOwnedEntry(userId, entryId);
   if (!entry) throw new NutritionNotFoundError("That entry");
-  // Recompute from the saved food when it still exists, so repeated edits never drift; otherwise
-  // rescale the entry's own snapshot. A scanned product logged in its own serving ("1 pot (170 g)")
-  // is recomputed from the per-100 g row and the grams that serving stands for, so 1 pot edited to
-  // 2 pots equals 2 pots logged at once (S-32).
+  // Recompute from the saved food or catalogue entry when it still exists, so repeated edits never
+  // drift and 1 pot edited to 2 pots equals 2 pots logged at once (S-32); otherwise rescale the
+  // entry's own snapshot. The edit sheet previews with the same basis (E-18).
   const food = entry.foodId
     ? (await db
         .select()
@@ -546,19 +558,7 @@ export async function updateEntryServings(userId: string, entryId: string, servi
         .where(and(eq(foods.id, entry.foodId), eq(foods.ownerUserId, userId), isNull(foods.deletedAt)))
         .limit(1))[0]
     : undefined;
-  const grams = food && entry.servingLabel ? servingGrams(food, entry.servingLabel) : null;
-  // A common food is recomputed from the catalogue in the portion it was logged in; if a data refresh
-  // dropped that portion, the entry's own snapshot is rescaled instead.
-  const common = entry.foodKey ? getCommonFood(entry.foodKey) : null;
-  const commonGrams = common && entry.servingLabel ? gramsForLabel(common, entry.servingLabel) : null;
-  const next =
-    common && commonGrams != null
-      ? commonMacros(common, commonGrams, servings)
-      : food && !entry.servingLabel
-        ? scaleMacros(food, servings)
-        : food && grams
-          ? macrosFor(food, grams, servings)
-          : rescaleEntry(entry, entry.servings, servings);
+  const next = macrosForServings(entry, servingBasis(food ?? null, entry.foodKey, entry.servingLabel), servings);
   await db
     .update(nutritionEntries)
     .set({ ...next, servings, updatedAt: new Date() })
@@ -566,8 +566,28 @@ export async function updateEntryServings(userId: string, entryId: string, servi
   return { name: entry.name };
 }
 
+type BasisFood = Macros & Pick<typeof foods.$inferSelect, "source" | "productServingLabel" | "productServingGrams">;
+
+/**
+ * What an entry's servings are recomputed from (shared by the save and the edit sheet's preview, E-18).
+ * A common food uses the catalogue in the portion it was logged in; if a data refresh dropped that
+ * portion, the entry's own snapshot is rescaled instead. A live saved food logged in its own serving
+ * scales per serving. A scanned product logged in "100 g" or its maker's serving ("1 pot (170 g)") is
+ * recomputed from the per-100 g row and the grams that serving stands for (S-32).
+ */
+function servingBasis(food: BasisFood | null, foodKey: string | null, entryLabel: string | null): ServingBasis {
+  const common = foodKey ? getCommonFood(foodKey) : null;
+  const commonGrams = common && entryLabel ? gramsForLabel(common, entryLabel) : null;
+  if (common && commonGrams != null) return { per100: common.per100, grams: commonGrams };
+  if (!food) return null;
+  const macros = { calories: food.calories, proteinG: food.proteinG, carbsG: food.carbsG, fatG: food.fatG };
+  if (!entryLabel) return { perServing: macros };
+  const grams = servingGrams(food, entryLabel);
+  return grams ? { per100: macros, grams } : null;
+}
+
 /** The grams a scanned product's entry label stands for: the maker's serving or 100 g; null for any other label. */
-function servingGrams(food: typeof foods.$inferSelect, label: string): number | null {
+function servingGrams(food: BasisFood, label: string): number | null {
   if (food.source !== "barcode") return null;
   if (label === "100 g") return 100;
   if (food.productServingLabel && label === food.productServingLabel && food.productServingGrams) return food.productServingGrams;

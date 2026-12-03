@@ -2,15 +2,15 @@
 
 Generated from `tests/qa/findings-*.md` by `scripts/qa/bug-tracker.mjs` on 2026-12-03. Each entry's full record (steps, evidence, root cause, fix) is in its findings file; the ID prefix says which: S = services/engine, E = end-to-end journeys, X = security/API, V = visual/responsive.
 
-**114 findings** — 100 fixed and retested, 1 partially fixed, 8 open, 0 blocked.
+**120 findings** — 113 fixed and retested, 0 partially fixed, 2 open, 0 blocked.
 
 | By severity | Total | Fixed | Open |
 |---|---:|---:|---:|
 | High | 12 | 12 | 0 |
 | Medium | 33 | 33 | 0 |
 | Medium-Low | 2 | 2 | 0 |
-| Low | 48 | 41 | 7 |
-| Cosmetic | 16 | 12 | 4 |
+| Low | 51 | 47 | 4 |
+| Cosmetic | 19 | 19 | 0 |
 | Info | 3 | 0 | 3 |
 
 | ID | Severity | Title | Location | Status |
@@ -91,7 +91,7 @@ Generated from `tests/qa/findings-*.md` by `scripts/qa/bug-tracker.mjs` on 2026-
 | V-17 | Low | 40 px segmented controls on athlete pages |  | Fixed, retested |
 | V-21 | Low | Placeholder photo panels read as broken images (and carry the only gradient) |  | Obsolete |
 | V-22 | Low | Programs filter sidebar wraps chips into ragged two-up rows |  | Fixed, retested |
-| V-23 | Low | The workout picker is unreachable while a workout is open |  | Open |
+| V-23 | Low | The workout picker is unreachable while a workout is open |  | Fixed, retested |
 | V-24 | Low | Phone tab order visits the dock before the page content |  | Fixed, retested |
 | V-26 | Low | History detail set tables stretch to the full 1070 px column on desktop |  | Fixed, retested |
 | V-39 | Low | The admin 44 px rule never applied (CSS layer order) |  | Fixed, retested |
@@ -100,25 +100,29 @@ Generated from `tests/qa/findings-*.md` by `scripts/qa/bug-tracker.mjs` on 2026-
 | V-44 | Low | Record wording: "Est. 1RM" jargon and records run together |  | Fixed, retested |
 | V-46 | Low | The dev compiler crashed when CSS rebuilt while the database was busy |  | Fixed, retested |
 | V-47 | Low | Headlines repeated the lift: "SQUAT BACK SQUAT", "PRESS OVERHEAD PRESS" |  | Fixed, retested |
+| V-48 | Low | Accounts: the role menu ran past the table at 1280 px |  | Fixed, retested |
+| V-49 | Low | Recipes: the "Nutrition" back link was 14 px tall |  | Fixed, retested |
+| V-51 | Low | The "Workout in progress" bar repeated the day name and cut off the time on phones |  | Fixed, retested |
 | X-5 | Low | Password-reset token submission had no rate limit | src/app/(auth)/actions.ts → resetPasswordAction | Fixed, retested |
 | X-6 | Low | startWorkout leaks whether a workout UUID exists (409 vs 404) | src/server/services/workouts.ts:118-124 (WorkoutError("conflict", "Workout ID already in u | Fixed, retested |
 | X-7 | Low | Misleading "success" for no-op writes on foreign ids | src/server/services/programs.ts leaveProgram ({ok:true} for any enrollment id); | Fixed, retested |
-| X-8 | Low | Signup reveals whether an email is registered | src/server/services/auth-service.ts registerUser → "An account with this email already exi | Partially fixed |
+| X-8 | Low | Signup reveals whether an email is registered | src/server/services/auth-service.ts registerUser → "An account with this email already exi | Fixed, retested |
 | X-9 | Low | Missing Content-Security-Policy / HSTS |  | Fixed, retested |
 | X-10 | Low | Development mailbox /dev/mail is unauthenticated | src/app/dev/mail/page.tsx:11 (if (process.env.NODE_ENV === "production") notFound()), | Fixed, retested |
 | X-11 | Low | Email-verification token is consumed by a GET | src/app/(auth)/verify-email/page.tsx (verifyEmail(token) during render) | Fixed, retested |
 | X-13 | Low | Barcode lookup stored the upstream record's code verbatim as external_ref | src/server/services/food-sources.ts BarcodeSource.lookupBarcode (externalRef: product.code | Fixed, retested |
-| X-14 | Low | One account can spend the shared barcode-lookup minute for everyone | src/app/(app)/nutrition/actions.ts lookupBarcodeAction (barcode:${userId} 30 / min, then | Open |
+| X-14 | Low | One account can spend the shared barcode-lookup minute for everyone | src/app/(app)/nutrition/actions.ts lookupBarcodeAction (barcode:${userId} 30 / min, then | Fixed, retested |
 | X-16 | Low | /dev/mail in production answered 200 (page shell) and 307 (anonymous), not 404 | src/app/dev/mail/page.tsx (notFound() inside <Suspense> of a partially prerendered page), | Fixed, retested |
 | E-7 | Cosmetic | Recommendations heading reads "Your bestmatch" | src/app/(app)/onboarding/recommendations/page.tsx | Fixed, retested |
 | E-8 | Cosmetic | Dashboard says "Log a weigh-in" under the weigh-in logged today | src/app/(app)/page.tsx (Snapshot) | Fixed, retested |
-| E-11 | Cosmetic | Previous e1RM and the gain are plate-rounded on the summary ("was 46.75 kg · +13.25") | src/app/(focus)/workout/[id]/summary/page.tsx (recordWas); the same formatter (formatWeigh | Open |
+| E-11 | Cosmetic | Previous e1RM and the gain are plate-rounded on the summary ("was 46.75 kg · +13.25") | src/app/(focus)/workout/[id]/summary/page.tsx (recordWas); the same formatter (formatWeigh | Fixed, retested |
 | E-13 | Cosmetic | Superset markers glue to the lift name in the home table's accessible names ("A1Barbell Curl") | src/app/(app)/page.tsx (LiftsTable, the groupKey span) | Fixed, retested |
+| E-18 | Cosmetic | Editing a scanned entry's servings previews 151 kcal, saves 150 | src/features/nutrition/edit-entry-sheet.tsx (preview), src/server/services/nutrition.ts (u | Fixed, retested |
 | S-22 | Cosmetic | Increase reason says "Add 5 lb" while the load moves 7.5 lb from an off-grid start | src/domain/progression.ts (roundToIncrement snaps to the 5 lb / 2.5 kg plate grid by desig | Fixed, retested |
-| S-23 | Cosmetic | Unreachable "discarded" branches | src/server/services/workouts.ts | Open |
-| S-25 | Cosmetic | "Previous" shows the deload session while progression used the last heavy one | src/server/services/workouts.ts (previousFor returns the latest session done; recommend(). | Open |
+| S-23 | Cosmetic | Unreachable "discarded" branches | src/server/services/workouts.ts | Fixed, retested |
+| S-25 | Cosmetic | "Previous" shows the deload session while progression used the last heavy one | src/server/services/workouts.ts (previousFor returns the latest session done; recommend(). | Fixed, retested |
 | S-33 | Cosmetic | Push Pull Legs' week-5 note described week 3's change | scripts/seed-data/programs.ts (push-pull-legs weekName) | Fixed, retested |
-| S-40 | Cosmetic | Summary lift deltas compare a speed-day top set with the heavy single of the same lift | src/server/services/workouts.ts (liftDeltas: previous = the latest earlier session of the  | Open |
+| S-40 | Cosmetic | Summary lift deltas compare a speed-day top set with the heavy single of the same lift | src/server/services/workouts.ts (liftDeltas: previous = the latest earlier session of the  | Fixed, retested |
 | V-18 | Cosmetic | Display headline word space reads as missing ("DECEMBER1") |  | Fixed, retested |
 | V-19 | Cosmetic | Offline page: wordmark centred, everything else left-aligned |  | Fixed, retested |
 | V-20 | Cosmetic | Seeded notification copy uses the old product name |  | Fixed, retested |
@@ -126,6 +130,8 @@ Generated from `tests/qa/findings-*.md` by `scripts/qa/bug-tracker.mjs` on 2026-
 | V-42 | Cosmetic | AMRAP hint repeated under the program note |  | Fixed, retested |
 | V-43 | Cosmetic | Exercises: count line floated far below the search box |  | Fixed, retested |
 | V-45 | Cosmetic | "9 other programs" sat flush under the current program card |  | Fixed, retested |
+| V-50 | Cosmetic | Recipe editor rows sat on the 44 px limit |  | Fixed, retested |
+| V-52 | Cosmetic | Accounts table: email addresses broke mid-word at 1440 px |  | Fixed, retested |
 | S-24 | Info | Notes on body tracking (no defect in the services) |  | Noted. |
 | X-12 | Info | Informational code-read results (no action needed) |  | Open |
 | X-17 | Info | Informational results of round 2 (no action needed) | see each line | Open |

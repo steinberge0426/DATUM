@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isValidEan, macrosFor, normalizeBarcode, parseOffProduct, parseServing, servingOptions } from "@/domain/barcode";
+import { isValidEan, macrosFor, macrosForServings, normalizeBarcode, parseOffProduct, parseServing, servingOptions } from "@/domain/barcode";
 
 describe("barcode check digits", () => {
   it("accepts valid EAN-13, UPC-A, EAN-8 and GTIN-14 codes", () => {
@@ -79,5 +79,25 @@ describe("serving maths", () => {
     expect(macrosFor(per100, 170, 1)).toEqual({ calories: 100, proteinG: 18, carbsG: 6, fatG: 0.3 });
     expect(macrosFor(per100, 170, 2)).toEqual({ calories: 201, proteinG: 36, carbsG: 11.9, fatG: 0.7 });
     expect(macrosFor(per100, 100, 1.5)).toEqual({ calories: 89, proteinG: 15.9, carbsG: 5.3, fatG: 0.3 });
+  });
+});
+
+describe("servings edit preview (E-18)", () => {
+  const per100 = { calories: 59, proteinG: 10.6, carbsG: 3.5, fatG: 0.2 };
+  // Two pots as logged and stored: 201 kcal.
+  const entry = { servings: 2, ...macrosFor(per100, 170, 2) };
+
+  it("recomputes a scanned product from per-100 g and the serving's grams, as the save does", () => {
+    const preview = macrosForServings(entry, { per100, grams: 170 }, 1.5);
+    // 59 x 1.7 x 1.5 = 150.45 -> 150, not the stored total rescaled (201 x 0.75 = 150.75 -> 151).
+    expect(preview).toEqual(macrosFor(per100, 170, 1.5));
+    expect(preview.calories).toBe(150);
+    expect(Math.round(macrosForServings(entry, null, 1.5).calories)).toBe(151);
+  });
+
+  it("scales a saved food per serving, and rescales the entry itself when there is nothing to recompute from", () => {
+    const perServing = { calories: 370, proteinG: 40, carbsG: 0, fatG: 23 };
+    expect(macrosForServings({ servings: 1.5, calories: 555, proteinG: 60, carbsG: 0, fatG: 34.5 }, { perServing }, 2)).toEqual({ calories: 740, proteinG: 80, carbsG: 0, fatG: 46 });
+    expect(macrosForServings({ servings: 1.5, calories: 555, proteinG: 60, carbsG: 0, fatG: 34.5 }, null, 1)).toEqual({ calories: 370, proteinG: 40, carbsG: 0, fatG: 23 });
   });
 });

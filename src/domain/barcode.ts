@@ -2,7 +2,7 @@
  * Barcodes and the Open Food Facts product shape. Pure functions: the server fetches, this file
  * decides what a code is and what a product record means. Values are untrusted and clamped.
  */
-import { LIMITS, type Macros } from "./nutrition";
+import { LIMITS, rescaleEntry, scaleMacros, type Macros } from "./nutrition";
 
 /** EAN-8, UPC-A (12), EAN-13 or GTIN-14 digits with a valid GS1 check digit. */
 export function isValidEan(code: string): boolean {
@@ -136,4 +136,19 @@ export function macrosFor(per100: Macros, grams: number, servings: number): Macr
   const f = (grams / 100) * servings;
   const r = (n: number) => Math.round(n * 10) / 10;
   return { calories: Math.round(per100.calories * f), proteinG: r(per100.proteinG * f), carbsG: r(per100.carbsG * f), fatG: r(per100.fatG * f) };
+}
+
+/**
+ * What an entry is recomputed from when its servings change (S-32): a scanned product's or common
+ * food's per-100 g values and the grams one serving stands for, a saved food's own per-serving
+ * values, or nothing (the entry's own totals are rescaled). The server saves with it and the edit
+ * sheet previews with it, so the preview is always the number that gets saved (E-18).
+ */
+export type ServingBasis = { per100: Macros; grams: number } | { perServing: Macros } | null;
+
+/** An entry's macros at `servings`, from its basis (see `ServingBasis`). */
+export function macrosForServings(entry: Macros & { servings: number }, basis: ServingBasis, servings: number): Macros {
+  if (basis && "per100" in basis) return macrosFor(basis.per100, basis.grams, servings);
+  if (basis && "perServing" in basis) return scaleMacros(basis.perServing, servings);
+  return rescaleEntry(entry, entry.servings, servings);
 }

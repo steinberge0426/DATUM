@@ -146,9 +146,16 @@ describe("common foods", () => {
     as(me.id);
     const A = await import("@/app/(app)/nutrition/actions");
     const [row] = await entries(me.id, "egg-whole-raw");
+    // The edit sheet previews from the same basis the save uses (QA E-18).
+    const { getNutritionDay } = await import("@/server/services/nutrition");
+    const { macrosForServings } = await import("@/domain/barcode");
+    const view = (await getNutritionDay(me.id, row.date)).meals.flatMap((m) => m.entries).find((e) => e.id === row.id)!;
+    expect(view.basis).toMatchObject({ grams: 50 });
+    const preview = macrosForServings(view, view.basis, 2);
     expect(await A.updateEntryServingsAction({ entryId: row.id, servings: 2 })).toMatchObject({ ok: true });
     const [edited] = await entries(me.id, "egg-whole-raw");
     expect(edited).toMatchObject({ servings: 2, calories: 143, proteinG: 12.6, fatG: 9.5 });
+    expect(edited).toMatchObject(preview);
 
     const { addDays } = await import("@/domain/dates");
     const tomorrow = addDays(today, 1);

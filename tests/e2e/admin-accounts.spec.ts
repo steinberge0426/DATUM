@@ -53,12 +53,16 @@ test("admins see every account; members and coaches are refused", async ({ page,
   await expect(admin.getByRole("heading", { level: 1, name: "Accounts" })).toBeVisible();
   const list = admin.getByRole("region", { name: "Accounts" }).or(admin.locator('[aria-label="Accounts"]'));
   // Newest first: the coach signed up after the member.
+  // Earlier runs leave accounts with the same names in the database, so every check is scoped to
+  // this run's rows (by position, then by email).
   const items = list.getByRole("listitem");
   await expect(items.nth(0)).toContainText("Coach Check");
-  await expect(admin.getByRole("combobox", { name: "Role for Coach Check" })).toHaveValue("coach");
+  await expect(items.nth(0)).toContainText(coachEmail);
+  await expect(items.nth(0).getByRole("combobox", { name: "Role for Coach Check" })).toHaveValue("coach");
   await expect(items.nth(1)).toContainText("Accounts Check");
   await expect(items.nth(1)).toContainText(memberEmail);
-  await expect(admin.getByRole("combobox", { name: "Role for Accounts Check" })).toHaveValue("user");
+  await expect(items.nth(1).getByRole("combobox", { name: "Role for Accounts Check" })).toHaveValue("user");
+  const memberRole = items.filter({ hasText: memberEmail }).getByRole("combobox", { name: "Role for Accounts Check" });
   const dir = path.resolve("test-results/admin-accounts");
   await admin.screenshot({ path: path.join(dir, `${testInfo.project.name}-list.png`), fullPage: true });
 
@@ -75,13 +79,13 @@ test("admins see every account; members and coaches are refused", async ({ page,
   // Role changes: the admin makes the member a coach. It sticks after a reload and the member can
   // open Admin straight away (the role is read on every request). Their own row has no picker.
   await admin.goto("/admin/accounts");
-  await admin.getByRole("combobox", { name: "Role for Accounts Check" }).selectOption("coach");
+  await memberRole.selectOption("coach");
   await expect(admin.getByText("Accounts Check is now a coach.")).toBeVisible();
   await admin.reload();
-  await expect(admin.getByRole("combobox", { name: "Role for Accounts Check" })).toHaveValue("coach");
+  await expect(memberRole).toHaveValue("coach");
   await page.goto("/admin");
   await expect(page.getByRole("navigation", { name: "Admin sections" })).toBeVisible();
-  await admin.getByRole("combobox", { name: "Role for Accounts Check" }).selectOption("user");
+  await memberRole.selectOption("user");
   await expect(admin.getByText("Accounts Check is now a member.")).toBeVisible();
   await page.goto("/admin");
   await expect(page.getByText("Page not found")).toBeVisible({ timeout: 15_000 });

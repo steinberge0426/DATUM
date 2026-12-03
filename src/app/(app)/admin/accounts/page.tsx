@@ -15,8 +15,9 @@ import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = { title: "Accounts · Admin" };
 
-/* Table layout from 1400 px: below that (laptops with the side rail included) the columns plus the role menu do not fit. */
-const COLS = "min-[1400px]:grid-cols-[minmax(130px,1.3fr)_minmax(170px,1.6fr)_6.5rem_5rem_minmax(110px,1.2fr)_5rem_7rem_7.5rem]";
+/* Table layout from 1400 px: below that (laptops with the side rail included) the columns plus the role menu do not fit.
+ * The email column gets the largest share so typical addresses stay on one line. */
+const COLS = "min-[1400px]:grid-cols-[minmax(120px,1fr)_minmax(180px,2fr)_6.5rem_5rem_minmax(110px,1fr)_5rem_7rem_7.5rem]";
 const ROLE_LABEL = { admin: "Admin", coach: "Coach", user: "Member" } as const;
 
 export default function AdminAccountsPage(props: PageProps<"/admin/accounts">) {

@@ -151,6 +151,43 @@ V-28, V-31, V-33, V-35 and V-38 are already cited in code comments. The others h
 - **Fix:** New `nameLines()` in `src/lib/format.ts`. When every word of one half is in the other, only the longer half is shown; "Upper A — Bench" still stacks as two lines. Used by the home, summary and picker headlines. Unit tests are in `tests/unit/set-format.test.ts`. `ppl-to-531.spec.ts` now expects "Overhead press".
 - **Status:** Fixed + retested (unit; journey rerun in the gate).
 
+## V-48 — Accounts: the role menu ran past the table at 1280 px
+- **Severity:** Low
+- **Page + widths:** `/admin/accounts` at 1280×800 (table layout, side rail open)
+- **What is wrong:** The new Role menu (7.5 rem) made the eight columns wider than the card: the menu sat 120 px outside it (`metrics.json` overflowing, `select` at 1273–1393).
+- **Fix:** Slimmer column minimums, and the table layout starts at 1400 px; below that the one-line summary layout (as on tablets) is used.
+- **Status:** Fixed (round 3). Browser retest 2026-12-03 (dev server :3100): `admin-accounts` clean at all ten sizes; 1280×800 shows the summary rows with the Role menu inside the card, 1440×900 the table with the menu inside the last column. `admin-accounts.spec.ts` passes on mobile and desktop (see V-52 for the email column).
+
+## V-49 — Recipes: the "Nutrition" back link was 14 px tall
+- **Severity:** Low
+- **Page + widths:** `/nutrition/recipes`, every width
+- **Fix:** The eyebrow link gets the full 44 px tap area (`-my-3.5 inline-block py-3.5`), like the scan screen's links.
+- **Browser retest (round 3, 2026-12-03, dev server :3100):** still short: `metrics.json` measured the link at 48 × 42 px at every touch width (the eyebrow's line is 14 px, so 14 + 2 × 14 = 42). Now `-my-4 inline-block py-4` (14 + 32 = 46 px, layout unchanged by the negative margin); the rerun reports no small targets on `recipes`.
+- **Status:** Fixed + retested in the browser (round 3).
+
+## V-50 — Recipe editor rows sat on the 44 px limit
+- **Severity:** Cosmetic
+- **Page + widths:** `/nutrition/recipes/[id]`, phones
+- **Fix:** `min-h-12` on the food rows.
+- **Status:** Fixed (round 3). Browser retest 2026-12-03: `recipe-detail` clean at all ten sizes (no small targets, no overflow, no console errors).
+
+## V-51 — The "Workout in progress" bar repeated the day name and cut off the time on phones
+- **Severity:** Low
+- **Page + widths:** every app page with a workout open (V-23 bar), 375–430 px; the name also at desktop widths
+- **What is wrong:** The bar printed the raw workout name, "Bench — Bench press", where the Workout tab and Home print "Bench press" (V-47's `nameLines()`), and its one line truncated at the end, so on a 390 px phone it read "Bench — Bench press in progres…" and the time was never visible.
+- **Evidence:** `test-results/visual/390x844/progress.top.png`, `1440x900/progress.top.png` (first capture of this retest).
+- **Fix:** `src/components/shell/resume-bar.tsx`: the name goes through `nameLines()`; below 640 px the name and "In progress · 23 min" stack on two lines (inside the 44 px Resume button's height, so the bar is no taller), from 640 px one line where the name, not the time, is shortened.
+- **Status:** Fixed + retested (screenshots, `resume-bar.spec.ts` on mobile, desktop and mobile-webkit).
+
+## V-52 — Accounts table: email addresses broke mid-word at 1440 px
+- **Severity:** Cosmetic
+- **Page + widths:** `/admin/accounts`, 1400 px and up (table layout)
+- **What is wrong:** The email column had the same share as the name and program columns (1.6 fr of 4.1), about 190 px at 1440, so most addresses wrapped anywhere ("qa+visual+…@da / tum.test", "r2- / attacker+…") while "Program" had room to spare.
+- **Fix:** Columns `minmax(120px,1fr) minmax(180px,2fr) … minmax(110px,1fr) …`: the email column gets the largest share (about 245 px at 1440); the minimums still fit at 1400 px.
+- **Status:** Fixed + retested (screenshot, `admin-accounts.spec.ts`).
+
+Screenshot check of the round-3 merge (common foods, recipes, six new programs, Accounts role menu) at all ten sizes on a production build: no horizontal overflow, no console errors, no failed requests, no off-token colours. The add-food sheet's "Save as a food" checkbox was flagged at 20 px but sits inside a 44 px label, so it is not a finding.
+
 ---
 
 ## V-1 — Admin exercise editor overflows the viewport on laptop widths
@@ -336,7 +373,8 @@ V-28, V-31, V-33, V-35 and V-38 are already cited in code comments. The others h
 - **What is wrong:** A lifter with an open session cannot see the picker / schedule or start a different day without finishing or discarding first; the dock's WORKOUT tab and the home card both lead to the same place.
 - **Evidence:** `test-results/visual/390x844/workout-picker.top.png` (identical to `workout-open.top.png`)
 - **Recommended fix:** `src/app/(app)/workout/page.tsx` — render the picker with a "Workout in progress — Resume" card at the top instead of `redirect()`.
-- **Status:** Open (product decision)
+- **Fix (round 3):** `/workout` no longer redirects. With a workout open it shows a "Resume workout" card above the plan; the plan cards say "Finish or discard the workout in progress to start this one." instead of a Start button (starting would only reopen the open workout). Every other app page except Home carries a sticky "Workout in progress · <name> · 23 min · Resume" bar (`src/components/shell/resume-bar.tsx`, fed by `getActiveWorkout()` in the app layout). Test: `tests/e2e/resume-bar.spec.ts`.
+- **Status:** Fixed (round 3, owner decision: yes). Browser retest 2026-12-03 (own dev server on :3100, own database, Playwright mobile = iPhone 13 Chromium, desktop = 1440 Chromium): `resume-bar.spec.ts` passes on mobile, desktop and mobile-webkit (no bar without a workout; bar on /progress, /programs, /nutrition, /history; Resume opens the workout; no bar on Home or /workout; /workout stays put with one Resume card, no Start buttons and the "Finish or discard…" line; finishing removes the bar). `mobile-ux.spec.ts` passes on mobile and mobile-webkit (skips on desktop by design). Screenshots at ten sizes: the bar shows on /progress and /programs for the demo's open workout, /workout shows the Resume card over the plan, no overflow or console errors. The bar's name and phone layout were fixed on the way (V-51).
 
 ## V-24 — Phone tab order visits the dock before the page content
 - **Severity:** Low
