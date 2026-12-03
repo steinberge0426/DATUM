@@ -336,6 +336,8 @@ export const programs = sqliteTable(
       .notNull()
       .default("commercial_gym"),
     coachId: text("coach_id").references(() => coaches.id, { onDelete: "set null" }),
+    /** Who the method comes from, shown as "Based on …" with a not-affiliated note. */
+    basedOn: text("based_on"),
     imageUrl: text("image_url"),
     accent: text("accent"), // optional cover tint (hex)
     status: text("status", { enum: ["draft", "published", "archived"] }).notNull().default("draft"),

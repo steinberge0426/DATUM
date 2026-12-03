@@ -287,7 +287,18 @@ function FoundCard({
   return (
     <form onSubmit={submit} noValidate aria-labelledby="found-title" className="mx-5 mt-[18px] overflow-hidden rounded-soft border border-line bg-surface">
       <div className="px-3.5 pt-3.5">
-        <p className="text-meta text-ink-2">{food.brand ? `${food.brand}, from Open Food Facts` : "From Open Food Facts"}</p>
+        {/* The Open Database License asks for visible credit wherever the data is shown. */}
+        <p className="text-meta text-ink-2">
+          {food.brand ? `${food.brand}, from ` : "From "}
+          <a href="https://world.openfoodfacts.org/" target="_blank" rel="noreferrer" className="-my-3 inline-block py-3 underline underline-offset-2 hover:text-ink">
+            Open Food Facts
+          </a>
+          {" ("}
+          <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noreferrer" className="-my-3 inline-block py-3 underline underline-offset-2 hover:text-ink">
+            Open Database License
+          </a>
+          )
+        </p>
         <h2 id="found-title" className="mt-1.5 text-[20px] font-extrabold leading-[1.2] text-ink">
           {food.name}
         </h2>

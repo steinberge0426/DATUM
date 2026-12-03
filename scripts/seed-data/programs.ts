@@ -47,6 +47,8 @@ export type ProgramTemplate = {
   name: string;
   tagline: string;
   description: string;
+  /** Shown as "Based on …" with a note that DATUM is not affiliated with the people named. */
+  basedOn?: string;
   goal: Goal;
   difficulty: Experience;
   durationWeeks: number;
@@ -775,6 +777,7 @@ export const PROGRAMS: ProgramTemplate[] = [
   {
     slug: "first-barbell",
     name: "First Barbell",
+    basedOn: "the novice program in Mark Rippetoe's Starting Strength",
     tagline: "Three full-body workouts a week. Add weight every time you earn it.",
     description:
       "Modelled on the novice program Mark Rippetoe's Starting Strength made standard: two alternating workouts, A and B, built on the squat, bench press, overhead press, deadlift and row, mostly three sets of five. When every rep of every set is clean, the next workout adds weight automatically. When it stops going up, DATUM holds the load or backs off for you. Full-body training three times a week gives each lift plenty of practice, which is what a first year under the bar needs most.",
@@ -794,6 +797,7 @@ export const PROGRAMS: ProgramTemplate[] = [
   {
     slug: "texas-method",
     name: "Texas Method",
+    basedOn: "the Texas Method by Glenn Pendlay and Mark Rippetoe",
     tagline: "A hard Monday, an easy Wednesday and a new best every Friday.",
     description:
       "The intermediate program Glenn Pendlay and Mark Rippetoe built for lifters who can no longer add weight every workout. Monday is volume: five sets of five on the squat and a press, a notch below Friday's best, plus one heavy set of deadlifts. Wednesday is light: two easy sets of squats, the other press, pull-ups and back work. Friday is the test: one set of five heavier than last week on the squat and the press, then power cleans. Bench and overhead press swap roles each week. Every sixth week is easy, and week 12 is for new bests.",
@@ -817,7 +821,8 @@ export const PROGRAMS: ProgramTemplate[] = [
   },
   {
     slug: "five-three-one",
-    name: "5/3/1 Boring But Big",
+    name: "Waves and Volume",
+    basedOn: "Jim Wendler's 5/3/1 and its Boring But Big template",
     tagline: "Three waves of fives, threes and heavy singles, then five sets of ten.",
     description:
       "Jim Wendler's 5/3/1 with his Boring But Big template. One main lift a day: press, deadlift, bench, squat. Three working sets a week at rising percentages of a conservative training weight (90% of your best), and the last set is as many clean reps as you can. A strong last set raises your estimated max, so the next cycle loads up on its own. After the main work, five sets of ten of the opposite lift at half the training weight, then one pull and some core. Every fourth week is easy. Week 12 tests the training weight.",
@@ -881,7 +886,8 @@ export const PROGRAMS: ProgramTemplate[] = [
   },
   {
     slug: "sheiko-block",
-    name: "Sheiko Block",
+    name: "Russian Volume Block",
+    basedOn: "Boris Sheiko's numbered routines",
     tagline: "Lots of moderate sets, three days a week, and the lifts every week.",
     description:
       "Modelled on Boris Sheiko's numbered routines (#29 to #32) for powerlifters. Bench press every training day, squats twice a week and deadlifts once, nearly all of it at 70 to 85% of your estimated max for sets of two to five. No set goes to failure. Weeks 1 to 4 prepare, 5 to 8 carry the most volume, 9 to 11 bring the weights up to 90% and cut the sets, and week 12 works up to a heavy single on each lift. Rest is short for the ramps and long for the heavy sets.",
@@ -940,6 +946,7 @@ export const PROGRAMS: ProgramTemplate[] = [
   {
     slug: "conjugate",
     name: "Conjugate",
+    basedOn: "Louie Simmons's conjugate method at Westside Barbell",
     tagline: "Two heavy days, two fast days, a new top lift every week.",
     description:
       "The Westside Barbell template Louie Simmons made famous. Monday and Wednesday are heavy: work up to one heavy single on a lift that changes every week (box squat, deadlift, good morning; bench press, close-grip bench and floor press), then four or five hard accessory exercises for the muscles that fail first. Friday and Saturday are fast: many short sets of box squats and bench presses at half to 60% of your estimated max, every rep as quick as you can move it, in three-week waves. There are no easy weeks. The rotation keeps the heavy days fresh and the waves reset the speed work.",
@@ -964,6 +971,7 @@ export const PROGRAMS: ProgramTemplate[] = [
   {
     slug: "push-pull-legs",
     name: "Push Pull Legs",
+    basedOn: "the push, pull, legs split Hunter Labrada describes",
     tagline: "Six days a week, every muscle twice, two versions of every day.",
     description:
       "A split many IFBB pros run in the off-season: push, pull, legs, repeat, with each day in two versions so the week covers every angle. Hunter Labrada describes his as push A, pull A, legs A, a day off, then push B, pull B, legs B. Compound lifts open each day for 6–10 reps, machines and cables finish it for 12–15, and effort climbs from three reps in reserve to one across seven weeks. Week 8 is easy. For lifters with a year or more of steady training who can recover from six days.",
@@ -1007,7 +1015,8 @@ export const PROGRAMS: ProgramTemplate[] = [
   },
   {
     slug: "olympia-split",
-    name: "Olympia Split",
+    name: "Body Part Split",
+    basedOn: "Jay Cutler's split and Hany Rambod's FST-7",
     tagline: "One body part a day, finished with seven sets and short rests.",
     description:
       "Jay Cutler's one-muscle-a-day split: chest, arms, back, a day off, shoulders, legs, a day off. Heavy compound work first for 8–10 reps, then machines and cables, and every day ends the way Hany Rambod's FST-7 (built for Phil Heath) does: seven sets of 8–12 on one isolation exercise with only 40 seconds between sets, to pump the muscle full. Effort climbs over seven weeks and week 8 is easy. For experienced lifters who recover well and like long, focused workouts.",
@@ -1046,7 +1055,8 @@ export const PROGRAMS: ProgramTemplate[] = [
   },
   {
     slug: "blood-and-guts",
-    name: "Blood and Guts",
+    name: "One Hard Set",
+    basedOn: "Dorian Yates's one-set training",
     tagline: "Warm up, then one all-out set. Four days a week.",
     description:
       "Dorian Yates's way: each muscle once a week, every exercise warmed up over one or two lighter sets and then taken through one working set to failure, with a spotter for a forced rep or two when you have one. Few sets, heavy loads, long rests and slow lowering. Chest and biceps on Monday, back on Tuesday, shoulders and triceps on Thursday, legs on Friday. Weeks 1 to 3 stop one rep short while you learn the pace, weeks 4 to 7 go all out, and week 8 is easy. For experienced lifters who can push a set to true failure safely.",
@@ -1082,6 +1092,7 @@ export const PROGRAMS: ProgramTemplate[] = [
   {
     slug: "strongman-base",
     name: "Strongman Base",
+    basedOn: "strongman programming as coaches like Matt Mills write it",
     tagline: "Squat, press and pull days, then a day of carrying, loading and pressing the log.",
     description:
       "The four-day week strongman coaches like Matt Mills write for competitors who train in a normal gym most of the week: a squat day, an overhead day, a deadlift and back day, and an events day with the log, the yoke, farmer's handles, a sandbag and stones. Events rotate between moderate, heavy and fast weeks so the yoke is never heavy two weeks running. Strength work runs in three blocks with easy weeks at 4 and 8, and week 12 tests the lifts. You need a gym with strongman gear for the events day.",
@@ -1167,6 +1178,7 @@ export const PROGRAMS: ProgramTemplate[] = [
   {
     slug: "power-and-size",
     name: "Power and Size",
+    basedOn: "Layne Norton's PHAT",
     tagline: "Two heavy days and three high-rep days. Every muscle twice a week.",
     description:
       "Modelled on Layne Norton's PHAT (Power Hypertrophy Adaptive Training), as he publishes it. Monday and Tuesday are heavy: rows, a press and squats for sets of three to five with long rests, then assistance work for six to ten. Thursday to Saturday train back and shoulders, legs, then chest and arms for eight to twenty reps with short rests, each opening with six fast triples on that week's heavy lift. The volume is his: about twenty sets a week for back and legs. No set goes to failure in the first three weeks; after that the last set of each exercise on the high-rep days does. The heavy lifts change every three weeks, and week 12 is a deload at about two thirds of your usual weights.",
@@ -1193,6 +1205,7 @@ export const PROGRAMS: ProgramTemplate[] = [
   {
     slug: "upper-lower-push-pull",
     name: "Upper Lower Push Pull",
+    basedOn: "Eric Helms's Muscle and Strength Pyramid: Training",
     tagline: "Strength first in the week, then a lower, a push and a pull day.",
     description:
       "Modelled on the intermediate bodybuilding program in Eric Helms's Muscle and Strength Pyramid: Training. Monday and Tuesday are lower and upper strength days, with squats, deadlifts, bench press and rows for sets of three to six. Thursday to Saturday are a lower day, a push day and a pull day for six to fifteen reps. The first set of each exercise stops two reps short of failure and sets the weight for the rest, and the weight goes up once that first set reaches the top of its range. That puts most muscles at ten to twenty hard sets a week. Week 10 is a deload: fewer sets, the same weights.",
@@ -1249,6 +1262,7 @@ export const PROGRAMS: ProgramTemplate[] = [
   {
     slug: "volume-ramp",
     name: "Six-Day Volume Ramp",
+    basedOn: "Mike Israetel's volume landmarks (Renaissance Periodization)",
     tagline: "Every muscle three times a week, a few more sets each week, then a deload.",
     description:
       "Modelled on the volume landmarks Mike Israetel teaches at Renaissance Periodization. Each muscle starts at the least work that still makes it grow, gains sets every week for five weeks up to about the most it can recover from, then drops to maintenance for a deload week. The weekly sets per muscle come from RP's own tables: chest climbs from 6 to 16, back from 10 to 20, side delts from 8 to 24. Effort rises with the sets, from three reps in reserve in week 1 to the last clean rep in week 5. Upper and lower days alternate Monday to Saturday, so every muscle trains three times a week in short sessions. Two six-week blocks.",
@@ -1278,6 +1292,7 @@ export const PROGRAMS: ProgramTemplate[] = [
   {
     slug: "glute-focus",
     name: "Glute Focus",
+    basedOn: "Bret Contreras's five-day glute split",
     tagline: "Glutes three times a week, the upper body twice.",
     description:
       "Modelled on the five-day split Bret Contreras sets out for lifters who want the glutes to grow most. Monday is all glutes: hip thrusts, kickbacks, back extensions and two kinds of hip abduction. Wednesday is quads and glutes with squats, leg press and lunges, Friday hamstrings and glutes with deadlifts and curls. Tuesday trains chest, shoulders and triceps and Thursday back, rear delts and biceps. Sets and reps are his. Note that every muscle but the glutes trains once a week here; studies favour twice a week for most muscles. Effort climbs from two reps in reserve to one across seven weeks, and week 8 is easy.",
@@ -1335,6 +1350,7 @@ export const PROGRAMS: ProgramTemplate[] = [
   {
     slug: "beginner-split",
     name: "Beginner Split",
+    basedOn: "Evangelista and colleagues, 2021 (CC BY 4.0)",
     tagline: "Two workouts, each twice a week. Every set to the last rep you can do.",
     description:
       "The program from a 2021 study by Evangelista and colleagues (Einstein, São Paulo; used under CC BY 4.0), in which untrained men gained muscle and strength in eight weeks. Day A trains chest, shoulders and triceps; day B back, biceps and legs. Each is done twice a week, Monday and Thursday, Tuesday and Friday. Every exercise is four sets of eight to twelve, except squats and leg curls at eight sets, all taken to the last rep you can do with one minute's rest. That is sixteen sets per muscle a week. The study kept the rests short; most studies find longer rests a little better.",
@@ -1353,6 +1369,7 @@ export const PROGRAMS: ProgramTemplate[] = [
   {
     slug: "upper-lower-strength",
     name: "Upper Lower Strength",
+    basedOn: "Johnsen and van den Tillaar, 2021 (CC BY 4.0)",
     tagline: "Bench and squat twice a week, a little heavier every week.",
     description:
       "The program from a 2021 study by Johnsen and van den Tillaar (PeerJ; used under CC BY 4.0), in which trained men added about 13 kg to the squat and 8 kg to the bench in eight weeks. Two upper days open with the bench press and two lower days with the squat: six sets on the first day, five on the second. The loads climb from about 70% of your estimated max for sets of five to seven in week 1 to 90% for doubles in week 8. The rest of each day is three sets of eight to twelve, two reps short of failure. The study gave weekly ranges; DATUM spreads each week's range as a ramp across the sets.",

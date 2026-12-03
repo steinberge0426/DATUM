@@ -1,5 +1,5 @@
 /**
- * QA round 2: eight weeks on the Olympia Split (Mon/Tue/Wed/Fri/Sat): a five-day week with
+ * QA round 2: eight weeks on the Body Part Split (Mon/Tue/Wed/Fri/Sat): a five-day week with
  * two rest days, the seven-set finisher with 40 s rests, the week-5 effort change and the
  * Easy week 8 (two sets per lift, three on the finisher).
  */
@@ -10,7 +10,7 @@ const START = "2026-01-05"; // Monday
 
 const run = describeProgramRun({ slug: "olympia-split", email: "cutler@example.com", start: START, days: 56, startKg: CATALOGUE_START_KG });
 
-describe("Olympia Split: five days, FST-7 finishers", () => {
+describe("Body Part Split: five days, FST-7 finishers", () => {
   it("rests Thursday and Sunday; restTomorrow is true on Wednesday and Saturday only", () => {
     expect(run.log).toHaveLength(40);
     expect(run.log.map((l) => l.summary.restTomorrow)).toEqual(run.log.map((l) => l.day === 3 || l.day === 5));

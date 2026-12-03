@@ -1,5 +1,5 @@
 /**
- * QA round 2: twelve weeks on Sheiko Block (Mon/Wed/Fri). Every main-lift set is a percentage of
+ * QA round 2: twelve weeks on Russian Volume Block (Mon/Wed/Fri). Every main-lift set is a percentage of
  * the estimated max, including the two warm-up rows of each ramp; the dumbbell bench press is
  * done three times a week by double progression; weeks 9–11 intensify, week 12 works up to a
  * top single without a percentage.

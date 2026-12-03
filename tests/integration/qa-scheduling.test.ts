@@ -1,5 +1,5 @@
 /**
- * QA round 2: scheduling on the five- and six-day programs (Olympia Split Mon/Tue/Wed/Fri/Sat,
+ * QA round 2: scheduling on the five- and six-day programs (Body Part Split Mon/Tue/Wed/Fri/Sat,
  * Push Pull Legs Mon–Sat): a missed day and its make-up, two sessions in one day, a day done
  * twice, out of order and ahead of schedule, the week rollover; switching between two catalogue
  * programs, leaving and restarting without losing history; an admin edit of a shipped program
@@ -33,7 +33,7 @@ const T = () => import("@/server/services/today");
 const P = () => import("@/server/services/programs");
 const H = () => import("@/server/services/history");
 
-describe("Olympia Split (Mon/Tue/Wed/Fri/Sat): make-ups, a double day, a day done twice, ahead of schedule", () => {
+describe("Body Part Split (Mon/Tue/Wed/Fri/Sat): make-ups, a double day, a day done twice, ahead of schedule", () => {
   let user: { id: string };
   let e: string;
 
@@ -201,7 +201,7 @@ describe("switching between catalogue programs, leaving and restarting", () => {
     expect(t.nextUp).toMatchObject({ weekNumber: 1, dayNumber: 1, date: d(7) });
     expect(t.snapshot.workoutsCompleted).toBe(2);
     const list = await (await H()).listWorkouts(user.id, { timezone: "UTC", limit: 10 });
-    expect(list.items.map((w) => [w.programName, w.weekNumber, w.dayNumber])).toEqual([["5/3/1 Boring But Big", 1, 2], ["5/3/1 Boring But Big", 1, 1]]);
+    expect(list.items.map((w) => [w.programName, w.weekNumber, w.dayNumber])).toEqual([["Waves and Volume", 1, 2], ["Waves and Volume", 1, 1]]);
     // The deadlift's history follows the lift into the new program: "previous" and the recommendation know it.
     setClock(d(10)); // Thursday of Strongman week 1: Pull day.
     t = await getToday(user.id);

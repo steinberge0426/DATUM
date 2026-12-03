@@ -17,6 +17,7 @@ export type MetaValues = {
   slug: string;
   tagline: string;
   description: string;
+  basedOn: string;
   goal: (typeof GOALS)[number];
   difficulty: (typeof LEVELS)[number];
   daysPerWeek: number;
@@ -96,6 +97,7 @@ export function ProgramMetaForm({
     slug: v.slug,
     tagline: v.tagline,
     description: v.description,
+    basedOn: v.basedOn,
     goal: v.goal,
     difficulty: v.difficulty,
     daysPerWeek: v.daysPerWeek,
@@ -161,6 +163,15 @@ export function ProgramMetaForm({
         </Field>
         <Field label="Description" htmlFor="pm-desc" error={errors.description} className="sm:col-span-2">
           <Textarea id="pm-desc" value={v.description} onChange={(e) => set("description", e.target.value)} rows={3} maxLength={4000} className={cn(denseArea, "min-h-16")} />
+        </Field>
+        <Field
+          label="Based on"
+          htmlFor="pm-based"
+          error={errors.basedOn}
+          className="sm:col-span-2"
+          hint="Who the method comes from, for example Jim Wendler’s 5/3/1. Shown with a note that DATUM is not affiliated with them."
+        >
+          <Input id="pm-based" value={v.basedOn} onChange={(e) => set("basedOn", e.target.value)} maxLength={160} className={dense} />
         </Field>
       </fieldset>
 

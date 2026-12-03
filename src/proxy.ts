@@ -7,7 +7,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 const SESSION_COOKIE = "datum_session";
 // /dev/mail is deliberately not public: it lists live tokens, so it needs a session (and the page needs admin).
-const PUBLIC_PREFIXES = ["/login", "/signup", "/forgot-password", "/reset-password", "/verify-email", "/offline", "/api/cron"];
+const PUBLIC_PREFIXES = ["/login", "/signup", "/forgot-password", "/reset-password", "/verify-email", "/offline", "/api/cron", "/privacy", "/terms", "/credits"];
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;

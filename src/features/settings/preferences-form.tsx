@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, useTransition } from "react";
+import Link from "next/link";
 import { Check, CloudOff, Loader2 } from "lucide-react";
 import { Card } from "@/components/ui/primitives";
 import { Input, Select } from "@/components/ui/form";
@@ -231,6 +232,19 @@ export function PreferencesForm({ initial, timezones }: { initial: PreferencesIn
               { value: "public", title: "Public", description: "Anyone with the link can see it." },
             ]}
           />
+        </Row>
+        <Row title="Policies" description="How DATUM handles your data, the rules and the health note, and where the food data and code come from.">
+          <span className="flex flex-wrap gap-x-4 text-[13px]">
+            <Link href="/privacy" className="inline-flex h-11 items-center text-ink underline underline-offset-2 hover:text-signal lg:h-9">
+              Privacy
+            </Link>
+            <Link href="/terms" className="inline-flex h-11 items-center text-ink underline underline-offset-2 hover:text-signal lg:h-9">
+              Terms
+            </Link>
+            <Link href="/credits" className="inline-flex h-11 items-center text-ink underline underline-offset-2 hover:text-signal lg:h-9">
+              Data &amp; credits
+            </Link>
+          </span>
         </Row>
       </Group>
     </div>

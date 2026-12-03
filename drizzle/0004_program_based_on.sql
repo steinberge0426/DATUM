@@ -1,0 +1,1 @@
+ALTER TABLE `programs` ADD `based_on` text;

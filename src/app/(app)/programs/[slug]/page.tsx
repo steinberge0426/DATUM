@@ -199,6 +199,21 @@ async function Detail({ params, searchParams }: { params: PageProps<"/programs/[
               </div>
             </section>
           ) : null}
+
+          {/* Credit where the method comes from, and the health note (see docs/LEGAL_REVIEW.md). */}
+          <section aria-label="About this program" className="mt-[26px] border-t border-line-faint pt-4 text-[12px] leading-[1.5] text-ink-3">
+            {p.basedOn ? (
+              <p>
+                <span className="text-ink-2">Based on {p.basedOn}.</span> DATUM is not affiliated with or endorsed by the people or organisations named here.
+              </p>
+            ) : null}
+            <p className={p.basedOn ? "mt-2" : undefined}>
+              General training information, not medical advice. Check with a doctor before you start if you have an injury, a health condition or are pregnant, and stop if something hurts.{" "}
+              <Link href="/terms#health" className="-my-3 inline-block py-3 text-ink-2 underline underline-offset-2 hover:text-ink">
+                Health note
+              </Link>
+            </p>
+          </section>
         </div>
       </div>
     </div>

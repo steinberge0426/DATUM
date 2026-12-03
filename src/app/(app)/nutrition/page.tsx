@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { db } from "@/server/db";
 import { profiles } from "@/server/db/schema";
@@ -95,6 +96,16 @@ async function Nutrition({ searchParams }: { searchParams: PageProps<"/nutrition
           />
         </div>
       </div>
+      <p className="mt-8 border-t border-line-faint pt-4 text-[12px] leading-[1.5] text-ink-3">
+        Targets and food values are estimates, not medical or dietary advice. Food data from USDA FoodData Central and Open Food Facts.{" "}
+        <Link href="/credits" className="-my-3 inline-block py-3 text-ink-2 underline underline-offset-2 hover:text-ink">
+          Data &amp; credits
+        </Link>
+        {" · "}
+        <Link href="/terms#health" className="-my-3 inline-block py-3 text-ink-2 underline underline-offset-2 hover:text-ink">
+          Health note
+        </Link>
+      </p>
     </div>
   );
 }
