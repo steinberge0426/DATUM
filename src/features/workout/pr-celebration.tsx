@@ -13,7 +13,7 @@ export function PrCelebration({ c, onClose }: { c: Celebration; onClose: () => v
       <div className="mt-4 flex items-end justify-between gap-4 border-t border-line pt-3.5">
         {c.e1rm ? (
           <div>
-            <p className="text-label text-ink-2">Estimated 1RM</p>
+            <p className="text-label text-ink-2">Estimated 1-rep max</p>
             <p className="mt-1.5 font-condensed text-[32px] font-black leading-[0.9] tnum">{c.e1rm}</p>
           </div>
         ) : (

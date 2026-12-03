@@ -52,7 +52,8 @@ async function Library({ searchParams }: { searchParams: PageProps<"/exercises">
   return (
     <div>
       <ExerciseFilters initial={{ q, muscle, equipment, source }} muscles={MUSCLE_OPTIONS} equipment={EQUIPMENT_OPTIONS} />
-      <p className="mb-3.5 mt-5 text-meta text-ink-2 tnum" aria-live="polite">
+      {/* The filters end in a reserved 24 px status row ("Searching…"), so only a small gap here. */}
+      <p className="mb-3.5 mt-1 text-meta text-ink-2 tnum" aria-live="polite">
         {results.length} {filtered ? "result" : "exercise"}
         {results.length === 1 ? "" : "s"}
         {q ? (

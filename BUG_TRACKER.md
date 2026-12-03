@@ -2,12 +2,12 @@
 
 Generated from `tests/qa/findings-*.md` by `scripts/qa/bug-tracker.mjs` on 2026-12-03. Each entry's full record (steps, evidence, root cause, fix) is in its findings file; the ID prefix says which: S = services/engine, E = end-to-end journeys, X = security/API, V = visual/responsive.
 
-**106 findings** — 77 fixed and retested, 2 partially fixed, 25 open, 0 blocked.
+**106 findings** — 78 fixed and retested, 1 partially fixed, 25 open, 0 blocked.
 
 | By severity | Total | Fixed | Open |
 |---|---:|---:|---:|
 | High | 12 | 12 | 0 |
-| Medium | 33 | 32 | 1 |
+| Medium | 33 | 33 | 0 |
 | Medium-Low | 2 | 2 | 0 |
 | Low | 42 | 26 | 16 |
 | Cosmetic | 13 | 5 | 8 |
@@ -58,7 +58,7 @@ Generated from `tests/qa/findings-*.md` by `scripts/qa/bug-tracker.mjs` on 2026-
 | V-9 | Medium | "WARM-UP" chip breaks into two lines in history set tables |  | Fixed, retested |
 | V-10 | Medium | Set inputs write to the server on every blur, even with no edit; on phones Tab out of a field lands on nothing |  | Fixed, retested |
 | X-1 | Medium | Open redirect after login via ?next= with a tab/newline character | src/app/(auth)/actions.ts → safeNext() | Fixed, retested |
-| X-2 | Medium | Rate limiting keyed on the client-controlled X-Forwarded-For; no per-account login throttle | src/app/(auth)/actions.ts → clientKey(), loginAction, signupAction, forgotPasswordAction | Partially fixed |
+| X-2 | Medium | Rate limiting keyed on the client-controlled X-Forwarded-For; no per-account login throttle | src/app/(auth)/actions.ts → clientKey(), loginAction, signupAction, forgotPasswordAction | Fixed, retested |
 | X-3 | Medium | Changing the password did not sign out other devices | src/app/(app)/settings/actions.ts → changePasswordAction; src/server/auth/session.ts | Fixed, retested |
 | X-4 | Medium-Low | /api/sync returned 500 for out-of-range timestamps | src/app/api/sync/route.ts (zod schema), src/server/services/workouts.ts applyOps | Fixed, retested |
 | X-15 | Medium-Low | Program start date and body dates accepted impossible calendar days | src/app/(app)/programs/actions.ts startSchema.startDate (regex only), | Fixed, retested |

@@ -139,14 +139,14 @@ test("a week of Push Pull Legs with a make-up day, then a switch to 5/3/1 that k
     await page.goto("/");
     await expect(page.getByText("Starting soon", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Week 1 starts Monday/);
-    await expect(page.getByRole("heading", { level: 2, name: /Press\s*Overhead press/ })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: /^Overhead press$/ })).toBeVisible();
   });
 
   await test.step("Mon 19 Jan: 5/3/1 week 1, day 1 with percentage loads from the PPL e1RMs", async () => {
     await clock.set("2026-01-19T09:00:00Z");
     await page.goto("/");
     const today = page.getByRole("region", { name: "Today", exact: true });
-    await expect(today.getByRole("heading", { level: 1 })).toHaveText(/Press\s*Overhead press/);
+    await expect(today.getByRole("heading", { level: 1 })).toHaveText(/^Overhead press$/);
     await expect(today).toContainText("Week 1 of 12, day 1.");
     // Top set of the 5s wave: 85% of a 90% training max = 76.5% of the estimated max.
     const topOhp = pct(e1rmOhp, 76.5);
@@ -178,7 +178,7 @@ test("a week of Push Pull Legs with a make-up day, then a switch to 5/3/1 that k
     await page.goto("/");
     const today = page.getByRole("region", { name: "Today", exact: true });
     await expect(today).toContainText("Week 4 of 12, day 1.");
-    await expect(today.getByRole("heading", { level: 1 })).toHaveText(/Press\s*Overhead press/);
+    await expect(today.getByRole("heading", { level: 1 })).toHaveText(/^Overhead press$/);
     await startTodaysWorkout(page, OHP);
     const ohp = exerciseCard(page, OHP);
     // Light week: three sets of five at 40 / 50 / 60% of the training max, far from failure, one warm-up.

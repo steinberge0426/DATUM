@@ -337,7 +337,7 @@ function FoundCard({
             Number of servings
           </label>
           <span className="flex items-center gap-0.5">
-            <IconButton label="Fewer servings" size="sm" onClick={() => bump(-1)} disabled={(n ?? 1) <= 0.5}>
+            <IconButton label="Fewer servings" onClick={() => bump(-1)} disabled={(n ?? 1) <= 0.5}>
               <Minus className="size-4" />
             </IconButton>
             <input
@@ -349,10 +349,10 @@ function FoundCard({
               step="any"
               value={servings}
               onChange={(e) => setServings(e.target.value)}
-              className="h-10 w-14 rounded-soft bg-transparent text-center text-[14px] font-extrabold text-ink tnum outline-none focus-visible:bg-surface-3"
+              className="h-11 w-14 rounded-soft bg-transparent text-center text-[14px] font-extrabold text-ink tnum outline-none focus-visible:bg-surface-3"
               aria-invalid={n == null ? true : undefined}
             />
-            <IconButton label="More servings" size="sm" onClick={() => bump(1)} disabled={(n ?? 1) >= LIMITS.servings.max}>
+            <IconButton label="More servings" onClick={() => bump(1)} disabled={(n ?? 1) >= LIMITS.servings.max}>
               <Plus className="size-4" />
             </IconButton>
           </span>
@@ -372,11 +372,11 @@ function FoundCard({
         </Button>
         <p className="mt-2.5 text-center text-meta text-ink-2">
           Wrong product?{" "}
-          <Link href={searchHref} className="text-ink underline underline-offset-2">
+          <Link href={searchHref} className="-my-3.5 inline-block py-3.5 text-ink underline underline-offset-2">
             Search by name
           </Link>{" "}
           or{" "}
-          <button type="button" onClick={onScanAgain} className="text-ink underline underline-offset-2">
+          <button type="button" onClick={onScanAgain} className="-my-3.5 inline-block py-3.5 text-ink underline underline-offset-2">
             scan again
           </button>
         </p>

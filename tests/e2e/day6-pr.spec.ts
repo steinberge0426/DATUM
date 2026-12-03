@@ -45,7 +45,7 @@ test("beating a stored best is a PR everywhere, exactly once", async ({ page, cl
     await expect(banner).toBeVisible();
     await expect(banner).toContainText(BENCH);
     await expect(banner).toContainText("50 × 6");
-    await expect(banner).toContainText(/Estimated 1RM\s*60 kg/);
+    await expect(banner).toContainText(/Estimated 1-rep max\s*60 kg/);
     await expect(setsList(page, BENCH).getByText("Personal record")).toBeVisible();
     await clock.advance(90);
     await logSet(page, BENCH, 2, { reps: "6", rir: "1" });
@@ -139,5 +139,5 @@ test("dashboard PR and volume tiles follow the app clock", async ({ page, clock 
   // Monday's 3 × 40 × 5 (600 kg) is still inside the 7-day window on Friday, plus Friday's 50 × 6.
   await expect(page.getByText(/Lifted, 7 days\s*900\s*KG/)).toBeVisible();
   await page.goto("/progress/records");
-  await expect(page.locator("dl").first()).toContainText(/Last 90 d\s*1/);
+  await expect(page.locator("dl").first()).toContainText(/Last 90 days\s*1/);
 });

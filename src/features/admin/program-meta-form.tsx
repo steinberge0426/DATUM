@@ -244,7 +244,7 @@ export function ProgramMetaForm({
               aria-label="Pick accent colour"
               value={/^#[0-9a-fA-F]{6}$/.test(v.accent) ? v.accent : "#b8b8b8"}
               onChange={(e) => set("accent", e.target.value.toUpperCase())}
-              className="size-10 shrink-0 cursor-pointer rounded-soft border border-line bg-app p-[7px]"
+              className="size-11 shrink-0 cursor-pointer rounded-soft border border-line bg-app p-[7px]"
             />
             <Input id="pm-accent" value={v.accent} onChange={(e) => set("accent", e.target.value)} placeholder="#E8C547" maxLength={7} className={cn(dense, "tnum")} aria-invalid={!!errors.accent || undefined} />
           </div>

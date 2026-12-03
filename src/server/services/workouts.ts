@@ -1031,7 +1031,7 @@ export async function finishWorkout(userId: string, workoutId: string, opts: { n
         id: newId(),
         userId,
         kind: "personal_record",
-        title: celebrated.length === 1 ? `New ${r.exerciseName} PR` : `${celebrated.length} new personal records`,
+        title: celebrated.length === 1 ? `New ${r.exerciseName} record` : `${celebrated.length} new personal records`,
         detail:
           celebrated.length === 1
             ? `${r.weightKg ? `${formatWeight(r.weightKg, settings.units)} × ` : ""}${r.reps} — ${r.label}`
@@ -1046,8 +1046,9 @@ export async function finishWorkout(userId: string, workoutId: string, opts: { n
         id: newId(),
         userId,
         kind: "personal_record",
-        title: celebrated.length === 1 ? `New PR: ${celebrated[0].exerciseName}` : `${celebrated.length} new personal records`,
-        body: celebrated.map((c) => `${c.exerciseName} — ${c.label}`).join("\n"),
+        title: celebrated.length === 1 ? `New personal record: ${celebrated[0].exerciseName}` : `${celebrated.length} new personal records`,
+        // One sentence per record: the feed shows the body on one line, so a newline ran them together.
+        body: celebrated.map((c) => `${c.exerciseName}: ${c.label.toLowerCase()}.`).join(" "),
         href: `/workout/${workoutId}/summary`,
       });
     }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bestSet, formatDistance, setLabel } from "@/features/history/set-format";
+import { nameLines } from "@/lib/format";
 
 const set = (p: Partial<{ weightKg: number | null; reps: number | null; durationSec: number | null; distanceM: number | null; calories: number | null }>) => ({
   weightKg: null,
@@ -35,5 +36,19 @@ describe("bestSet picks last time's best in the exercise's own terms (S-30)", ()
   it("bodyweight work: added load first, then reps", () => {
     expect(bestSet([set({ reps: 12 }), set({ reps: 8, weightKg: 10 }), set({ reps: 10 })], "bodyweight_reps")).toMatchObject({ reps: 8, weightKg: 10 });
     expect(bestSet([], "duration")).toBeUndefined();
+  });
+});
+
+describe("nameLines", () => {
+  it("stacks two different halves", () => {
+    expect(nameLines("Upper A — Bench")).toEqual(["Upper A", "Bench"]);
+  });
+  it("shows a half once when the other already says it", () => {
+    expect(nameLines("Squat — Back Squat")).toEqual(["Back Squat"]);
+    expect(nameLines("Press — Overhead Press")).toEqual(["Overhead Press"]);
+    expect(nameLines("Bench Press — Bench")).toEqual(["Bench Press"]);
+  });
+  it("leaves plain names alone", () => {
+    expect(nameLines("Chest & Biceps")).toEqual(["Chest & Biceps"]);
   });
 });

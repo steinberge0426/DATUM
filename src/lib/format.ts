@@ -211,3 +211,23 @@ export const TECHNIQUE_PLAIN: Record<string, string> = {
   cluster: "cluster: small groups of reps with short rests",
   partials: "partial reps: the short range only",
 };
+
+/**
+ * A day name as display lines: "Upper A — Bench" stacks as two lines, but when one half already
+ * says the other ("Squat — Back Squat", "Press — Overhead Press") only the longer half is shown,
+ * so a headline never reads "SQUAT BACK SQUAT".
+ */
+export function nameLines(name: string): string[] {
+  const parts = name.split(" — ").map((p) => p.trim()).filter(Boolean);
+  if (parts.length !== 2) return parts.length ? parts : [name];
+  const [a, b] = parts;
+  const words = (s: string) => s.toLowerCase().split(/\s+/);
+  const within = (short: string, long: string) => {
+    const s = words(short);
+    const l = words(long);
+    return s.every((w) => l.includes(w));
+  };
+  if (within(a, b)) return [b];
+  if (within(b, a)) return [a];
+  return parts;
+}

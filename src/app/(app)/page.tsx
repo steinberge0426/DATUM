@@ -9,7 +9,7 @@ import { requireUser } from "@/server/auth/dal";
 import { getToday, type HeroLift, type TodayData } from "@/server/services/today";
 import { formatDateLabel } from "@/domain/dates";
 import { formatBodyweightValue, formatVolume, formatWeightValue, weightUnit, type UnitSystem } from "@/domain/units";
-import { relativeDayPhrase, timeAgo, workoutsDone } from "@/lib/format";
+import { nameLines, relativeDayPhrase, timeAgo, workoutsDone } from "@/lib/format";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader, Eyebrow, SectionHeading, Skeleton, Stat, StatCell, StatRow } from "@/components/ui/primitives";
 import { Pill, PillRow, RowList, SoftRow } from "@/components/ui/rows";
@@ -108,7 +108,7 @@ function DisplayDate({ text }: { text: string }) {
 
 /** "Upper A — Bench" stacks as two display lines, the way the boards set a workout name. */
 function DisplayName({ name }: { name: string }) {
-  const parts = name.split(" — ");
+  const parts = nameLines(name);
   return (
     <>
       {parts.map((p, i) => (

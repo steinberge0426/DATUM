@@ -56,7 +56,7 @@ async function Overview() {
             <h2 id="recent-title" className="text-label text-ink-2">
               Recently edited
             </h2>
-            <Link href="/admin/programs" className="inline-flex min-h-9 items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink hover:text-signal-soft">
+            <Link href="/admin/programs" className="inline-flex min-h-9 max-lg:min-h-11 items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink hover:text-signal-soft">
               All programs <ArrowRight className="size-3.5" aria-hidden />
             </Link>
           </div>

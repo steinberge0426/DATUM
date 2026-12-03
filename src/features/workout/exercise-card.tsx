@@ -70,6 +70,8 @@ export function ExerciseCard({
   const childKind = ex.technique === "drop_set" ? "drop" : ex.technique === "rest_pause" ? "rest_pause" : ex.technique === "myo_reps" ? "myo" : null;
   const [notesOpen, setNotesOpen] = useState(!!ex.notes);
   const showsReps = ["weight_reps", "bodyweight_reps", "reps"].includes(tracking);
+  // Nothing said twice: when the coach's note already says "as many reps as you can", the generic AMRAP line goes.
+  const noteSaysIt = ex.technique === "amrap" && /as many/i.test(ex.programNotes ?? "");
   // Holds, carries, intervals and bodyweight work: what the best set was last time, in its own terms.
   const prevBest = tracking === "weight_reps" ? undefined : bestSet(ex.previous?.sets.filter((s) => s.setType !== "warmup") ?? [], tracking);
   const prevBestText = prevBest ? lastTimeText(prevBest, tracking, units) : null;
@@ -125,7 +127,7 @@ export function ExerciseCard({
         </p>
         <div className="-mr-2.5 flex shrink-0 items-center gap-1">
           {!readOnly ? (
-            <Button variant="secondary" size="sm" className="h-10 gap-1.5 px-3 text-[11px]" icon={<ArrowLeftRight className="size-3.5" strokeWidth={2} />} onClick={onSubstitute} aria-label={`Substitute ${ex.exercise.name}`}>
+            <Button variant="secondary" size="sm" className="h-11 gap-1.5 px-3 text-[11px]" icon={<ArrowLeftRight className="size-3.5" strokeWidth={2} />} onClick={onSubstitute} aria-label={`Substitute ${ex.exercise.name}`}>
               Substitute
             </Button>
           ) : null}
@@ -225,7 +227,7 @@ export function ExerciseCard({
         </PillRow>
       ) : null}
 
-      {ex.technique !== "none" ? (
+      {ex.technique !== "none" && !noteSaysIt ? (
         <p className="mt-3 text-[13px] leading-[1.5] text-ink-2">
           <span className="font-extrabold text-signal-strong">{TECHNIQUE_LABEL[ex.technique]}: </span>
           {techniqueHint(ex)}

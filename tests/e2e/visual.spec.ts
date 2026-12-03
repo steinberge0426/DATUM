@@ -155,7 +155,13 @@ test.describe("visual capture", () => {
     await actx.close();
 
     // A new lifter: registered and onboarded (get stronger, intermediate, 4 days, commercial gym), nothing started.
-    const nctx = await browser.newContext({ baseURL: BASE_URL, colorScheme: "dark", viewport: { width: 390, height: 844 } });
+    // Its own client address, like the journeys' fixture: sign-ups are limited to 5 an hour per network.
+    const nctx = await browser.newContext({
+      baseURL: BASE_URL,
+      colorScheme: "dark",
+      viewport: { width: 390, height: 844 },
+      extraHTTPHeaders: { "x-forwarded-for": `10.77.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250) + 1}` },
+    });
     await pinClock(nctx);
     const npage = await nctx.newPage();
     await signUp(npage, { email: uniqueEmail("qa+visual"), name: "Jordan Reyes" });
@@ -390,6 +396,7 @@ function pageSpecs(): PageSpec[] {
     { name: "admin-programs", url: "/admin/programs", role: "admin" },
     { name: "admin-exercises", url: "/admin/exercises", role: "admin" },
     { name: "admin-program-new", url: "/admin/programs/new", role: "admin" },
+    { name: "admin-accounts", url: "/admin/accounts", role: "admin" },
   ];
   if (adminProgramId) specs.push({ name: "admin-program-builder", url: `/admin/programs/${adminProgramId}`, role: "admin" });
   if (adminExerciseId) specs.push({ name: "admin-exercise-detail", url: `/admin/exercises/${adminExerciseId}`, role: "admin" });

@@ -1,6 +1,9 @@
-@import "tailwindcss";
-/* Session worktrees under .claude/ are other copies of the app: never scan them for classes. */
-@source not "../../.claude";
+/*
+ * Scan only src/ for class names. Scanning the whole project also watched data/*.db-shm, which
+ * SQLite keeps locked: any CSS recompile while the database was busy crashed the dev compiler
+ * (os error 33), and session worktrees under .claude/ are other copies of the app anyway.
+ */
+@import "tailwindcss" source("..");
 
 /*
  * DATUM design tokens — gritty, premium, industrial, with plasma glow. Dark only.
@@ -182,6 +185,8 @@
   line-height: 0.86;
   text-transform: uppercase;
   letter-spacing: -0.005em;
+  /* The condensed space glyph reads as no space at all ("DECEMBER1", V-18): open it up a little. */
+  word-spacing: 0.12em;
 }
 
 /* Small label: 11px, bold, tracked, uppercase, secondary. Measurement names, units, column heads. */
@@ -265,26 +270,31 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 
 /*
  * The coach console keeps its dense desktop scale (40 px inputs, 32 px chips, 40 px icon buttons);
- * on a phone every control still has to reach the 44 px minimum the athlete pages use (QA V-14).
+ * on a phone or tablet every control still has to reach the 44 px minimum the athlete pages use (QA V-14).
  */
-@media (max-width: 767px) {
-  [data-admin] button,
-  [data-admin] select,
-  [data-admin] textarea,
-  [data-admin] summary,
-  [data-admin] [role="button"],
-  [data-admin] a[href],
-  [data-admin] input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]) {
-    min-height: 44px;
-  }
-  /* Breadcrumb and footnote links are inline text; give them a box so the minimum applies. */
-  [data-admin] a[href] {
-    display: inline-flex;
-    align-items: center;
-  }
-  /* Icon-only buttons (IconButton carries its label as a title). */
-  [data-admin] button[title] {
-    min-width: 44px;
+/* In the base layer so a control's own utilities still win: `hidden`, `grid` and `block` keep their display
+ * (unlayered, this rule turned every grid row link into a flex row and showed the phone-hidden "Back to app"). */
+@layer base {
+  /* Every touch layout: phones, phones on their side and tablets (the rail and desktop density start at 1024). */
+  @media (max-width: 1023px) {
+    [data-admin] button,
+    [data-admin] select,
+    [data-admin] textarea,
+    [data-admin] summary,
+    [data-admin] [role="button"],
+    [data-admin] a[href],
+    [data-admin] input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]) {
+      min-height: 44px;
+    }
+    /* Breadcrumb and footnote links are inline text; give them a box so the minimum applies. */
+    [data-admin] a[href] {
+      display: inline-flex;
+      align-items: center;
+    }
+    /* Icon-only buttons (IconButton carries its label as a title). */
+    [data-admin] button[title] {
+      min-width: 44px;
+    }
   }
 }
 

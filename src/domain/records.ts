@@ -26,7 +26,7 @@ export type DetectedRecord = {
 };
 
 export const RECORD_LABELS: Record<RecordKind, string> = {
-  est_1rm: "Estimated 1RM",
+  est_1rm: "Estimated 1-rep max",
   max_weight: "Heaviest weight",
   max_reps: "Most reps",
   best_set_volume: "Best set",

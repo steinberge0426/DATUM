@@ -94,7 +94,9 @@ test.describe("credentials", () => {
     expect(blockedAt, "attempt number that got blocked").toBe(9);
     const key = `login:${probe.ip}:${u.email.toLowerCase()}`;
     const row = (await rows<{ count: number; window_start: number }>("select count, window_start from rate_limits where key = ?", [key]))[0];
-    expect(row.count).toBe(8);
+    // The limiter counts in one atomic statement (X-14 follow-up), so the refused 9th try is counted
+    // too; the window start does not move, so it never lengthens the lockout.
+    expect(row.count).toBe(9);
     expect(Date.now() - Number(row.window_start)).toBeLessThan(5 * 60_000);
     // the correct password is refused as well while the window is open
     const ok = await attemptLogin(probe.page, u.email, u.password);
@@ -118,7 +120,8 @@ test.describe("credentials", () => {
     await expect(probe.page.getByRole("alert").first()).toContainText(/too many sign-ups/i);
     expect(probe.page.url()).toContain("/signup");
     const row = (await rows<{ count: number }>("select count from rate_limits where key = ?", [`signup:${probe.ip}`]))[0];
-    expect(row.count).toBe(5);
+    // The refused sixth try is counted as well (atomic limiter); the window start does not move.
+    expect(row.count).toBe(6);
     await probe.ctx.close();
   });
 
@@ -430,7 +433,8 @@ test.describe("reset buckets", () => {
     }
     expect(blockedAt).toBe(21);
     const row = (await rows<{ count: number }>("select count from rate_limits where key = ?", [`reset-token:${probe.ip}`]))[0];
-    expect(row.count).toBe(20);
+    // The refused 21st try is counted too (atomic limiter); blocking still starts at 21.
+    expect(row.count).toBe(21);
     await probe.ctx.close();
   });
 

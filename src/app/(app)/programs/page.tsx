@@ -76,7 +76,7 @@ async function Library({ searchParams }: { searchParams: PageProps<"/programs">[
         <ProgramFilters current={values} count={listed.length} countLine={countLine} />
       </div>
       <div className="min-w-0 lg:col-start-2">
-        <p className="hidden text-meta text-ink-2 tnum lg:block" aria-live="polite">
+        <p className={`hidden text-meta text-ink-2 tnum lg:block ${hero && current ? "mt-6" : ""}`} aria-live="polite">
           {countLine}
         </p>
         {listed.length === 0 ? (

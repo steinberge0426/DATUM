@@ -65,7 +65,7 @@ Method notes
   mailbox cannot be flooded from rotating clients; `resetPasswordAction` (token submission) got a bucket
   (`reset-token:<ip>`, 10 / 15 min). Trade-off: an attacker can lock a known account out of password login for
   15 min (20 wrong passwords); sessions already signed in are unaffected.
-- **Status:** Partially fixed + retested. Login is closed by the per-account bucket (`login is also throttled per
+- **Status:** Fixed + retested for the live deployment (Fly appends the client address; see the deployment check below). Before that: login is closed by the per-account bucket (`login is also throttled per
   account…` blocks on the 21st failure regardless of header). The per-client buckets for signup and reset requests
   (`signup:`, `reset:`) are only as good as the address: behind an appending or overwriting reverse proxy the
   rightmost hop is now the real client (`rate-limit buckets follow the X-Forwarded-For header` proves it), but in a
@@ -82,6 +82,10 @@ Method notes
   signup too (`signup-existing:<email>` 3/h, see X-8), and `verify-token:<client>` 20/15 min guards the new
   verification POST (X-11). `TRUSTED_PROXY_HOPS` is now documented in `README.md` (Environment variables and the
   new "Security notes for operators" under Deploy) together with the no-proxy caveat.
+- **Deployment check (2026-12-03): Fixed for the live deployment.** The app runs on Fly.io (`datum-dev`), whose
+  proxy appends the client's address to `X-Forwarded-For` on every request, so the default `TRUSTED_PROXY_HOPS=1`
+  reads the real client and a header sent by the client cannot mint a new bucket there. The no-proxy caveat above
+  only applies to a self-hosted deployment without a proxy (documented in `README.md`).
 
 ## X-3 Changing the password did not sign out other devices
 
