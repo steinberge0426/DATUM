@@ -240,7 +240,7 @@ V-28, V-31, V-33, V-35 and V-38 are already cited in code comments. The others h
 - **What is wrong:** `table.min-w-[28rem]` inside `overflow-x-auto` is 448 px wide in a 350 px column: the VOLUME column and the right edge of WORKING SETS are cut ("270", "72" half visible) with no scrollbar or fade to say it scrolls (17 elements measured outside the viewport, all inside the scroller).
 - **Evidence:** `test-results/visual/390x844/progress.png` (Monthly totals)
 - **Recommended fix:** `src/app/(app)/progress/page.tsx:227-228` drop `min-w-[28rem]`, set `text-[12px]` and `px-1` on the cells so four columns fit at 350 px, or show Month / Workouts / Volume only below `sm`.
-- **Status:** Gone (redesign; see Round 2)
+- **Status:** Obsolete — overtaken by the Round 3 layout and re-verified gone (Round 2)
 
 ## V-12 — Program description column leaves half the hero card empty on desktop
 - **Severity:** Low
@@ -248,7 +248,7 @@ V-28, V-31, V-33, V-35 and V-38 are already cited in code comments. The others h
 - **What is wrong:** The description is `max-w-[36ch]` (~250 px) inside a 530 px hero card, producing a tall ragged column with empty space to the right; the right-hand column (Restart / Coach) ends at y≈220 so the rest of the row is blank.
 - **Evidence:** `test-results/visual/1440x900/program-detail.png`
 - **Recommended fix:** `src/app/(app)/programs/[slug]/page.tsx:76` use `max-w-[56ch]`; consider moving the Coach card under the progress block on `lg`.
-- **Status:** Gone (redesign; see Round 2)
+- **Status:** Obsolete — overtaken by the Round 3 layout and re-verified gone (Round 2)
 
 ## V-13 — 1024 px (rail just appeared) truncates day names and program titles
 - **Severity:** Low
@@ -320,7 +320,7 @@ V-28, V-31, V-33, V-35 and V-38 are already cited in code comments. The others h
 - **What is wrong:** `PhotoPanel` renders a dark noise rectangle with a caption chip ("LIFTER WALKING OUT A SQUAT", "LOADED BAR IN A RACK, LOW ANGLE", "DEMONSTRATION", "PHOTO — RACK, CHALK, LOW LIGHT") — on a phone the exercise page spends a full screen on it before any stats. It also uses `linear-gradient(rgb(10 10 10/0.15), var(--bg) 72%)`, the one gradient in the product (the token header says "no gradients"); the hatched `repeating-linear-gradient` on the current week bar is a pattern and reads fine.
 - **Evidence:** `test-results/visual/390x844/exercise-bench.png`, `390x844/programs.png`, `1440x900/exercise-bench.png`, `metrics.json` → `gradients`
 - **Recommended fix:** `src/components/ui/primitives.tsx:155-168` — until photography lands, cap the panel at `h-24 sm:h-40` on list/detail pages (`/exercises/[slug]` could drop it entirely when `media.length === 0`, the muscle map already covers it), and hide the caption chip (it is alt text for a photo that does not exist). Keep the scrim gradient only when a real image is present.
-- **Status:** Gone (redesign; see Round 2)
+- **Status:** Obsolete — overtaken by the Round 3 layout and re-verified gone (Round 2)
 
 ## V-22 — Programs filter sidebar wraps chips into ragged two-up rows
 - **Severity:** Low

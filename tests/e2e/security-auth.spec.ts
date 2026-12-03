@@ -572,6 +572,8 @@ test("rate-limit buckets follow the X-Forwarded-For header (finding: client-cont
 });
 
 test("login is also throttled per account regardless of the client address", async ({ browser }) => {
+  // Up to 25 fresh contexts, each loading /login and waiting for hydration: ~3–4 s apiece on the dev server.
+  test.setTimeout(240_000);
   const u = await newActor(browser, "peracct");
   let blocked = "";
   for (let i = 0; i < 25 && !blocked; i++) {

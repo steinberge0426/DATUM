@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bestSet, formatDistance, setLabel } from "@/features/history/set-format";
-import { nameLines } from "@/lib/format";
+import { nameLines, weekWorkoutsDone } from "@/lib/format";
 
 const set = (p: Partial<{ weightKg: number | null; reps: number | null; durationSec: number | null; distanceM: number | null; calories: number | null }>) => ({
   weightKg: null,
@@ -50,5 +50,15 @@ describe("nameLines", () => {
   });
   it("leaves plain names alone", () => {
     expect(nameLines("Chest & Biceps")).toEqual(["Chest & Biceps"]);
+  });
+});
+
+describe("weekWorkoutsDone", () => {
+  it("counts against the plan", () => {
+    expect(weekWorkoutsDone(3, 5)).toBe("3 of 5 workouts done");
+    expect(weekWorkoutsDone(5, 5)).toBe("5 of 5 workouts done");
+  });
+  it("says an extra session instead of 6 of 5 (S-39)", () => {
+    expect(weekWorkoutsDone(6, 5)).toBe("5 of 5 workouts done, plus 1 extra");
   });
 });

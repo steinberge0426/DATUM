@@ -467,7 +467,8 @@ Run: `npx vitest run tests/integration/qa-cat-*.test.ts tests/integration/qa-eng
 - **Steps:** Olympia week 1: do Friday's session twice.
 - **Expected:** 5 of 5 (or 6 sessions, 5 of 5 days).
 - **Actual:** `weeklyDone` 6 against `weeklyPlanned` 5 (`qa-scheduling.test.ts > a day done twice …` pins it). The program progress, the cells, `enrollmentHistory` and the week-completed event all count the slot once.
-- **Status:** Open — design (the snapshot is "sessions this week"; if the UI reads it as "days of the plan", count distinct slots).
+- **Fix (round 2, after the merge):** the snapshot keeps counting sessions (the pinned service test is unchanged); the home line that reads it against the plan now says "5 of 5 workouts done, plus 1 extra" instead of "6 of 5" (`weekWorkoutsDone` in `src/lib/format.ts`, used by `src/app/(app)/page.tsx`).
+- **Status:** Fixed, retested (unit: `tests/unit/set-format.test.ts > weekWorkoutsDone`).
 
 ## S-40 — Summary lift deltas compare a speed-day top set with the heavy single of the same lift
 - **Severity:** Cosmetic

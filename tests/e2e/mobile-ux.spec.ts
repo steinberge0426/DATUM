@@ -56,7 +56,7 @@ async function expectSheetFits(page: Page, name: string | RegExp, what: string) 
 }
 
 test("training mode and the main pages work on phones in portrait and landscape", async ({ page, clock }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "phone viewports only");
+  test.skip(!testInfo.project.name.startsWith("mobile"), "phone viewports only (Chromium or WebKit)");
   const email = uniqueEmail("mobile");
   await signUp(page, { email, name: "Priya Nair" });
   await onboard(page, { units: "metric", bodyweight: "64" });

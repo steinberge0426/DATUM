@@ -9,7 +9,7 @@ import { requireUser } from "@/server/auth/dal";
 import { getToday, type HeroLift, type TodayData } from "@/server/services/today";
 import { formatDateLabel } from "@/domain/dates";
 import { formatBodyweightValue, formatVolume, formatWeightValue, weightUnit, type UnitSystem } from "@/domain/units";
-import { nameLines, relativeDayPhrase, timeAgo, workoutsDone } from "@/lib/format";
+import { nameLines, relativeDayPhrase, timeAgo, weekWorkoutsDone, workoutsDone } from "@/lib/format";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader, Eyebrow, SectionHeading, Skeleton, Stat, StatCell, StatRow } from "@/components/ui/primitives";
 import { Pill, PillRow, RowList, SoftRow } from "@/components/ui/rows";
@@ -76,7 +76,7 @@ async function Home() {
           {noProgram ? <WhatYouWillSee /> : null}
           {data.week.length ? (
             <section aria-labelledby="week-label">
-              <SectionHeading id="week-label" title="This week" rule={false} hint={data.snapshot.weeklyPlanned ? workoutsDone(data.snapshot.weeklyDone, data.snapshot.weeklyPlanned) : undefined} />
+              <SectionHeading id="week-label" title="This week" rule={false} hint={data.snapshot.weeklyPlanned ? weekWorkoutsDone(data.snapshot.weeklyDone, data.snapshot.weeklyPlanned) : undefined} />
               <WeekStrip days={data.week} className="mt-3" />
             </section>
           ) : null}

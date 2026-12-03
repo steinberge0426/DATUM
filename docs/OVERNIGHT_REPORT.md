@@ -26,6 +26,23 @@ _(filled in at the end)_
   the summary's top-set table treated a loaded carry as a weight-by-reps set. Carries read "—" there now,
   like holds, and next week's comparison can't invent a "+100 kg".
 - **Short carries in pounds mode** read "0.01 mi"; they now stay in metres, as they were entered.
+- **Headlines no longer stutter.** On 5/3/1 the big headline read "SQUAT BACK SQUAT" and "PRESS
+  OVERHEAD PRESS" because each day is named after its lift. When one half already says the other, only
+  the longer one is shown now ("BACK SQUAT"). "Upper A / Bench" style names still stack on two lines.
+- **"6 of 5 workouts done" is gone.** Doing a day twice in a week now reads "5 of 5 workouts done,
+  plus 1 extra".
+- **Records in plain words.** "Est. 1RM" now reads "Estimated 1-rep max" on the summary, the record
+  pop-up and the notifications. A workout with two records sends one sentence per record instead of
+  one run-on line.
+- **Easier to tap on a phone.** Every button and link that was smaller than a fingertip (44 px) on a
+  phone has been enlarged: the Substitute button, the summary's record links, the barcode scanner's
+  serving buttons and links, the weekday picker when you join a program, and the admin screens.
+- **Admin screens on a phone were broken by a style bug.** A rule meant to make admin buttons bigger
+  was overriding everything else. Table rows spilled off the screen and a desktop-only link showed up.
+  It now only enlarges controls, and tablets get the bigger controls too.
+- **Small polish:** the AMRAP hint is no longer said twice, big headlines have a visible word space
+  ("WORKOUT IN PROGRESS" no longer reads as one word), the exercise count sits next to the search box,
+  and "9 other programs" has room under the current program card.
 
 ### Behind the scenes
 - **Admins can see every account** (new Accounts page under Admin): name, email, sign-up date, whether
@@ -42,5 +59,14 @@ _(filled in at the end)_
   config and Tailwind's class scanner were reading those copies too. Both now skip `.claude/`.
 - The first visit to a page on a freshly started dev server compiles it (10–40 s). Two journeys timed out
   on that alone; their waits are longer now.
+- The dev server crashed whenever the stylesheet rebuilt while the database was busy. Tailwind was
+  reading every file in the project, including the database's lock file, and Windows refused. After a
+  crash every page showed an error until the next edit. Several "failures" in the first security run
+  were really this. Tailwind now reads only the app's source folder. This is development only: the live
+  site builds in a clean container and was never affected.
+- Some tests were older than the app. They expected "Est. 1RM", "Last 90 d", out-of-range values being
+  quietly clamped (they are now refused, on purpose), and a rate-limit counter that stopped at the limit
+  (it now counts the refused try too, which is harmless). I updated those tests to the app's current
+  behaviour; none of these were app bugs.
 
 _(more below as the night goes on)_

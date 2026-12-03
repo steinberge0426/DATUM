@@ -2,16 +2,16 @@
 
 Generated from `tests/qa/findings-*.md` by `scripts/qa/bug-tracker.mjs` on 2026-12-03. Each entry's full record (steps, evidence, root cause, fix) is in its findings file; the ID prefix says which: S = services/engine, E = end-to-end journeys, X = security/API, V = visual/responsive.
 
-**106 findings** — 78 fixed and retested, 1 partially fixed, 25 open, 0 blocked.
+**114 findings** — 100 fixed and retested, 1 partially fixed, 8 open, 0 blocked.
 
 | By severity | Total | Fixed | Open |
 |---|---:|---:|---:|
 | High | 12 | 12 | 0 |
 | Medium | 33 | 33 | 0 |
 | Medium-Low | 2 | 2 | 0 |
-| Low | 42 | 26 | 16 |
-| Cosmetic | 13 | 5 | 8 |
-| Info | 4 | 0 | 4 |
+| Low | 48 | 41 | 7 |
+| Cosmetic | 16 | 12 | 4 |
+| Info | 3 | 0 | 3 |
 
 | ID | Severity | Title | Location | Status |
 |---|---|---|---|---|
@@ -79,21 +79,27 @@ Generated from `tests/qa/findings-*.md` by `scripts/qa/bug-tracker.mjs` on 2026-
 | S-32 | Low | A scanned product edited to 2 servings differed from 2 servings logged at once | src/server/services/nutrition.ts (updateEntryServings) | Fixed, retested |
 | S-34 | Low | A session done ahead of schedule read "Done today" on its own day | src/server/services/today.ts (getToday, the done_today branch) | Fixed, retested |
 | S-35 | Low | An ad-hoc carry, hold or interval added to a workout got an 8–12 rep target | src/server/services/workouts.ts (addExercise) | Fixed, retested |
-| S-39 | Low | "This week" counts workouts, not program days, so a repeated day reads 6 of 5 | src/server/services/today.ts (snapshot.weeklyDone vs weeklyPlanned) | Open |
+| S-39 | Low | "This week" counts workouts, not program days, so a repeated day reads 6 of 5 | src/server/services/today.ts (snapshot.weeklyDone vs weeklyPlanned) | Fixed, retested |
 | S-42 | Low | "Previous" interleaved two blocks of the same lift done in one session | src/server/services/exercise-history.ts (recentExposures, exerciseSessions) | Fixed, retested |
 | S-44 | Low | Short carries in pounds mode read "0.01 mi" | src/features/history/set-format.ts (formatDistance) | Fixed, retested |
-| V-11 | Low | Monthly totals table is a hidden horizontal scroller on phones |  | Open |
-| V-12 | Low | Program description column leaves half the hero card empty on desktop |  | Open |
-| V-13 | Low | 1024 px (rail just appeared) truncates day names and program titles |  | Open |
-| V-14 | Low | Admin controls below 44 px on phone widths |  | Open |
-| V-15 | Low | Record date links are 12 px tall tap targets |  | Open |
-| V-16 | Low | "Show data table" disclosures are 16 px tall |  | Open |
-| V-17 | Low | 40 px segmented controls on athlete pages |  | Open |
-| V-21 | Low | Placeholder photo panels read as broken images (and carry the only gradient) |  | Open |
-| V-22 | Low | Programs filter sidebar wraps chips into ragged two-up rows |  | Open |
+| V-11 | Low | Monthly totals table is a hidden horizontal scroller on phones |  | Obsolete |
+| V-12 | Low | Program description column leaves half the hero card empty on desktop |  | Obsolete |
+| V-13 | Low | 1024 px (rail just appeared) truncates day names and program titles |  | Fixed, retested |
+| V-14 | Low | Admin controls below 44 px on phone widths |  | Fixed, retested |
+| V-15 | Low | Record date links are 12 px tall tap targets |  | Fixed, retested |
+| V-16 | Low | "Show data table" disclosures are 16 px tall |  | Fixed, retested |
+| V-17 | Low | 40 px segmented controls on athlete pages |  | Fixed, retested |
+| V-21 | Low | Placeholder photo panels read as broken images (and carry the only gradient) |  | Obsolete |
+| V-22 | Low | Programs filter sidebar wraps chips into ragged two-up rows |  | Fixed, retested |
 | V-23 | Low | The workout picker is unreachable while a workout is open |  | Open |
-| V-24 | Low | Phone tab order visits the dock before the page content |  | Open |
-| V-26 | Low | History detail set tables stretch to the full 1070 px column on desktop |  | Open |
+| V-24 | Low | Phone tab order visits the dock before the page content |  | Fixed, retested |
+| V-26 | Low | History detail set tables stretch to the full 1070 px column on desktop |  | Fixed, retested |
+| V-39 | Low | The admin 44 px rule never applied (CSS layer order) |  | Fixed, retested |
+| V-40 | Low | Small tap targets left on athlete pages |  | Fixed, retested |
+| V-41 | Low | Program weekday picker 40 px wide at 375/390 |  | Fixed, retested |
+| V-44 | Low | Record wording: "Est. 1RM" jargon and records run together |  | Fixed, retested |
+| V-46 | Low | The dev compiler crashed when CSS rebuilt while the database was busy |  | Fixed, retested |
+| V-47 | Low | Headlines repeated the lift: "SQUAT BACK SQUAT", "PRESS OVERHEAD PRESS" |  | Fixed, retested |
 | X-5 | Low | Password-reset token submission had no rate limit | src/app/(auth)/actions.ts → resetPasswordAction | Fixed, retested |
 | X-6 | Low | startWorkout leaks whether a workout UUID exists (409 vs 404) | src/server/services/workouts.ts:118-124 (WorkoutError("conflict", "Workout ID already in u | Fixed, retested |
 | X-7 | Low | Misleading "success" for no-op writes on foreign ids | src/server/services/programs.ts leaveProgram ({ok:true} for any enrollment id); | Fixed, retested |
@@ -113,11 +119,13 @@ Generated from `tests/qa/findings-*.md` by `scripts/qa/bug-tracker.mjs` on 2026-
 | S-25 | Cosmetic | "Previous" shows the deload session while progression used the last heavy one | src/server/services/workouts.ts (previousFor returns the latest session done; recommend(). | Open |
 | S-33 | Cosmetic | Push Pull Legs' week-5 note described week 3's change | scripts/seed-data/programs.ts (push-pull-legs weekName) | Fixed, retested |
 | S-40 | Cosmetic | Summary lift deltas compare a speed-day top set with the heavy single of the same lift | src/server/services/workouts.ts (liftDeltas: previous = the latest earlier session of the  | Open |
-| V-18 | Cosmetic | Display headline word space reads as missing ("DECEMBER1") |  | Open |
-| V-19 | Cosmetic | Offline page: wordmark centred, everything else left-aligned |  | Open |
-| V-20 | Cosmetic | Seeded notification copy uses the old product name |  | Open |
-| V-25 | Cosmetic | Admin exercises table: USED IN and STATUS columns touch |  | Open |
-| E-11 | Info | Previous e1RM and the gain are plate-rounded on the summary ("was 46.75 kg · +13.25") — re-triage |  | Open |
+| V-18 | Cosmetic | Display headline word space reads as missing ("DECEMBER1") |  | Fixed, retested |
+| V-19 | Cosmetic | Offline page: wordmark centred, everything else left-aligned |  | Fixed, retested |
+| V-20 | Cosmetic | Seeded notification copy uses the old product name |  | Fixed, retested |
+| V-25 | Cosmetic | Admin exercises table: USED IN and STATUS columns touch |  | Fixed, retested |
+| V-42 | Cosmetic | AMRAP hint repeated under the program note |  | Fixed, retested |
+| V-43 | Cosmetic | Exercises: count line floated far below the search box |  | Fixed, retested |
+| V-45 | Cosmetic | "9 other programs" sat flush under the current program card |  | Fixed, retested |
 | S-24 | Info | Notes on body tracking (no defect in the services) |  | Noted. |
 | X-12 | Info | Informational code-read results (no action needed) |  | Open |
 | X-17 | Info | Informational results of round 2 (no action needed) | see each line | Open |

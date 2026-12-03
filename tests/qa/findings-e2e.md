@@ -214,7 +214,7 @@ Run: `E2E_BASE_URL=http://localhost:3001 npx playwright test <specs> --project=m
 empties an `--output` folder on every run, so each run got its own folder and the quoted strings are
 the durable evidence.
 
-### E-11 — Previous e1RM and the gain are plate-rounded on the summary ("was 46.75 kg · +13.25") — re-triage
+### Round 2 re-check of E-11 (plate-rounded previous estimate)
 - **Status:** Open — the new Summary still shows it. The record card's second pill now reads "Was 46.75 kg" over "+13.25 kg" (`src/app/(focus)/workout/[id]/summary/page.tsx`, `wasLine` / `gainLine` → `formatWeightValue` → `roundDisplayWeight`); `day6-pr.spec.ts` line 66 asserts exactly that text and passed on both projects on 2026-12-02 (`test-results/r2-baseline-desktop`). Epley for 40 × 5 is 46.67 kg. Still a product call (one-decimal estimates on four pages, or keep plate steps).
 
 ### E-12 — Carries are prescribed as "3 sets of 8 reps, leave 2 reps in the tank" and the home table says "3 sets —"
