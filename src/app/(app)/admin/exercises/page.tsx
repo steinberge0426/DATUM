@@ -28,7 +28,7 @@ export default function AdminExercisesPage(props: PageProps<"/admin/exercises">)
 }
 
 async function ExerciseList({ searchParams }: PageProps<"/admin/exercises">) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const sp = await searchParams;
   const q = (typeof sp.q === "string" ? sp.q : "").slice(0, 80);
   const statusParam = typeof sp.status === "string" ? sp.status : "";
@@ -55,7 +55,7 @@ async function ExerciseList({ searchParams }: PageProps<"/admin/exercises">) {
           </ButtonLink>
         }
       />
-      <AdminNav active="exercises" />
+      <AdminNav active="exercises" accounts={admin.role === "admin"} />
 
       <Form role="search" action="/admin/exercises" className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center">
         <label className="relative flex-1 sm:max-w-[420px]">
