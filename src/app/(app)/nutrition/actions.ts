@@ -4,11 +4,13 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/server/auth/dal";
 import { getSettings } from "@/server/services/settings";
-import { BarcodeSource, FoodLookupError, getFoodSource, type FoodCandidate } from "@/server/services/food-sources";
+import { BarcodeSource, FoodLookupError, getFoodSource, searchFoods, type FoodCandidate } from "@/server/services/food-sources";
+import { getCommonFood } from "@/server/services/common-foods";
 import { rateLimit } from "@/server/rate-limit";
 import {
   addBarcodeEntry,
   addCandidateEntry,
+  addCommonEntry,
   addManualEntry,
   copyMeal,
   createCustomMeal,
@@ -97,9 +99,7 @@ export async function searchFoodsAction(query: unknown): Promise<ActionResult<Fo
   const user = await requireUser();
   const parsed = z.string().max(80).safeParse(query ?? "");
   if (!parsed.success) return invalid(parsed.error);
-  const source = getFoodSource(user.id, "saved");
-  if (!source) return { ok: false, error: "Food search is unavailable." };
-  return { ok: true, data: await source.search(parsed.data, { limit: 25 }) };
+  return { ok: true, data: await searchFoods(user.id, parsed.data, { limit: 25 }) };
 }
 
 /* ------------------------------------------------------------------ */
@@ -107,9 +107,11 @@ export async function searchFoodsAction(query: unknown): Promise<ActionResult<Fo
 /* ------------------------------------------------------------------ */
 
 const addFoodSchema = mealTarget.extend({
-  sourceId: z.enum(["saved", "barcode"]),
+  sourceId: z.enum(["saved", "barcode", "common"]),
   ref: z.string().min(1).max(200),
   servings,
+  /** A common food's portion: one of its serving labels or "100 g". Ignored for other sources. */
+  unit: z.string().trim().min(1).max(80).optional(),
 });
 
 export async function addFoodEntryAction(input: unknown): Promise<ActionResult> {
@@ -120,6 +122,15 @@ export async function addFoodEntryAction(input: unknown): Promise<ActionResult> 
   const dateError = await checkDate(user.id, v.date);
   if (dateError) return { ok: false, error: dateError };
   try {
+    if (v.sourceId === "common") {
+      const food = getCommonFood(v.ref);
+      if (!food) throw new NutritionNotFoundError("That food");
+      if (!v.unit) return { ok: false, error: "Pick a portion for this food." };
+      const meal = await resolveMealTarget(user.id, v);
+      await addCommonEntry(user.id, meal, food, v.unit, v.servings);
+      revalidatePath(PATH);
+      return { ok: true, message: `Added ${food.name} to ${meal.name}` };
+    }
     const source = getFoodSource(user.id, v.sourceId);
     // The source re-reads the food for this user; client-sent macros are never used.
     const candidate = source ? await source.resolve(v.ref) : null;

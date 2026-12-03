@@ -14,6 +14,15 @@
  *   100 g with `source: "barcode"`, `barcode`, `externalRef` and the maker's serving. Entries log
  *   with source "barcode".
  *
+ * - `CommonFoodsSource` ("common"): the built-in USDA catalogue of about 250 whole foods
+ *   (`src/server/data/common-foods.json`, docs/COMMON-FOODS.md). Not rows: nobody can edit one,
+ *   and the macros are always recomputed from the file. Entries log with source "common",
+ *   `food_key` set and the serving they were logged in ("1 large egg (50 g)" or "100 g").
+ *
+ * `searchFoods` is what "Search by name" calls: the user's own foods first (saved, scanned and
+ * common foods logged in the last 90 days), each with the portion last logged, then catalogue
+ * matches.
+ *
  * Extension points (not implemented; no UI exists for them until they are)
  * - Food database ("database"): `search(query)` calls the provider; `resolve(ref)`
  *   fetches the item by provider id (the `ref`). Import into `foods` with
@@ -29,12 +38,22 @@
  * be scoped to that user.
  */
 import "server-only";
-import { and, asc, desc, eq, gte, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/server/db";
 import { foods, nutritionEntries } from "@/server/db/schema";
 import { normalizeBarcode, OFF_FIELDS, parseOffProduct, type ScannedProduct } from "@/domain/barcode";
+import {
+  commonMacros,
+  commonServingLabel,
+  gramsForLabel,
+  normalizeQuery,
+  searchCommonFoods,
+  type CommonFood,
+} from "@/domain/common-foods";
+import type { Macros } from "@/domain/nutrition";
+import { COMMON_FOODS, getCommonFood } from "./common-foods";
 
-export type FoodSourceId = "saved" | "barcode";
+export type FoodSourceId = "saved" | "barcode" | "common";
 
 /** Values allowed in `nutrition_entries.source`. */
 export type EntrySource = (typeof nutritionEntries.$inferSelect)["source"];
@@ -60,6 +79,15 @@ export type FoodCandidate = {
   productServing?: { label: string; grams: number } | null;
   /** The barcode a scanned product was found by. */
   barcode?: string | null;
+  /** In search results: the user's own foods ("yours") or the built-in catalogue ("common"). */
+  group?: "yours" | "common";
+  /** A common food: its catalogue key, raw/cooked, per-100 g values and the portions it offers. */
+  foodKey?: string | null;
+  state?: "raw" | "cooked" | null;
+  per100?: Macros | null;
+  servings?: { label: string; grams: number }[] | null;
+  /** The portion this user logged last time: the entry's servings and serving label. */
+  recent?: { servings: number; servingLabel: string | null } | null;
 };
 
 export interface FoodSource {
@@ -73,6 +101,10 @@ export interface FoodSource {
 
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
+/** How far back "used" counts for ranking and for which common foods are the user's own. */
+const RECENT_DAYS = 90;
+const since = () => new Date(Date.now() - RECENT_DAYS * 86_400_000);
+
 /** The user's own saved foods, ranked by how often they were logged in the last 90 days. */
 export class SavedFoodsSource implements FoodSource {
   readonly id = "saved" as const;
@@ -81,13 +113,17 @@ export class SavedFoodsSource implements FoodSource {
   constructor(private readonly userId: string) {}
 
   async search(query: string, opts: { limit?: number } = {}): Promise<FoodCandidate[]> {
+    return (await this.searchWithUses(query, opts)).map((r) => r.candidate);
+  }
+
+  /** Matches with how often each was logged in the last 90 days. */
+  async searchWithUses(query: string, opts: { limit?: number } = {}): Promise<{ candidate: FoodCandidate; uses: number }[]> {
     const limit = Math.min(Math.max(opts.limit ?? 20, 1), 50);
     const q = query.trim().slice(0, 80);
-    const since = new Date(Date.now() - 90 * 86_400_000);
     const uses = db
       .select({ foodId: nutritionEntries.foodId, n: sql<number>`count(*)`.as("n") })
       .from(nutritionEntries)
-      .where(and(eq(nutritionEntries.userId, this.userId), isNull(nutritionEntries.deletedAt), gte(nutritionEntries.createdAt, since)))
+      .where(and(eq(nutritionEntries.userId, this.userId), isNull(nutritionEntries.deletedAt), gte(nutritionEntries.createdAt, since())))
       .groupBy(nutritionEntries.foodId)
       .as("uses");
 
@@ -109,7 +145,7 @@ export class SavedFoodsSource implements FoodSource {
         asc(foods.name),
       )
       .limit(limit);
-    return rows.map((r) => toCandidate(r.food));
+    return rows.map((r) => ({ candidate: toCandidate(r.food), uses: Number(r.n) }));
   }
 
   async resolve(ref: string): Promise<FoodCandidate | null> {
@@ -275,8 +311,136 @@ async function fetchProduct(key: string): Promise<ScannedProduct> {
   return product;
 }
 
+/* ------------------------------------------------------------------ */
+/* Common foods                                                        */
+/* ------------------------------------------------------------------ */
+
+/** A catalogue food as a candidate; the per-serving values are for its first serving. */
+export function commonCandidate(f: CommonFood): FoodCandidate {
+  const first = f.servings[0];
+  const m = commonMacros(f, first.grams, 1);
+  return {
+    sourceId: "common",
+    ref: f.key,
+    foodId: null,
+    name: f.name,
+    brand: null,
+    servingLabel: commonServingLabel(first),
+    ...m,
+    entrySource: "common",
+    foodKey: f.key,
+    state: f.state,
+    per100: { calories: f.per100.calories, proteinG: f.per100.proteinG, carbsG: f.per100.carbsG, fatG: f.per100.fatG },
+    servings: f.servings.map((s) => ({ label: s.label, grams: s.grams })),
+  };
+}
+
+/** The built-in catalogue. The same for every user; it never reads or writes the database. */
+export class CommonFoodsSource implements FoodSource {
+  readonly id = "common" as const;
+  readonly label = "Common foods";
+
+  async search(query: string, opts: { limit?: number } = {}): Promise<FoodCandidate[]> {
+    return searchCommonFoods(query, COMMON_FOODS, Math.min(Math.max(opts.limit ?? 25, 1), 50)).map(commonCandidate);
+  }
+
+  async resolve(ref: string): Promise<FoodCandidate | null> {
+    const f = getCommonFood(ref);
+    return f ? commonCandidate(f) : null;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Search by name                                                      */
+/* ------------------------------------------------------------------ */
+
+type Recent = NonNullable<FoodCandidate["recent"]>;
+
+/** The latest live entry per saved food and per common food, for this user only. */
+async function latestPortions(userId: string, foodIds: string[], foodKeys: string[]) {
+  const byFood = new Map<string, Recent>();
+  const byKey = new Map<string, Recent>();
+  if (!foodIds.length && !foodKeys.length) return { byFood, byKey };
+  const match = [foodIds.length ? inArray(nutritionEntries.foodId, foodIds) : undefined, foodKeys.length ? inArray(nutritionEntries.foodKey, foodKeys) : undefined].filter(
+    (c): c is NonNullable<typeof c> => !!c,
+  );
+  const rows = await db
+    .select({ foodId: nutritionEntries.foodId, foodKey: nutritionEntries.foodKey, servings: nutritionEntries.servings, servingLabel: nutritionEntries.servingLabel })
+    .from(nutritionEntries)
+    .where(and(eq(nutritionEntries.userId, userId), isNull(nutritionEntries.deletedAt), or(...match)))
+    .orderBy(desc(nutritionEntries.createdAt));
+  for (const r of rows) {
+    const recent = { servings: r.servings, servingLabel: r.servingLabel };
+    if (r.foodKey) {
+      if (!byKey.has(r.foodKey)) byKey.set(r.foodKey, recent);
+    } else if (r.foodId && !byFood.has(r.foodId)) {
+      byFood.set(r.foodId, recent);
+    }
+  }
+  return { byFood, byKey };
+}
+
+/**
+ * "Search by name": the user's own foods first, then the catalogue.
+ * - yours: saved and scanned foods plus common foods logged in the last 90 days, name-prefix matches
+ *   first while typing, then the most logged, then A-Z; each with the portion logged last time.
+ * - common: catalogue matches (only while typing), without foods already listed as yours and
+ *   without any that share a name with one of the user's saved foods, so nothing shows twice.
+ */
+export async function searchFoods(userId: string, query: string, opts: { limit?: number } = {}): Promise<FoodCandidate[]> {
+  const limit = Math.min(Math.max(opts.limit ?? 25, 1), 50);
+  const q = query.trim().slice(0, 80);
+  const nq = normalizeQuery(q);
+
+  const saved = await new SavedFoodsSource(userId).searchWithUses(q, { limit });
+
+  const usedKeys = await db
+    .select({ foodKey: nutritionEntries.foodKey, n: sql<number>`count(*)` })
+    .from(nutritionEntries)
+    .where(and(eq(nutritionEntries.userId, userId), isNull(nutritionEntries.deletedAt), isNotNull(nutritionEntries.foodKey), gte(nutritionEntries.createdAt, since())))
+    .groupBy(nutritionEntries.foodKey);
+  const uses = new Map(usedKeys.map((r) => [r.foodKey!, Number(r.n)]));
+  const usedFoods = COMMON_FOODS.filter((f) => uses.has(f.key));
+  const mineCommon = nq ? searchCommonFoods(q, usedFoods, limit) : usedFoods;
+
+  const prefix = (name: string) => (nq && normalizeQuery(name).startsWith(nq) ? 1 : 0);
+  const yours = [
+    ...saved.map((s) => ({ candidate: s.candidate, uses: s.uses })),
+    ...mineCommon.map((f) => ({ candidate: commonCandidate(f), uses: uses.get(f.key) ?? 0 })),
+  ]
+    .sort((a, b) => prefix(b.candidate.name) - prefix(a.candidate.name) || b.uses - a.uses || a.candidate.name.localeCompare(b.candidate.name))
+    .slice(0, limit)
+    .map((r) => r.candidate);
+
+  const { byFood, byKey } = await latestPortions(
+    userId,
+    yours.filter((c) => c.foodId).map((c) => c.foodId!),
+    yours.filter((c) => c.foodKey).map((c) => c.foodKey!),
+  );
+  for (const c of yours) {
+    c.group = "yours";
+    if (c.foodKey) {
+      const r = byKey.get(c.foodKey);
+      const f = getCommonFood(c.foodKey);
+      // A portion the catalogue no longer offers is not offered again.
+      c.recent = r && f && r.servingLabel && gramsForLabel(f, r.servingLabel) != null ? r : null;
+    } else if (c.foodId) {
+      c.recent = byFood.get(c.foodId) ?? null;
+    }
+  }
+
+  if (!nq) return yours;
+  const shown = new Set(yours.map((c) => c.foodKey).filter(Boolean));
+  const savedNames = new Set(saved.map((s) => normalizeQuery(s.candidate.name)));
+  const common = searchCommonFoods(q, COMMON_FOODS, limit + shown.size + savedNames.size)
+    .filter((f) => !shown.has(f.key) && !savedNames.has(normalizeQuery(f.name)))
+    .slice(0, limit)
+    .map((f) => ({ ...commonCandidate(f), group: "common" as const }));
+  return [...yours, ...common];
+}
+
 export function getFoodSources(userId: string): FoodSource[] {
-  return [new SavedFoodsSource(userId), new BarcodeSource(userId)];
+  return [new SavedFoodsSource(userId), new BarcodeSource(userId), new CommonFoodsSource()];
 }
 
 export function getFoodSource(userId: string, id: string): FoodSource | null {

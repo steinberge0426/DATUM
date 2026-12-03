@@ -23,6 +23,9 @@ export type CommonFood = {
   source: { dataset: string; fdcId: number; description: string };
 };
 
+/** The credit USDA asks for, shown on a common food's screen. */
+export const COMMON_FOODS_CREDIT = "Values from USDA FoodData Central";
+
 /** The grams unit: an entry of N x "100 g" is N x 100 grams. */
 export const GRAMS_UNIT = "100 g";
 

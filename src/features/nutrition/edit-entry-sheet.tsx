@@ -16,6 +16,7 @@ const SOURCE_LABEL: Record<NutritionEntryView["source"], string> = {
   manual: "Quick add",
   food: "Saved food",
   barcode: "Barcode",
+  common: "Common food",
   ai: "AI estimate",
   photo: "Photo",
   voice: "Voice",

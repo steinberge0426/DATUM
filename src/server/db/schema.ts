@@ -690,7 +690,7 @@ export const nutritionTargets = sqliteTable("nutrition_targets", {
   updatedAt: updatedAt(),
 });
 
-/** A reusable food item. Future barcode / database / AI sources populate this table. */
+/** A user's reusable food item (typed in or scanned). Built-in common foods are not rows; see `food-sources.ts`. */
 export const foods = sqliteTable(
   "foods",
   {
@@ -740,6 +740,8 @@ export const nutritionEntries = sqliteTable(
       .references(() => users.id, { onDelete: "cascade" }),
     mealId: text("meal_id").references(() => meals.id, { onDelete: "cascade" }),
     foodId: text("food_id").references(() => foods.id, { onDelete: "set null" }),
+    /** A built-in common food's key (`src/server/data/common-foods.json`); the food is not a row. */
+    foodKey: text("food_key"),
     date: text("date").notNull(),
     name: text("name").notNull(),
     servings: real("servings").notNull().default(1),
@@ -749,7 +751,7 @@ export const nutritionEntries = sqliteTable(
     proteinG: real("protein_g").notNull().default(0),
     carbsG: real("carbs_g").notNull().default(0),
     fatG: real("fat_g").notNull().default(0),
-    source: text("source", { enum: ["manual", "food", "barcode", "ai", "photo", "voice"] })
+    source: text("source", { enum: ["manual", "food", "barcode", "common", "ai", "photo", "voice"] })
       .notNull()
       .default("manual"),
     createdAt: createdAt(),
