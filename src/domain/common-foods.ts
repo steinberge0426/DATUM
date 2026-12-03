@@ -57,7 +57,10 @@ export function displayServing(servings: number, label: string | null): string {
 /** A serving label without its weight, for tight columns: "1 large egg (50 g)" -> "1 large egg", "100 g" stays. */
 export function shortServing(servings: number, label: string | null): string {
   if (label === GRAMS_UNIT) return displayServing(servings, label);
-  return displayServing(servings, label ? label.replace(/\s*\([\d.,]+\s*(?:g|ml)\)$/i, "") || label : label);
+  const short = label ? label.replace(/\s*\([\d.,]+\s*(?:g|ml)\)$/i, "") || label : label;
+  // A dish's portion reads "1 portion", "1.5 portions" rather than "1 × 1 portion".
+  if (short === "1 portion") return `${formatNumber(servings, 2)} ${servings === 1 ? "portion" : "portions"}`;
+  return displayServing(servings, short);
 }
 
 /* ------------------------------------------------------------------ */

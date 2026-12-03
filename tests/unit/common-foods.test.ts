@@ -129,5 +129,7 @@ describe("servings and macros", () => {
     expect(shortServing(1, "1 pot (170 g)")).toBe("1 × 1 pot");
     expect(shortServing(2, GRAMS_UNIT)).toBe("200 g");
     expect(shortServing(1, "250 g")).toBe("1 × 250 g");
+    expect(shortServing(1, "1 portion (450 g)")).toBe("1 portion");
+    expect(shortServing(1.5, "1 portion")).toBe("1.5 portions");
   });
 });
