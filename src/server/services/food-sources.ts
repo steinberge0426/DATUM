@@ -51,9 +51,18 @@ import {
   type CommonFood,
 } from "@/domain/common-foods";
 import type { Macros } from "@/domain/nutrition";
+import { dishUnits } from "@/domain/recipes";
 import { COMMON_FOODS, getCommonFood } from "./common-foods";
+import { listOwnedRecipes, type RecipeWithItems } from "./recipe-store";
 
-export type FoodSourceId = "saved" | "barcode" | "common";
+/**
+ * "recipe" (a dish) and "meal" (a saved meal) are the user's recipes (docs/RECIPES.md). They are
+ * listed by `searchFoods` and logged by `services/recipes.ts`, not through a `FoodSource`.
+ */
+export type FoodSourceId = "saved" | "barcode" | "common" | "recipe" | "meal";
+
+/** A unit a food can be logged in: the value sent back as `unit`, what it reads, and one of it. */
+export type FoodUnit = { unit: string; label: string; grams: number | null; macros: Macros };
 
 /** Values allowed in `nutrition_entries.source`. */
 export type EntrySource = (typeof nutritionEntries.$inferSelect)["source"];
@@ -88,6 +97,10 @@ export type FoodCandidate = {
   servings?: { label: string; grams: number }[] | null;
   /** The portion this user logged last time: the entry's servings and serving label. */
   recent?: { servings: number; servingLabel: string | null } | null;
+  /** A common food or a dish: the units it logs in (grams via `per100` when that is set). */
+  units?: FoodUnit[] | null;
+  /** A saved meal: the foods it logs, in order. */
+  items?: { name: string; servings: number; servingLabel: string | null; calories: number }[] | null;
 };
 
 export interface FoodSource {
@@ -332,6 +345,44 @@ export function commonCandidate(f: CommonFood): FoodCandidate {
     state: f.state,
     per100: { calories: f.per100.calories, proteinG: f.per100.proteinG, carbsG: f.per100.carbsG, fatG: f.per100.fatG },
     servings: f.servings.map((s) => ({ label: s.label, grams: s.grams })),
+    units: f.servings.map((s) => ({ unit: commonServingLabel(s), label: commonServingLabel(s), grams: s.grams, macros: commonMacros(f, s.grams, 1) })),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Recipes                                                             */
+/* ------------------------------------------------------------------ */
+
+/** A dish as a candidate: per portion, plus per 100 g when its cooked weight is known. */
+export function dishCandidate(r: RecipeWithItems): FoodCandidate {
+  const u = dishUnits(r.totals, r.portions ?? 1, r.cookedGrams);
+  return {
+    sourceId: "recipe",
+    ref: r.id,
+    foodId: null,
+    name: r.name,
+    brand: null,
+    servingLabel: u.portion.label,
+    ...u.portion.macros,
+    entrySource: "recipe",
+    per100: u.per100,
+    units: [{ unit: u.portion.label, label: u.portion.label, grams: u.portion.grams, macros: u.portion.macros }],
+  };
+}
+
+/** A saved meal as a candidate: its totals and its foods. */
+export function mealCandidate(r: RecipeWithItems): FoodCandidate {
+  const n = r.items.length;
+  return {
+    sourceId: "meal",
+    ref: r.id,
+    foodId: null,
+    name: r.name,
+    brand: null,
+    servingLabel: `${n} ${n === 1 ? "food" : "foods"}`,
+    ...r.totals,
+    entrySource: "recipe",
+    items: r.items.map((i) => ({ name: i.name, servings: i.servings, servingLabel: i.servingLabel, calories: i.calories })),
   };
 }
 
@@ -357,15 +408,26 @@ export class CommonFoodsSource implements FoodSource {
 type Recent = NonNullable<FoodCandidate["recent"]>;
 
 /** The latest live entry per saved food and per common food, for this user only. */
-async function latestPortions(userId: string, foodIds: string[], foodKeys: string[]) {
+async function latestPortions(userId: string, foodIds: string[], foodKeys: string[], dishIds: string[] = []) {
   const byFood = new Map<string, Recent>();
   const byKey = new Map<string, Recent>();
-  if (!foodIds.length && !foodKeys.length) return { byFood, byKey };
-  const match = [foodIds.length ? inArray(nutritionEntries.foodId, foodIds) : undefined, foodKeys.length ? inArray(nutritionEntries.foodKey, foodKeys) : undefined].filter(
-    (c): c is NonNullable<typeof c> => !!c,
-  );
+  const byDish = new Map<string, Recent>();
+  if (!foodIds.length && !foodKeys.length && !dishIds.length) return { byFood, byKey, byDish };
+  const match = [
+    foodIds.length ? inArray(nutritionEntries.foodId, foodIds) : undefined,
+    foodKeys.length ? inArray(nutritionEntries.foodKey, foodKeys) : undefined,
+    // A dish logged on its own, not as part of a saved meal.
+    dishIds.length ? and(inArray(nutritionEntries.recipeId, dishIds), isNull(nutritionEntries.groupId)) : undefined,
+  ].filter((c): c is NonNullable<typeof c> => !!c);
   const rows = await db
-    .select({ foodId: nutritionEntries.foodId, foodKey: nutritionEntries.foodKey, servings: nutritionEntries.servings, servingLabel: nutritionEntries.servingLabel })
+    .select({
+      foodId: nutritionEntries.foodId,
+      foodKey: nutritionEntries.foodKey,
+      recipeId: nutritionEntries.recipeId,
+      groupId: nutritionEntries.groupId,
+      servings: nutritionEntries.servings,
+      servingLabel: nutritionEntries.servingLabel,
+    })
     .from(nutritionEntries)
     // Within the same 90 days as "used"; an older portion is not offered as "last time".
     .where(and(eq(nutritionEntries.userId, userId), isNull(nutritionEntries.deletedAt), gte(nutritionEntries.createdAt, since()), or(...match)))
@@ -374,24 +436,48 @@ async function latestPortions(userId: string, foodIds: string[], foodKeys: strin
     const recent = { servings: r.servings, servingLabel: r.servingLabel };
     if (r.foodKey) {
       if (!byKey.has(r.foodKey)) byKey.set(r.foodKey, recent);
+    } else if (r.recipeId) {
+      if (!r.groupId && !byDish.has(r.recipeId)) byDish.set(r.recipeId, recent);
     } else if (r.foodId && !byFood.has(r.foodId)) {
       byFood.set(r.foodId, recent);
     }
   }
-  return { byFood, byKey };
+  return { byFood, byKey, byDish };
+}
+
+/** What a recipe editor may pick: a dish holds no dish or saved meal; a saved meal holds no saved meal. */
+export type SearchFor = "log" | "dish" | "meal";
+
+/** How often each of the user's recipes was logged in the last 90 days: a dish on its own, a saved meal as a whole. */
+async function recipeUses(userId: string): Promise<Map<string, number>> {
+  const recent = and(eq(nutritionEntries.userId, userId), isNull(nutritionEntries.deletedAt), gte(nutritionEntries.createdAt, since()));
+  const dishes = await db
+    .select({ id: nutritionEntries.recipeId, n: sql<number>`count(*)` })
+    .from(nutritionEntries)
+    .where(and(recent, isNotNull(nutritionEntries.recipeId), isNull(nutritionEntries.groupId)))
+    .groupBy(nutritionEntries.recipeId);
+  const meals = await db
+    .select({ id: nutritionEntries.groupRecipeId, n: sql<number>`count(distinct ${nutritionEntries.groupId})` })
+    .from(nutritionEntries)
+    .where(and(recent, isNotNull(nutritionEntries.groupRecipeId)))
+    .groupBy(nutritionEntries.groupRecipeId);
+  return new Map([...dishes, ...meals].map((r) => [r.id!, Number(r.n)]));
 }
 
 /**
  * "Search by name": the user's own foods first, then the catalogue.
- * - yours: saved and scanned foods plus common foods logged in the last 90 days, name-prefix matches
- *   first while typing, then the most logged, then A-Z; each with the portion logged last time.
+ * - yours: saved and scanned foods, dishes and saved meals, plus common foods logged in the last
+ *   90 days; name-prefix matches first while typing, then the most logged, then A-Z; each food or
+ *   dish with the portion logged last time.
  * - common: catalogue matches (only while typing), without foods already listed as yours and
  *   without any that share a name with one of the user's saved foods, so nothing shows twice.
+ * `for` narrows the list for a recipe editor (see `SearchFor`).
  */
-export async function searchFoods(userId: string, query: string, opts: { limit?: number } = {}): Promise<FoodCandidate[]> {
+export async function searchFoods(userId: string, query: string, opts: { limit?: number; for?: SearchFor } = {}): Promise<FoodCandidate[]> {
   const limit = Math.min(Math.max(opts.limit ?? 25, 1), 50);
   const q = query.trim().slice(0, 80);
   const nq = normalizeQuery(q);
+  const target = opts.for ?? "log";
 
   const saved = await new SavedFoodsSource(userId).searchWithUses(q, { limit });
 
@@ -405,19 +491,26 @@ export async function searchFoods(userId: string, query: string, opts: { limit?:
   // A query of only punctuation or other scripts matches nothing in the catalogue (not "everything").
   const mineCommon = nq ? searchCommonFoods(q, usedFoods, limit) : q ? [] : usedFoods;
 
+  const recipeRows = target === "dish" ? [] : (await listOwnedRecipes(userId)).filter((r) => r.items.length && (target === "log" || r.kind === "dish"));
+  const named = recipeRows.map((r) => ({ ...r, aliases: [] as string[] }));
+  const mineRecipes = nq ? searchCommonFoods(q, named, limit) : q ? [] : named;
+  const rUses = mineRecipes.length ? await recipeUses(userId) : new Map<string, number>();
+
   const prefix = (name: string) => (nq && normalizeQuery(name).startsWith(nq) ? 1 : 0);
   const yours = [
     ...saved.map((s) => ({ candidate: s.candidate, uses: s.uses })),
     ...mineCommon.map((f) => ({ candidate: commonCandidate(f), uses: uses.get(f.key) ?? 0 })),
+    ...mineRecipes.map((r) => ({ candidate: r.kind === "dish" ? dishCandidate(r) : mealCandidate(r), uses: rUses.get(r.id) ?? 0 })),
   ]
     .sort((a, b) => prefix(b.candidate.name) - prefix(a.candidate.name) || b.uses - a.uses || a.candidate.name.localeCompare(b.candidate.name))
     .slice(0, limit)
     .map((r) => r.candidate);
 
-  const { byFood, byKey } = await latestPortions(
+  const { byFood, byKey, byDish } = await latestPortions(
     userId,
     yours.filter((c) => c.foodId).map((c) => c.foodId!),
     yours.filter((c) => c.foodKey).map((c) => c.foodKey!),
+    yours.filter((c) => c.sourceId === "recipe").map((c) => c.ref),
   );
   for (const c of yours) {
     c.group = "yours";
@@ -426,6 +519,11 @@ export async function searchFoods(userId: string, query: string, opts: { limit?:
       const f = getCommonFood(c.foodKey);
       // A portion the catalogue no longer offers is not offered again.
       c.recent = r && f && r.servingLabel && gramsForLabel(f, r.servingLabel) != null ? r : null;
+    } else if (c.sourceId === "recipe") {
+      const r = byDish.get(c.ref);
+      // Only a unit the dish still has (its portion weight changes when the dish is edited).
+      const ok = r && (r.servingLabel === c.servingLabel || (r.servingLabel === "100 g" && c.per100));
+      c.recent = ok ? r : null;
     } else if (c.foodId) {
       c.recent = byFood.get(c.foodId) ?? null;
     }

@@ -92,11 +92,11 @@ const everyWordStarts = (query: string[][], target: string[]) => query.every((fs
  * 2 every query word starts a word of the name or an alias; 1 the name contains the query.
  * Ties keep the catalogue's order, which lists the everyday choice first (raw before cooked).
  */
-export function searchCommonFoods(query: string, foods: readonly CommonFood[], limit = 25): CommonFood[] {
+export function searchCommonFoods<T extends Pick<CommonFood, "name" | "aliases">>(query: string, foods: readonly T[], limit = 25): T[] {
   const q = normalizeQuery(query.slice(0, 80));
   if (!q) return [];
   const qWords = q.split(" ").map(forms);
-  const scored: { food: CommonFood; score: number; i: number }[] = [];
+  const scored: { food: T; score: number; i: number }[] = [];
   foods.forEach((food, i) => {
     const name = normalizeQuery(food.name);
     const nameWords = name.split(" ");

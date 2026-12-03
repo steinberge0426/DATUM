@@ -26,6 +26,8 @@ import {
   programEnrollments,
   programs,
   progressPhotos,
+  recipeItems,
+  recipes,
   sessions,
   shareComments,
   shareReactions,
@@ -117,6 +119,11 @@ export async function exportUserData(userId: string) {
       .where(eq(uploads.userId, userId)),
   ]);
 
+  const recipeRows = await db.select().from(recipes).where(eq(recipes.ownerUserId, userId)).orderBy(asc(recipes.createdAt));
+  const recipeItemRows = recipeRows.length
+    ? await db.select().from(recipeItems).where(inArray(recipeItems.recipeId, recipeRows.map((r) => r.id))).orderBy(asc(recipeItems.position))
+    : [];
+
   const setsByExercise = new Map<string, typeof setRows>();
   for (const s of setRows) {
     const list = setsByExercise.get(s.workoutExerciseId) ?? [];
@@ -166,6 +173,16 @@ export async function exportUserData(userId: string) {
         void _o;
         return rest;
       }),
+      recipes: recipeRows.map(({ ownerUserId: _o, ...rest }) => {
+        void _o;
+        return {
+          ...rest,
+          items: recipeItemRows.filter((i) => i.recipeId === rest.id).map(({ recipeId: _r, ...item }) => {
+            void _r;
+            return item;
+          }),
+        };
+      }),
     },
     customExercises: customExercises.map(({ ownerUserId: _o, ...rest }) => {
       void _o;
@@ -211,6 +228,10 @@ export async function deleteAccount(userId: string, password: string) {
 
     await tx.delete(nutritionEntries).where(eq(nutritionEntries.userId, userId));
     await tx.delete(meals).where(eq(meals.userId, userId));
+    // After the entries that point at them; items first, so this does not rely on the FK pragma.
+    const ownRecipes = tx.select({ id: recipes.id }).from(recipes).where(eq(recipes.ownerUserId, userId));
+    await tx.delete(recipeItems).where(inArray(recipeItems.recipeId, ownRecipes));
+    await tx.delete(recipes).where(eq(recipes.ownerUserId, userId));
     await tx.delete(foods).where(eq(foods.ownerUserId, userId));
     await tx.delete(nutritionTargets).where(eq(nutritionTargets.userId, userId));
 

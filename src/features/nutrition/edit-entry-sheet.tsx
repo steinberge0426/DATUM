@@ -17,6 +17,7 @@ const SOURCE_LABEL: Record<NutritionEntryView["source"], string> = {
   food: "Saved food",
   barcode: "Barcode",
   common: "Common food",
+  recipe: "Dish",
   ai: "AI estimate",
   photo: "Photo",
   voice: "Voice",
@@ -28,11 +29,18 @@ export function EditEntrySheet({ entry, mealName, onClose }: { entry: NutritionE
       open={!!entry}
       onClose={onClose}
       title={entry?.name ?? "Entry"}
-      description={entry ? `Logged in ${mealName} (${SOURCE_LABEL[entry.source]}).${entry.servingLabel ? ` One serving is ${entry.servingLabel}.` : ""}` : undefined}
+      description={entry ? describe(entry, mealName) : undefined}
     >
       {entry ? <EditEntryBody key={entry.id} entry={entry} onDone={onClose} /> : null}
     </Sheet>
   );
+}
+
+function describe(entry: NutritionEntryView, mealName: string): string {
+  const serving = entry.servingLabel ? ` One serving is ${entry.servingLabel}.` : "";
+  // A food from a logged saved meal: edits change this day only, never the saved meal.
+  const group = entry.groupName ? ` Part of ${entry.groupName}: a change here is for this day only and does not change the saved meal.` : "";
+  return `Logged in ${mealName} (${SOURCE_LABEL[entry.source]}).${serving}${group}`;
 }
 
 function EditEntryBody({ entry, onDone }: { entry: NutritionEntryView; onDone: () => void }) {

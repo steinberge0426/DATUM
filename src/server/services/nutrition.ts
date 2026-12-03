@@ -34,6 +34,9 @@ export type NutritionEntryView = Macros & {
   servings: number;
   servingLabel: string | null;
   source: EntrySource;
+  /** Set on the foods of a logged saved meal: they show together under `groupName`. */
+  groupId: string | null;
+  groupName: string | null;
 };
 
 export type MealView = {
@@ -130,6 +133,8 @@ async function loadDays(userId: string, dates: string[]) {
       carbsG: nutritionEntries.carbsG,
       fatG: nutritionEntries.fatG,
       source: nutritionEntries.source,
+      groupId: nutritionEntries.groupId,
+      groupName: nutritionEntries.groupName,
       servingLabel: foods.servingLabel,
       entryServingLabel: nutritionEntries.servingLabel,
     })
@@ -161,6 +166,8 @@ export async function getNutritionDay(userId: string, date: string): Promise<Nut
       carbsG: e.carbsG,
       fatG: e.fatG,
       source: e.source,
+      groupId: e.groupId,
+      groupName: e.groupName,
     };
     if (e.mealId && liveMealIds.has(e.mealId)) {
       const list = byMeal.get(e.mealId) ?? [];
@@ -374,6 +381,13 @@ export async function copyMeal(userId: string, input: { date: string; fromDate: 
 
   const target = await resolveMealTarget(userId, { mealId: input.mealId, date: input.date, mealName: input.mealName });
   const now = Date.now();
+  // A logged saved meal stays a group in the copy, under a new group id of its own.
+  const groups = new Map<string, string>();
+  const groupFor = (g: string | null) => {
+    if (!g) return null;
+    if (!groups.has(g)) groups.set(g, crypto.randomUUID());
+    return groups.get(g)!;
+  };
   await db.insert(nutritionEntries).values(
     source.map((e, i) => ({
       id: crypto.randomUUID(),
@@ -381,6 +395,10 @@ export async function copyMeal(userId: string, input: { date: string; fromDate: 
       mealId: target.id,
       foodId: e.foodId,
       foodKey: e.foodKey,
+      recipeId: e.recipeId,
+      groupId: groupFor(e.groupId),
+      groupName: e.groupName,
+      groupRecipeId: e.groupRecipeId,
       date: target.date,
       name: e.name,
       servings: e.servings,

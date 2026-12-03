@@ -5,6 +5,18 @@ import { z } from "zod";
 import { requireUser } from "@/server/auth/dal";
 import { getSettings } from "@/server/services/settings";
 import { BarcodeSource, FoodLookupError, getFoodSource, searchFoods, type FoodCandidate } from "@/server/services/food-sources";
+import {
+  computePortion,
+  deleteRecipe,
+  logDish,
+  logSavedMeal,
+  RecipeError,
+  saveMealAsRecipe,
+  saveRecipe,
+  setGroupDeleted,
+  type Portion,
+} from "@/server/services/recipes";
+import { RECIPE_LIMITS } from "@/domain/recipes";
 import { getCommonFood } from "@/server/services/common-foods";
 import { rateLimit } from "@/server/rate-limit";
 import {
@@ -32,6 +44,7 @@ export type ActionResult<T = undefined> =
   | { ok: false; error: string; fieldErrors?: Record<string, string[] | undefined> };
 
 const PATH = "/nutrition";
+const RECIPES_PATH = "/nutrition/recipes";
 
 /* ------------------------------------------------------------------ */
 /* Schemas                                                             */
@@ -87,7 +100,7 @@ async function checkDate(userId: string, date: string): Promise<string | null> {
 }
 
 function handle(e: unknown): ActionResult<never> {
-  if (e instanceof NutritionNotFoundError || e instanceof DuplicateMealError) return { ok: false, error: e.message };
+  if (e instanceof NutritionNotFoundError || e instanceof DuplicateMealError || e instanceof RecipeError) return { ok: false, error: e.message };
   throw e;
 }
 
@@ -95,11 +108,16 @@ function handle(e: unknown): ActionResult<never> {
 /* Search                                                              */
 /* ------------------------------------------------------------------ */
 
-export async function searchFoodsAction(query: unknown): Promise<ActionResult<FoodCandidate[]>> {
+const searchFor = z.enum(["log", "dish", "meal"]).default("log");
+
+/** `forKind` narrows the list for a recipe editor: "dish" or "meal". */
+export async function searchFoodsAction(query: unknown, forKind?: unknown): Promise<ActionResult<FoodCandidate[]>> {
   const user = await requireUser();
   const parsed = z.string().max(80).safeParse(query ?? "");
   if (!parsed.success) return invalid(parsed.error);
-  return { ok: true, data: await searchFoods(user.id, parsed.data, { limit: 25 }) };
+  const target = searchFor.safeParse(forKind ?? undefined);
+  if (!target.success) return invalid(target.error);
+  return { ok: true, data: await searchFoods(user.id, parsed.data, { limit: 25, for: target.data }) };
 }
 
 /* ------------------------------------------------------------------ */
@@ -107,10 +125,10 @@ export async function searchFoodsAction(query: unknown): Promise<ActionResult<Fo
 /* ------------------------------------------------------------------ */
 
 const addFoodSchema = mealTarget.extend({
-  sourceId: z.enum(["saved", "barcode", "common"]),
+  sourceId: z.enum(["saved", "barcode", "common", "recipe", "meal"]),
   ref: z.string().min(1).max(200),
   servings,
-  /** A common food's portion: one of its serving labels or "100 g". Ignored for other sources. */
+  /** A common food's or a dish's unit: one of its serving labels or "100 g". Ignored for other sources. */
   unit: z.string().trim().min(1).max(80).optional(),
 });
 
@@ -122,6 +140,20 @@ export async function addFoodEntryAction(input: unknown): Promise<ActionResult> 
   const dateError = await checkDate(user.id, v.date);
   if (dateError) return { ok: false, error: dateError };
   try {
+    if (v.sourceId === "recipe") {
+      if (!v.unit) return { ok: false, error: "Pick a portion for this dish." };
+      const meal = await resolveMealTarget(user.id, v);
+      const { name } = await logDish(user.id, meal, v.ref, v.unit, v.servings);
+      revalidatePath(PATH);
+      return { ok: true, message: `Added ${name} to ${meal.name}` };
+    }
+    if (v.sourceId === "meal") {
+      // A saved meal logs as saved: each food in its own amount (servings is not used).
+      const meal = await resolveMealTarget(user.id, v);
+      const { name } = await logSavedMeal(user.id, meal, v.ref);
+      revalidatePath(PATH);
+      return { ok: true, message: `Added ${name} to ${meal.name}` };
+    }
     if (v.sourceId === "common") {
       const food = getCommonFood(v.ref);
       if (!food) throw new NutritionNotFoundError("That food");
@@ -347,4 +379,113 @@ export async function saveTargetsAction(input: unknown): Promise<ActionResult> {
   await upsertTargets(user.id, parsed.data);
   revalidatePath(PATH);
   return { ok: true, message: "Targets saved" };
+}
+
+/* ------------------------------------------------------------------ */
+/* Recipes: dishes and saved meals                                     */
+/* ------------------------------------------------------------------ */
+
+const recipeKind = z.enum(["dish", "meal"]);
+const portionSource = z.enum(["saved", "barcode", "common", "recipe"]);
+const unit = z.string().trim().min(1).max(80).nullish();
+
+/** The values of a food picked in a recipe editor, computed on the server; nothing is saved. */
+export async function previewItemAction(input: unknown): Promise<ActionResult<Portion>> {
+  const user = await requireUser();
+  const parsed = z.object({ forKind: recipeKind, sourceId: portionSource, ref: z.string().min(1).max(200), unit, servings }).safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const v = parsed.data;
+  if (v.forKind === "dish" && v.sourceId === "recipe") return { ok: false, error: "A dish cannot contain another dish." };
+  try {
+    return { ok: true, data: await computePortion(user.id, v) };
+  } catch (e) {
+    return handle(e);
+  }
+}
+
+const recipeItem = z.object({ id: id.nullish(), sourceId: portionSource.nullish(), ref: z.string().min(1).max(200).nullish(), unit, servings });
+
+const saveRecipeSchema = z
+  .object({
+    id: id.nullish(),
+    kind: recipeKind,
+    name: z.string().trim().min(1, "Enter a name.").max(RECIPE_LIMITS.nameMax, `Use at most ${RECIPE_LIMITS.nameMax} characters.`),
+    portions: num("portions", RECIPE_LIMITS.portions.min, RECIPE_LIMITS.portions.max).nullish(),
+    cookedGrams: z.preprocess(
+      (v) => (v == null || (typeof v === "string" && v.trim() === "") ? null : typeof v === "string" ? Number(v) : v),
+      z
+        .number({ error: "Enter the cooked weight in grams." })
+        .min(RECIPE_LIMITS.cookedGrams.min, `The cooked weight must be at least ${RECIPE_LIMITS.cookedGrams.min} g.`)
+        .max(RECIPE_LIMITS.cookedGrams.max, `The cooked weight must be at most ${RECIPE_LIMITS.cookedGrams.max.toLocaleString("en-US")} g.`)
+        .nullable(),
+    ),
+    items: z.array(recipeItem).min(1, "Add at least one food.").max(RECIPE_LIMITS.items, `Use at most ${RECIPE_LIMITS.items} foods.`),
+  })
+  .refine((v) => v.kind === "meal" || v.portions != null, { message: "Enter how many portions it makes.", path: ["portions"] });
+
+export async function saveRecipeAction(input: unknown): Promise<ActionResult<{ id: string }>> {
+  const user = await requireUser();
+  const parsed = saveRecipeSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  try {
+    const { id: recipeId, name } = await saveRecipe(user.id, parsed.data);
+    revalidatePath(RECIPES_PATH);
+    return { ok: true, message: `Saved ${name}`, data: { id: recipeId } };
+  } catch (e) {
+    return handle(e);
+  }
+}
+
+export async function deleteRecipeAction(input: unknown): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = z.object({ recipeId: id }).safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  try {
+    const { name } = await deleteRecipe(user.id, parsed.data.recipeId);
+    revalidatePath(RECIPES_PATH);
+    return { ok: true, message: `Deleted ${name}` };
+  } catch (e) {
+    return handle(e);
+  }
+}
+
+export async function saveMealAsRecipeAction(input: unknown): Promise<ActionResult<{ id: string }>> {
+  const user = await requireUser();
+  const parsed = z
+    .object({ mealId: id, name: z.string().trim().min(1, "Enter a name.").max(RECIPE_LIMITS.nameMax, `Use at most ${RECIPE_LIMITS.nameMax} characters.`) })
+    .safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  try {
+    const r = await saveMealAsRecipe(user.id, parsed.data.mealId, parsed.data.name);
+    revalidatePath(RECIPES_PATH);
+    return { ok: true, message: `Saved ${r.name} with ${r.count} ${r.count === 1 ? "food" : "foods"}`, data: { id: r.id } };
+  } catch (e) {
+    return handle(e);
+  }
+}
+
+export async function deleteGroupAction(input: unknown): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = z.object({ groupId: id }).safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  try {
+    const { name } = await setGroupDeleted(user.id, parsed.data.groupId, true);
+    revalidatePath(PATH);
+    return { ok: true, message: `Removed ${name}` };
+  } catch (e) {
+    return handle(e);
+  }
+}
+
+export async function restoreGroupAction(input: unknown): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = z.object({ groupId: id }).safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  try {
+    const { name } = await setGroupDeleted(user.id, parsed.data.groupId, false);
+    revalidatePath(PATH);
+    return { ok: true, message: `Restored ${name}` };
+  } catch (e) {
+    return handle(e);
+  }
 }
