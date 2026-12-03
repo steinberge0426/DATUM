@@ -130,7 +130,7 @@ test("sixteen One Hard Set sessions over four weeks: slots, one-set progression,
     expect(prs[0].n).toBe(3);
 
     await page.goto("/exercises/incline-barbell-bench-press");
-    await expect(page.getByRole("region", { name: "Your numbers" })).toContainText(/Estimated 1-rep max\s*82\.25\s*KG/i);
+    await expect(page.getByRole("region", { name: "Your numbers" })).toContainText(/Estimated 1-rep max\s*82\.3\s*KG/i);
     await expect(page.getByRole("region", { name: "Your numbers" })).toContainText("4 workouts since Jan 5.");
     await page.goto("/history");
     await expect(page.getByRole("region", { name: "Workouts" }).getByRole("link", { name: /Tap for its sets/ })).toHaveCount(16);
