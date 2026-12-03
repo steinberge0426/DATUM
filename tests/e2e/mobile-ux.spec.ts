@@ -169,6 +169,9 @@ test("training mode and the main pages work on phones in portrait and landscape"
 
       for (const path of PAGES) {
         await page.goto(path);
+        // With a workout open, /workout forwards to it (V-23); WebKit finishes that hop after "load",
+        // so wait for it rather than letting the next goto collide with it.
+        if (path === "/workout") await expect(page).toHaveURL(/\/workout\/[0-9a-f-]{36}$/);
         await expect(page.locator("main")).toBeVisible();
         await page.waitForLoadState("networkidle").catch(() => {});
         await expectNoHorizontalOverflow(page, `${vp.name} ${path}`);

@@ -5,7 +5,19 @@ Plain-words summary of what was done while you slept. Technical detail is in `QA
 
 ## The short version
 
-_(filled in at the end)_
+- **The app works end to end and is live.** Everything from tonight, including the new admin Accounts
+  page, is merged into `main`, pushed to GitHub and deployed to https://datum-dev.fly.dev.
+- **Tested on every front:**
+  - 965 unit and service tests pass.
+  - The long browser journeys pass: a new user's first week, four weeks of Blood and Guts, the strongman
+    events day, the full acceptance walk-through on a fresh account, and losing signal mid-save.
+  - 57 of 58 security tests pass; the one miss was a test timeout, since fixed.
+  - The main phone journeys pass in iPhone Safari's engine as well as Chrome.
+  - Every page was screenshot at ten screen sizes.
+- **Bugs:** 114 found across both QA rounds. 100 are fixed and retested. Nothing High or Medium is open.
+  What's left is small, or needs your call (see "Needs your decision").
+- **One thing I did not touch:** the placeholder admin account ("Your Name", you@example.com) is still
+  there. Deleting it needs your yes.
 
 ## What I fixed tonight
 
@@ -69,4 +81,33 @@ _(filled in at the end)_
   (it now counts the refused try too, which is harmless). I updated those tests to the app's current
   behaviour; none of these were app bugs.
 
-_(more below as the night goes on)_
+## The two side projects (finished, not merged yet)
+
+- **Common foods for nutrition** (branch `claude/nutrition-common-foods-a019c5`): a built-in list of
+  everyday foods (eggs, milk, cuts of meat and so on) with a new add-food screen. The session also
+  built **recipes** (save a dish, log it as a meal). It is a big change (36 files, a database
+  migration), so it waits for your go-ahead before it goes into the app and onto the live site.
+- **5–6 day programs** (branch `programs/five-six-day`): six new programs from credentialed coaches
+  and open-access studies.
+
+## Needs your decision
+
+- **Merge the two side projects** and put them live? (Above.)
+- **Delete the placeholder admin** ("Your Name", you@example.com)?
+- **The workout picker while a workout is open** (V-23): today, tapping Workout jumps straight back
+  into the open session. It could instead show the plan with a "Resume" card at the top.
+- **Estimated maxes** are rounded to plate steps ("was 46.75 kg") rather than the formula's 46.7 (E-11).
+- **Sign-up says when an email is already registered** (X-8, partly fixed): a privacy-versus-
+  helpfulness call.
+- **Barcode lookups:** one person can use up the shared per-minute allowance for everyone (X-14).
+  A per-person share is recommended if usage grows.
+
+## Housekeeping
+
+- Deployed as Fly release v4 from `main` (`f90df63`). Checked live: the sign-in page loads, the
+  Accounts page is in the build and sends signed-out visitors to sign-in, and tonight's styling is
+  being served.
+
+- GitHub's `main` had a Fly "launch" commit that set up a second app called `datumn` (no data volume).
+  The live app is `datum-dev`, so I kept its settings and removed the unused launch files. If a
+  `datumn` app exists in your Fly dashboard, it is not used and can be deleted.
