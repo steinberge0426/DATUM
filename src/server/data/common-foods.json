@@ -2407,7 +2407,7 @@
   },
   {
    "key": "chicken-breast-raw",
-   "name": "Chicken breast, boneless, skinless, raw",
+   "name": "Chicken breast, skinless, raw",
    "group": "Poultry",
    "state": "raw",
    "aliases": [
@@ -2441,7 +2441,7 @@
   },
   {
    "key": "chicken-breast-cooked",
-   "name": "Chicken breast, boneless, skinless, roasted",
+   "name": "Chicken breast, skinless, roasted",
    "group": "Poultry",
    "state": "cooked",
    "aliases": [
@@ -2536,7 +2536,7 @@
   },
   {
    "key": "chicken-thigh-raw",
-   "name": "Chicken thigh, boneless, skinless, raw",
+   "name": "Chicken thigh, skinless, raw",
    "group": "Poultry",
    "state": "raw",
    "aliases": [
@@ -2569,7 +2569,7 @@
   },
   {
    "key": "chicken-thigh-cooked",
-   "name": "Chicken thigh, boneless, skinless, roasted",
+   "name": "Chicken thigh, skinless, roasted",
    "group": "Poultry",
    "state": "cooked",
    "aliases": [

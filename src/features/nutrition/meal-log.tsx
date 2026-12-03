@@ -8,6 +8,7 @@ import { Field, Input } from "@/components/ui/form";
 import { Chip, SectionHeading } from "@/components/ui/primitives";
 import { Sheet } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
+import { displayServing, GRAMS_UNIT, shortServing } from "@/domain/common-foods";
 import { LIMITS } from "@/domain/nutrition";
 import type { MealView, NutritionEntryView } from "@/server/services/nutrition";
 import { addMealAction, copyMealAction, deleteMealAction } from "@/app/(app)/nutrition/actions";
@@ -212,11 +213,11 @@ function FoodTable({ entries, onEdit, className }: { entries: NutritionEntryView
               onClick={() => onEdit(e)}
               className="grid w-full items-center gap-x-2.5 rounded-soft border border-line bg-surface px-3.5 pb-3 pt-[11px] text-left transition-colors hover:border-line-strong focus-visible:border-line-strong"
               style={{ gridTemplateColumns: cols }}
-              aria-label={`${e.name}, ${fmtServings(e.servings)} ${e.servings === 1 ? "serving" : "servings"}, ${macroLabel(e)}. Edit`}
+              aria-label={`${e.name}, ${e.servingLabel === GRAMS_UNIT ? displayServing(e.servings, e.servingLabel) : `${fmtServings(e.servings)} ${e.servings === 1 ? "serving" : "servings"}`}, ${macroLabel(e)}. Edit`}
             >
               <span className="min-w-0 break-words text-[14px] font-bold leading-tight text-ink">{e.name}</span>
               <span className="truncate text-center text-[12px] font-semibold leading-none text-iron-200 tnum">
-                {fmtServings(e.servings)} × {e.servingLabel ?? "serving"}
+                {shortServing(e.servings, e.servingLabel)}
               </span>
               <span className="text-center font-semicondensed text-[16px] font-extrabold leading-none text-ink tnum">{fmtKcal(e.calories)}</span>
               <span className={cn("col-span-full mt-2 grid grid-cols-[repeat(3,78px)] gap-1.5")}>

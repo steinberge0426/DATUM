@@ -44,7 +44,7 @@ export function gramsForLabel(food: Pick<CommonFood, "servings">, label: string)
 }
 
 /** Per-100 g values scaled to `servings` x `grams` (whole kcal, macros to 0.1 g, as scanned products). */
-export function commonMacros(food: Pick<CommonFood, "per100">, grams: number, servings: number): Macros {
+export function commonMacros(food: { per100: Macros }, grams: number, servings: number): Macros {
   return macrosFor(food.per100, grams, servings);
 }
 
@@ -52,6 +52,12 @@ export function commonMacros(food: Pick<CommonFood, "per100">, grams: number, se
 export function displayServing(servings: number, label: string | null): string {
   if (label === GRAMS_UNIT) return `${formatNumber(round1(servings * 100), 1)} g`;
   return `${formatNumber(servings, 2)} × ${label ?? "serving"}`;
+}
+
+/** A serving label without its weight, for tight columns: "1 large egg (50 g)" -> "1 large egg", "100 g" stays. */
+export function shortServing(servings: number, label: string | null): string {
+  if (label === GRAMS_UNIT) return displayServing(servings, label);
+  return displayServing(servings, label ? label.replace(/\s*\([\d.,]+\s*(?:g|ml)\)$/i, "") || label : label);
 }
 
 /* ------------------------------------------------------------------ */
@@ -62,7 +68,7 @@ export function displayServing(servings: number, label: string | null): string {
 export function normalizeQuery(s: string): string {
   return s
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/\p{M}/gu, "")
     .toLowerCase()
     .replace(/[^a-z0-9%]+/g, " ")
     .trim();

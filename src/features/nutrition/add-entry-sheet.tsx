@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useTransition, type ChangeEvent, type FormEvent } from "react";
 import { ChevronLeft, ChevronRight, ScanBarcode, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Field, FormError, Input } from "@/components/ui/form";
+import { Field, FormError, Input, Select } from "@/components/ui/form";
 import { Sheet } from "@/components/ui/sheet";
 import { Segmented } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
-import { LIMITS, scaleMacros } from "@/domain/nutrition";
+import { COMMON_FOODS_CREDIT, commonMacros, commonServingLabel, displayServing, GRAMS_UNIT, gramsForLabel } from "@/domain/common-foods";
+import { LIMITS, scaleMacros, type Macros } from "@/domain/nutrition";
+import { formatNumber } from "@/domain/units";
 import type { FoodCandidate } from "@/server/services/food-sources";
 import { addFoodEntryAction, quickAddEntryAction, searchFoodsAction } from "@/app/(app)/nutrition/actions";
 import { fmtKcal, macroSentence } from "./format";
@@ -56,7 +58,7 @@ function AddEntryBody({ target, onDone, initialTab }: { target: MealTarget; onDo
         value={tab}
         onChange={setTab}
         options={[
-          { value: "saved", label: "Saved foods" },
+          { value: "saved", label: "Foods" },
           { value: "quick", label: "Quick add" },
         ]}
         className="mb-4 w-full [&>button]:flex-1"
@@ -78,8 +80,71 @@ function AddEntryBody({ target, onDone, initialTab }: { target: MealTarget; onDo
 }
 
 /* ------------------------------------------------------------------ */
-/* Saved foods                                                         */
+/* Foods: your foods first, then common foods                          */
 /* ------------------------------------------------------------------ */
+
+type Recent = NonNullable<FoodCandidate["recent"]>;
+
+/** The grams one serving label stands for on a common food candidate. */
+const commonGrams = (f: FoodCandidate, label: string) => (f.servings ? gramsForLabel({ servings: f.servings }, label) : null);
+
+/**
+ * The portion logged last time, with its totals, when it can still be logged the same way:
+ * a common food's portion it still offers, or a saved food's own serving.
+ */
+function lastPortion(f: FoodCandidate): { recent: Recent; totals: Macros } | null {
+  const r = f.recent;
+  if (!r) return null;
+  if (f.sourceId === "common") {
+    const grams = r.servingLabel && f.per100 ? commonGrams(f, r.servingLabel) : null;
+    return grams != null ? { recent: r, totals: commonMacros({ per100: f.per100! }, grams, r.servings) } : null;
+  }
+  if (r.servingLabel == null || r.servingLabel === f.servingLabel) return { recent: r, totals: scaleMacros(f, r.servings) };
+  return null;
+}
+
+function FoodRow({ f, onPick }: { f: FoodCandidate; onPick: () => void }) {
+  const last = lastPortion(f);
+  const totals = last?.totals ?? f;
+  const lastLabel = last ? (last.recent.servingLabel ?? f.servingLabel) : null;
+  // "Last: 3 large" rather than "1 × 3 large" when one serving was logged.
+  const portion = last ? `Last: ${last.recent.servings === 1 && lastLabel !== GRAMS_UNIT ? lastLabel : displayServing(last.recent.servings, lastLabel)}` : f.servingLabel;
+  return (
+    <li>
+      <button type="button" onClick={onPick} className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-surface-2 focus-visible:bg-surface-2">
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[15px] font-semibold text-ink">{f.name}</span>
+          <span className="block truncate text-[12px] font-medium text-ink-2 tnum">
+            {f.brand ? `${f.brand} · ` : ""}
+            {portion} · {macroSentence(totals)}
+          </span>
+        </span>
+        <span className="shrink-0 font-semicondensed text-[18px] font-black tnum text-ink">{fmtKcal(totals.calories)}</span>
+        <ChevronRight className="size-4 shrink-0 text-ink-3" aria-hidden />
+      </button>
+    </li>
+  );
+}
+
+/** One group of results: a column-head row (group name, kcal) over the rows. */
+function FoodGroup({ id, title, foods, onPick }: { id: string; title: string; foods: FoodCandidate[]; onPick: (f: FoodCandidate) => void }) {
+  if (!foods.length) return null;
+  return (
+    <section aria-labelledby={id} className="mt-3 overflow-hidden rounded-soft border border-line">
+      <div className="flex h-9 items-center gap-3 border-b border-line bg-surface-2 pl-4 pr-11 text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink-2">
+        <h3 id={id} className="flex-1">
+          {title}
+        </h3>
+        <span aria-hidden>kcal</span>
+      </div>
+      <ul className="divide-y divide-line">
+        {foods.map((f) => (
+          <FoodRow key={`${f.sourceId}:${f.ref}`} f={f} onPick={() => onPick(f)} />
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 function SavedFoods({ target, onDone, onQuickAdd }: { target: MealTarget; onDone: () => void; onQuickAdd: (name: string) => void }) {
   const [query, setQuery] = useState("");
@@ -109,17 +174,25 @@ function SavedFoods({ target, onDone, onQuickAdd }: { target: MealTarget; onDone
     return () => window.clearTimeout(t);
   }, [query]);
 
-  if (selected) return <FoodDetail food={selected} target={target} onBack={() => setSelected(null)} onDone={onDone} />;
+  if (selected) {
+    return selected.sourceId === "common" ? (
+      <CommonFoodDetail food={selected} target={target} onBack={() => setSelected(null)} onDone={onDone} />
+    ) : (
+      <FoodDetail food={selected} target={target} onBack={() => setSelected(null)} onDone={onDone} />
+    );
+  }
 
   const trimmed = query.trim();
+  const yours = results?.filter((f) => f.group !== "common") ?? [];
+  const common = results?.filter((f) => f.group === "common") ?? [];
   return (
     <div>
       <div className="relative">
         <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
         <Input
           type="search"
-          aria-label="Search your saved foods"
-          placeholder="Search your saved foods"
+          aria-label="Search foods"
+          placeholder="Search foods, like eggs or chicken breast"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           maxLength={80}
@@ -128,7 +201,7 @@ function SavedFoods({ target, onDone, onQuickAdd }: { target: MealTarget; onDone
         />
       </div>
       <p className="mt-2 text-[12px] font-medium text-ink-3" aria-live="polite">
-        {searching ? "Searching…" : results ? (trimmed ? `${results.length} ${results.length === 1 ? "match" : "matches"}` : "Most logged first") : null}
+        {searching ? "Searching…" : results ? (trimmed ? `${results.length} ${results.length === 1 ? "match" : "matches"}` : yours.length ? "Most logged first" : null) : null}
       </p>
 
       {searchError ? (
@@ -137,34 +210,17 @@ function SavedFoods({ target, onDone, onQuickAdd }: { target: MealTarget; onDone
         </div>
       ) : null}
 
-      {results && results.length > 0 ? (
-        <ul className="mt-2 divide-y divide-line rounded-soft border border-line">
-          {results.map((f) => (
-            <li key={`${f.sourceId}:${f.ref}`}>
-              <button
-                type="button"
-                onClick={() => setSelected(f)}
-                className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-surface-2 focus-visible:bg-surface-2"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-semibold text-ink">{f.name}</span>
-                  <span className="block truncate text-[12px] font-medium text-ink-2 tnum">
-                    {f.brand ? `${f.brand} · ` : ""}
-                    {f.servingLabel} · {macroSentence(f)}
-                  </span>
-                </span>
-                <span className="shrink-0 font-semicondensed text-[18px] font-black tnum text-ink">{fmtKcal(f.calories)}</span>
-                <ChevronRight className="size-4 shrink-0 text-ink-3" aria-hidden />
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      <FoodGroup id="foods-yours" title="Your foods" foods={yours} onPick={setSelected} />
+      <FoodGroup id="foods-common" title="Common foods" foods={common} onPick={setSelected} />
 
       {results && results.length === 0 && !searching ? (
         <div className="mt-3 rounded-soft border border-line px-4 py-4">
-          <p className="text-[15px] font-extrabold text-ink">{trimmed ? `No saved foods match “${trimmed}”` : "No saved foods yet"}</p>
-          <p className="mt-1 text-sm leading-relaxed text-ink-2">Use quick add to log it, and tick “Save as a food” to find it here next time.</p>
+          <p className="text-[15px] font-extrabold text-ink">{trimmed ? `No foods match “${trimmed}”` : "No foods of yours yet"}</p>
+          <p className="mt-1 text-sm leading-relaxed text-ink-2">
+            {trimmed
+              ? "Use quick add to log it, and tick “Save as a food” to find it here next time."
+              : "Type a food to find it among about 250 common foods, or use quick add for anything else."}
+          </p>
           <Button variant="secondary" className="mt-3" onClick={() => onQuickAdd(trimmed)}>
             Quick add{trimmed ? ` “${trimmed}”` : ""}
           </Button>
@@ -174,9 +230,19 @@ function SavedFoods({ target, onDone, onQuickAdd }: { target: MealTarget; onDone
   );
 }
 
+function BackToFoods({ onBack }: { onBack: () => void }) {
+  return (
+    <button type="button" onClick={onBack} className="-ml-2 mb-3 inline-flex h-11 items-center gap-1 rounded-soft px-2 text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink-2 hover:bg-surface-3 hover:text-ink">
+      <ChevronLeft className="size-4" aria-hidden />
+      Back to foods
+    </button>
+  );
+}
+
 function FoodDetail({ food, target, onBack, onDone }: { food: FoodCandidate; target: MealTarget; onBack: () => void; onDone: () => void }) {
   const toast = useToast();
-  const [servings, setServings] = useState("1");
+  // Opens on the amount logged last time when it was in this food's own serving.
+  const [servings, setServings] = useState(() => String(lastPortion(food)?.recent.servings ?? 1));
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const n = parseServings(servings);
@@ -202,10 +268,7 @@ function FoodDetail({ food, target, onBack, onDone }: { food: FoodCandidate; tar
 
   return (
     <form onSubmit={submit} noValidate>
-      <button type="button" onClick={onBack} className="-ml-2 mb-3 inline-flex h-11 items-center gap-1 rounded-soft px-2 text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink-2 hover:bg-surface-3 hover:text-ink">
-        <ChevronLeft className="size-4" aria-hidden />
-        Back to foods
-      </button>
+      <BackToFoods onBack={onBack} />
       <h3 className="text-display text-[28px] text-ink">{food.name}</h3>
       <p className="mt-2 text-[12px] font-semibold text-ink-2 tnum">
         {food.brand ? `${food.brand} · ` : ""}
@@ -229,6 +292,116 @@ function FoodDetail({ food, target, onBack, onDone }: { food: FoodCandidate; tar
       <Button type="submit" variant="primary" size="lg" className="mt-5 w-full" disabled={pending || n == null}>
         {pending ? "Adding…" : `Add to ${target.mealName}`}
       </Button>
+    </form>
+  );
+}
+
+const GRAMS_MIN = Math.round(LIMITS.servings.min * 100);
+const GRAMS_MAX = Math.round(LIMITS.servings.max * 100);
+
+/** A built-in common food: pick a portion (its servings or grams) and an amount. */
+function CommonFoodDetail({ food, target, onBack, onDone }: { food: FoodCandidate; target: MealTarget; onBack: () => void; onDone: () => void }) {
+  const toast = useToast();
+  const servingsList = food.servings ?? [];
+  const per100 = food.per100 ?? { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 };
+  const last = lastPortion(food);
+  // Opens on the portion logged last time, otherwise the food's first serving.
+  const [unit, setUnit] = useState(() => last?.recent.servingLabel ?? food.servingLabel);
+  const [amount, setAmount] = useState(() => (last ? String(last.recent.servingLabel === GRAMS_UNIT ? Math.round(last.recent.servings * 1000) / 10 : last.recent.servings) : "1"));
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  const byGrams = unit === GRAMS_UNIT;
+  const grams = Number(amount);
+  const gramsOk = amount.trim() !== "" && Number.isFinite(grams) && grams >= GRAMS_MIN && grams <= GRAMS_MAX;
+  const n = byGrams ? (gramsOk ? grams / 100 : null) : parseServings(amount);
+  const unitGrams = byGrams ? 100 : (commonGrams(food, unit) ?? 0);
+  const totals = commonMacros({ per100 }, unitGrams, n ?? 0);
+
+  function pickUnit(next: string) {
+    setUnit(next);
+    setAmount(next === GRAMS_UNIT ? "100" : "1");
+    setError(null);
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (n == null) {
+      setError(byGrams ? `Enter between ${GRAMS_MIN} and ${formatNumber(GRAMS_MAX)} g.` : `Enter between ${LIMITS.servings.min} and ${LIMITS.servings.max} servings.`);
+      return;
+    }
+    setError(null);
+    startTransition(async () => {
+      const res = await addFoodEntryAction({ ...target, sourceId: "common", ref: food.ref, unit, servings: n });
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      toast.push({ tone: "ok", title: res.message ?? "Added" });
+      onDone();
+    });
+  }
+
+  return (
+    <form onSubmit={submit} noValidate>
+      <BackToFoods onBack={onBack} />
+      <h3 className="text-display text-[28px] text-ink">{food.name}</h3>
+      <p className="mt-2 text-[12px] font-semibold text-ink-2 tnum">{fmtKcal(per100.calories)} kcal per 100 g</p>
+
+      <div className="mt-5">
+        <Field label="Portion" htmlFor="common-unit">
+          <Select id="common-unit" value={unit} onChange={(e) => pickUnit(e.target.value)}>
+            {servingsList.map((s) => {
+              const label = commonServingLabel(s);
+              return (
+                <option key={label} value={label}>
+                  {label}
+                </option>
+              );
+            })}
+            <option value={GRAMS_UNIT}>Grams</option>
+          </Select>
+        </Field>
+      </div>
+
+      <div className="mt-4">
+        {byGrams ? (
+          <Field label="Amount in grams" htmlFor="common-grams">
+            <div className="w-32">
+              <Input
+                id="common-grams"
+                type="number"
+                inputMode="decimal"
+                min={GRAMS_MIN}
+                max={GRAMS_MAX}
+                step="any"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                className="text-center font-semicondensed font-black tnum"
+                style={{ fontSize: 20 }}
+                aria-invalid={!gramsOk ? true : undefined}
+              />
+            </div>
+          </Field>
+        ) : (
+          <ServingsInput id="common-servings" value={amount} onChange={setAmount} />
+        )}
+      </div>
+
+      <div className="mt-5">
+        <MacroTotals totals={totals} />
+      </div>
+
+      {error ? (
+        <div className="mt-4">
+          <FormError message={error} />
+        </div>
+      ) : null}
+
+      <Button type="submit" variant="primary" size="lg" className="mt-5 w-full" disabled={pending || n == null}>
+        {pending ? "Adding…" : `Add to ${target.mealName}`}
+      </Button>
+      <p className="mt-3 text-center text-[11px] font-medium text-ink-3">{COMMON_FOODS_CREDIT}</p>
     </form>
   );
 }

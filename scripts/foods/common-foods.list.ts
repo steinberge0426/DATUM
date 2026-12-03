@@ -273,7 +273,7 @@ export const COMMON_FOODS: CommonFoodSpec[] = [
   ...rawCooked(
     "Poultry",
     "chicken-breast",
-    "Chicken breast, boneless, skinless",
+    "Chicken breast, skinless",
     "Chicken, breast, boneless, skinless, raw",
     "Chicken, broilers or fryers, breast, meat only, cooked, roasted",
     "roasted",
@@ -291,7 +291,7 @@ export const COMMON_FOODS: CommonFoodSpec[] = [
   ...rawCooked(
     "Poultry",
     "chicken-thigh",
-    "Chicken thigh, boneless, skinless",
+    "Chicken thigh, skinless",
     "Chicken, thigh, boneless, skinless, raw",
     "Chicken, broilers or fryers, thigh, meat only, cooked, roasted",
     "roasted",

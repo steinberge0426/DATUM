@@ -6,7 +6,9 @@ import {
   displayServing,
   GRAMS_UNIT,
   gramsForLabel,
+  normalizeQuery,
   searchCommonFoods,
+  shortServing,
   type CommonFood,
 } from "@/domain/common-foods";
 import { LIMITS } from "@/domain/nutrition";
@@ -84,6 +86,7 @@ describe("searchCommonFoods", () => {
   it("ignores punctuation and case", () => {
     expect(names("Greek-Yogurt", 1)).toEqual(["yogurt-greek-0"]);
     expect(names("2%", 3)).toContain("milk-2");
+    expect(normalizeQuery("Jalapeño  Café")).toBe("jalapeno cafe");
   });
 
   it("caps the list", () => {
@@ -119,5 +122,12 @@ describe("servings and macros", () => {
     expect(displayServing(1.75, GRAMS_UNIT)).toBe("175 g");
     expect(displayServing(3, "1 large egg (50 g)")).toBe("3 × 1 large egg (50 g)");
     expect(displayServing(1, null)).toBe("1 × serving");
+  });
+
+  it("drops the weight from a label in tight columns", () => {
+    expect(shortServing(3, "1 large egg (50 g)")).toBe("3 × 1 large egg");
+    expect(shortServing(1, "1 pot (170 g)")).toBe("1 × 1 pot");
+    expect(shortServing(2, GRAMS_UNIT)).toBe("200 g");
+    expect(shortServing(1, "250 g")).toBe("1 × 250 g");
   });
 });
