@@ -55,7 +55,20 @@ export const CATALOGUE_START_KG: Record<string, number> = {
   "reverse-pec-deck": 40,
   "seated-calf-raise": 60,
   "seated-dumbbell-press": 24,
+  "skull-crusher": 30,
   "walking-lunge": 20,
+  // Added with the five- and six-day programs.
+  "abductor-machine": 50,
+  "cable-hip-abduction": 10,
+  "concentration-curl": 12,
+  "donkey-calf-raise": 80,
+  "dumbbell-curl": 12,
+  "front-raise": 8,
+  "glute-kickback": 15,
+  "spider-curl": 10,
+  "stiff-leg-deadlift": 90,
+  "triceps-kickback": 10,
+  "upright-row": 30,
 };
 
 export function template(slug: string): ProgramTemplate {
