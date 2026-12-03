@@ -7,7 +7,7 @@
  "foods": [
   {
    "key": "egg-whole-raw",
-   "name": "Egg, whole",
+   "name": "Egg, whole, raw",
    "group": "Eggs",
    "state": "raw",
    "aliases": [
@@ -55,7 +55,7 @@
   },
   {
    "key": "egg-white-raw",
-   "name": "Egg white",
+   "name": "Egg white, raw",
    "group": "Eggs",
    "state": "raw",
    "aliases": [
@@ -89,7 +89,7 @@
   },
   {
    "key": "egg-yolk-raw",
-   "name": "Egg yolk",
+   "name": "Egg yolk, raw",
    "group": "Eggs",
    "state": "raw",
    "aliases": [],

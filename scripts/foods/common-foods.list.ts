@@ -90,15 +90,15 @@ export const COMMON_FOODS: CommonFoodSpec[] = [
   /* Eggs ------------------------------------------------------------ */
   {
     key: "egg-whole-raw",
-    name: "Egg, whole",
+    name: "Egg, whole, raw",
     group: "Eggs",
     state: "raw",
     usda: "Egg, whole, raw, fresh",
     aliases: ["eggs"],
     servings: [s("1 large egg", 50, "large"), s("1 medium egg", 44, "medium"), s("1 extra large egg", 56, "extra large"), s("1 small egg", 38, "small"), s("1 jumbo egg", 63, "jumbo")],
   },
-  { key: "egg-white-raw", name: "Egg white", group: "Eggs", state: "raw", usda: "Egg, white, raw, fresh", aliases: ["egg whites", "liquid egg white"], servings: [s("1 large egg white", 33, "large"), cup(243)] },
-  { key: "egg-yolk-raw", name: "Egg yolk", group: "Eggs", state: "raw", usda: "Egg, yolk, raw, fresh", servings: [s("1 large egg yolk", 17, "large")] },
+  { key: "egg-white-raw", name: "Egg white, raw", group: "Eggs", state: "raw", usda: "Egg, white, raw, fresh", aliases: ["egg whites", "liquid egg white"], servings: [s("1 large egg white", 33, "large"), cup(243)] },
+  { key: "egg-yolk-raw", name: "Egg yolk, raw", group: "Eggs", state: "raw", usda: "Egg, yolk, raw, fresh", servings: [s("1 large egg yolk", 17, "large")] },
   { key: "egg-boiled", name: "Egg, hard-boiled", group: "Eggs", state: "cooked", usda: "Egg, whole, cooked, hard-boiled", aliases: ["boiled egg"], servings: [s("1 large egg", 50, "large")] },
   { key: "egg-fried", name: "Egg, fried", group: "Eggs", state: "cooked", usda: "Egg, whole, cooked, fried", servings: [s("1 large egg", 46, "large")] },
   { key: "egg-scrambled", name: "Egg, scrambled", group: "Eggs", state: "cooked", usda: "Egg, whole, cooked, scrambled", aliases: ["scrambled eggs"], servings: [s("1 large egg", 61, "large"), cup(220)] },
