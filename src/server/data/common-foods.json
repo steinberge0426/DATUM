@@ -1,0 +1,7162 @@
+{
+ "source": "USDA FoodData Central (SR Legacy, April 2018; Foundation Foods), public domain under CC0 1.0",
+ "builtFrom": [
+  "FoodData_Central_sr_legacy_food_json_2018-04.json",
+  "FoodData_Central_foundation_food_json_2026-10-29.json"
+ ],
+ "foods": [
+  {
+   "key": "egg-whole-raw",
+   "name": "Egg, whole, raw",
+   "group": "Eggs",
+   "state": "raw",
+   "aliases": [
+    "eggs"
+   ],
+   "per100": {
+    "calories": 143,
+    "proteinG": 12.6,
+    "carbsG": 0.7,
+    "fatG": 9.5,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 large egg",
+     "grams": 50,
+     "from": "usda"
+    },
+    {
+     "label": "1 medium egg",
+     "grams": 44,
+     "from": "usda"
+    },
+    {
+     "label": "1 extra large egg",
+     "grams": 56,
+     "from": "usda"
+    },
+    {
+     "label": "1 small egg",
+     "grams": 38,
+     "from": "usda"
+    },
+    {
+     "label": "1 jumbo egg",
+     "grams": 63,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171287,
+    "description": "Egg, whole, raw, fresh"
+   }
+  },
+  {
+   "key": "egg-white-raw",
+   "name": "Egg white, raw",
+   "group": "Eggs",
+   "state": "raw",
+   "aliases": [
+    "egg whites",
+    "liquid egg white"
+   ],
+   "per100": {
+    "calories": 52,
+    "proteinG": 10.9,
+    "carbsG": 0.7,
+    "fatG": 0.2,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 large egg white",
+     "grams": 33,
+     "from": "usda"
+    },
+    {
+     "label": "1 cup",
+     "grams": 243,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 172183,
+    "description": "Egg, white, raw, fresh"
+   }
+  },
+  {
+   "key": "egg-yolk-raw",
+   "name": "Egg yolk, raw",
+   "group": "Eggs",
+   "state": "raw",
+   "aliases": [],
+   "per100": {
+    "calories": 322,
+    "proteinG": 15.9,
+    "carbsG": 3.6,
+    "fatG": 26.5,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 large egg yolk",
+     "grams": 17,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 172184,
+    "description": "Egg, yolk, raw, fresh"
+   }
+  },
+  {
+   "key": "egg-boiled",
+   "name": "Egg, hard-boiled",
+   "group": "Eggs",
+   "state": "cooked",
+   "aliases": [
+    "boiled egg"
+   ],
+   "per100": {
+    "calories": 155,
+    "proteinG": 12.6,
+    "carbsG": 1.1,
+    "fatG": 10.6,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 large egg",
+     "grams": 50,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173424,
+    "description": "Egg, whole, cooked, hard-boiled"
+   }
+  },
+  {
+   "key": "egg-fried",
+   "name": "Egg, fried",
+   "group": "Eggs",
+   "state": "cooked",
+   "aliases": [],
+   "per100": {
+    "calories": 196,
+    "proteinG": 13.6,
+    "carbsG": 0.8,
+    "fatG": 14.8,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 large egg",
+     "grams": 46,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173423,
+    "description": "Egg, whole, cooked, fried"
+   }
+  },
+  {
+   "key": "egg-scrambled",
+   "name": "Egg, scrambled",
+   "group": "Eggs",
+   "state": "cooked",
+   "aliases": [
+    "scrambled eggs"
+   ],
+   "per100": {
+    "calories": 149,
+    "proteinG": 10,
+    "carbsG": 1.6,
+    "fatG": 11,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 large egg",
+     "grams": 61,
+     "from": "usda"
+    },
+    {
+     "label": "1 cup",
+     "grams": 220,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 172187,
+    "description": "Egg, whole, cooked, scrambled"
+   }
+  },
+  {
+   "key": "egg-poached",
+   "name": "Egg, poached",
+   "group": "Eggs",
+   "state": "cooked",
+   "aliases": [],
+   "per100": {
+    "calories": 143,
+    "proteinG": 12.5,
+    "carbsG": 0.7,
+    "fatG": 9.5,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 large egg",
+     "grams": 50,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 172186,
+    "description": "Egg, whole, cooked, poached"
+   }
+  },
+  {
+   "key": "milk-whole",
+   "name": "Whole milk (3.25%)",
+   "group": "Dairy",
+   "state": null,
+   "aliases": [
+    "vitamin d milk"
+   ],
+   "per100": {
+    "calories": 61,
+    "proteinG": 3.2,
+    "carbsG": 4.8,
+    "fatG": 3.3,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 244,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171265,
+    "description": "Milk, whole, 3.25% milkfat, with added vitamin D"
+   }
+  },
+  {
+   "key": "milk-2",
+   "name": "2% milk (reduced fat)",
+   "group": "Dairy",
+   "state": null,
+   "aliases": [
+    "reduced fat milk"
+   ],
+   "per100": {
+    "calories": 50,
+    "proteinG": 3.3,
+    "carbsG": 4.8,
+    "fatG": 2,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 244,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171267,
+    "description": "Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D"
+   }
+  },
+  {
+   "key": "milk-1",
+   "name": "1% milk (low fat)",
+   "group": "Dairy",
+   "state": null,
+   "aliases": [
+    "low fat milk"
+   ],
+   "per100": {
+    "calories": 42,
+    "proteinG": 3.4,
+    "carbsG": 5,
+    "fatG": 1,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 244,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170872,
+    "description": "Milk, lowfat, fluid, 1% milkfat, with added vitamin A and vitamin D"
+   }
+  },
+  {
+   "key": "milk-skim",
+   "name": "Skim milk (fat free)",
+   "group": "Dairy",
+   "state": null,
+   "aliases": [
+    "fat free milk",
+    "nonfat milk"
+   ],
+   "per100": {
+    "calories": 34,
+    "proteinG": 3.4,
+    "carbsG": 5,
+    "fatG": 0.1,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 245,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171269,
+    "description": "Milk, nonfat, fluid, with added vitamin A and vitamin D (fat free or skim)"
+   }
+  },
+  {
+   "key": "milk-chocolate",
+   "name": "Chocolate milk, reduced fat",
+   "group": "Dairy",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 76,
+    "proteinG": 3,
+    "carbsG": 12.1,
+    "fatG": 1.9,
+    "fibreG": 0.7
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 250,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170880,
+    "description": "Milk, chocolate, fluid, commercial, reduced fat, with added vitamin A and vitamin D"
+   }
+  },
+  {
+   "key": "yogurt-greek-0",
+   "name": "Greek yogurt, plain, nonfat",
+   "group": "Dairy",
+   "state": null,
+   "aliases": [
+    "fat free greek yogurt",
+    "0% greek yogurt"
+   ],
+   "per100": {
+    "calories": 59,
+    "proteinG": 10.2,
+    "carbsG": 3.6,
+    "fatG": 0.4,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 container",
+     "grams": 170,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170894,
+    "description": "Yogurt, Greek, plain, nonfat (Includes foods for USDA's Food Distribution Program)"
+   }
+  },
+  {
+   "key": "yogurt-greek-2",
+   "name": "Greek yogurt, plain, low fat",
+   "group": "Dairy",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 73,
+    "proteinG": 10,
+    "carbsG": 3.9,
+    "fatG": 1.9,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 container",
+     "grams": 200,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170903,
+    "description": "Yogurt, Greek, plain, lowfat"
+   }
+  },
+  {
+   "key": "yogurt-greek-whole",
+   "name": "Greek yogurt, plain, whole milk",
+   "group": "Dairy",
+   "state": null,
+   "aliases": [
+    "full fat greek yogurt"
+   ],
+   "per100": {
+    "calories": 97,
+    "proteinG": 9,
+    "carbsG": 4,
+    "fatG": 5,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 container",
+     "grams": 170,
+     "from": "typical"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171304,
+    "description": "Yogurt, Greek, plain, whole milk"
+   }
+  },
+  {
+   "key": "yogurt-plain-lowfat",
+   "name": "Yogurt, plain, low fat",
+   "group": "Dairy",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 63,
+    "proteinG": 5.3,
+    "carbsG": 7,
+    "fatG": 1.6,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 245,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170886,
+    "description": "Yogurt, plain, low fat"
+   }
+  },
+  {
+   "key": "yogurt-plain-whole",
+   "name": "Yogurt, plain, whole milk",
+   "group": "Dairy",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 61,
+    "proteinG": 3.5,
+    "carbsG": 4.7,
+    "fatG": 3.3,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 245,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171284,
+    "description": "Yogurt, plain, whole milk"
+   }
+  },
+  {
+   "key": "cottage-cheese-2",
+   "name": "Cottage cheese, 2% (low fat)",
+   "group": "Dairy",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 81,
+    "proteinG": 10.4,
+    "carbsG": 4.8,
+    "fatG": 2.3,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 226,
+     "from": "usda"
+    },
+    {
+     "label": "½ cup",
+     "grams": 113,
+     "from": "typical"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 172182,
+    "description": "Cheese, cottage, lowfat, 2% milkfat"
+   }
+  },
+  {
+   "key": "cottage-cheese-1",
+   "name": "Cottage cheese, 1% (low fat)",
+   "group": "Dairy",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 72,
+    "proteinG": 12.4,
+    "carbsG": 2.7,
+    "fatG": 1,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 226,
+     "from": "usda"
+    },
+    {
+     "label": "½ cup",
+     "grams": 113,
+     "from": "typical"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173417,
+    "description": "Cheese, cottage, lowfat, 1% milkfat"
+   }
+  },
+  {
+   "key": "cottage-cheese-full",
+   "name": "Cottage cheese, 4% (whole milk)",
+   "group": "Dairy",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 98,
+    "proteinG": 11.1,
+    "carbsG": 3.4,
+    "fatG": 4.3,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 210,
+     "from": "usda"
+    },
+    {
+     "label": "½ cup",
+     "grams": 105,
+     "from": "typical"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 172179,
+    "description": "Cheese, cottage, creamed, large or small curd"
+   }
+  },
+  {
+   "key": "cheese-cheddar",
+   "name": "Cheddar cheese",
+   "group": "Dairy",
+   "state": null,
+   "aliases": [
+    "cheese"
+   ],
+   "per100": {
+    "calories": 403,
+    "proteinG": 22.9,
+    "carbsG": 3.4,
+    "fatG": 33.3,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 oz",
+     "grams": 28.4,
+     "from": "unit"
+    },
+    {
+     "label": "1 slice",
+     "grams": 28,
+     "from": "usda"
+    },
+    {
+     "label": "1 cup shredded",
+     "grams": 113,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173414,
+    "description": "Cheese, cheddar (Includes foods for USDA's Food Distribution Program)"
+   }
+  },
+  {
+   "key": "cheese-mozzarella",
+   "name": "Mozzarella, whole milk",
+   "group": "Dairy",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 299,
+    "proteinG": 22.2,
+    "carbsG": 2.4,
+    "fatG": 22.1,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 oz",
+     "grams": 28.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170845,
+    "description": "Cheese, mozzarella, whole milk"
+   }
+  },
+  {
+   "key": "cheese-mozzarella-light",
+   "name": "Mozzarella, part skim",
+   "group": "Dairy",
+   "state": null,
+   "aliases": [
+    "light mozzarella"
+   ],
+   "per100": {
+    "calories": 254,
+    "proteinG": 24.3,
+    "carbsG": 2.8,
+    "fatG": 15.9,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 oz",
+     "grams": 28.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170847,
+    "description": "Cheese, mozzarella, part skim milk"
+   }
+  },
+  {
+   "key": "cheese-parmesan",
+   "name": "Parmesan, grated",
+   "group": "Dairy",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 420,
+    "proteinG": 28.4,
+    "carbsG": 13.9,
+    "fatG": 27.8,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 tbsp",
+     "grams": 5,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171247,
+    "description": "Cheese, parmesan, grated"
+   }
+  },
+  {
+   "key": "cheese-feta",
+   "name": "Feta cheese",
+   "group": "Dairy",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 265,
+    "proteinG": 14.2,
+    "carbsG": 3.9,
+    "fatG": 21.5,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 oz",
+     "grams": 28.4,
+     "from": "unit"
+    },
+    {
+     "label": "1 cup crumbled",
+     "grams": 150,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173420,
+    "description": "Cheese, feta"
+   }
+  },
+  {
+   "key": "cheese-swiss",
+   "name": "Swiss cheese",
+   "group": "Dairy",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 393,
+    "proteinG": 27,
+    "carbsG": 1.4,
+    "fatG": 31,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 oz",
+     "grams": 28.4,
+     "from": "unit"
+    },
+    {
+     "label": "1 slice",
+     "grams": 28,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171251,
+    "description": "Cheese, swiss"
+   }
+  },
+  {
+   "key": "cheese-ricotta",
+   "name": "Ricotta, part skim",
+   "group": "Dairy",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 138,
+    "proteinG": 11.4,
+    "carbsG": 5.1,
+    "fatG": 7.9,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "½ cup",
+     "grams": 124,
+     "from": "typical"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171248,
+    "description": "Cheese, ricotta, part skim milk"
+   }
+  },
+  {
+   "key": "cheese-cream",
+   "name": "Cream cheese",
+   "group": "Dairy",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 350,
+    "proteinG": 6.2,
+    "carbsG": 5.5,
+    "fatG": 34.4,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 tbsp",
+     "grams": 14.5,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173418,
+    "description": "Cheese, cream"
+   }
+  },
+  {
+   "key": "cheese-provolone",
+   "name": "Provolone",
+   "group": "Dairy",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 351,
+    "proteinG": 25.6,
+    "carbsG": 2.1,
+    "fatG": 26.6,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 oz",
+     "grams": 28.4,
+     "from": "unit"
+    },
+    {
+     "label": "1 slice",
+     "grams": 28,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170850,
+    "description": "Cheese, provolone"
+   }
+  },
+  {
+   "key": "butter-salted",
+   "name": "Butter, salted",
+   "group": "Dairy",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 717,
+    "proteinG": 0.9,
+    "carbsG": 0.1,
+    "fatG": 81.1,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 tbsp",
+     "grams": 14.2,
+     "from": "usda"
+    },
+    {
+     "label": "1 pat",
+     "grams": 5,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173410,
+    "description": "Butter, salted"
+   }
+  },
+  {
+   "key": "cream-heavy",
+   "name": "Heavy cream",
+   "group": "Dairy",
+   "state": null,
+   "aliases": [
+    "heavy whipping cream",
+    "whipping cream"
+   ],
+   "per100": {
+    "calories": 340,
+    "proteinG": 2.8,
+    "carbsG": 2.8,
+    "fatG": 36.1,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 tbsp",
+     "grams": 15,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170859,
+    "description": "Cream, fluid, heavy whipping"
+   }
+  },
+  {
+   "key": "sour-cream",
+   "name": "Sour cream",
+   "group": "Dairy",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 198,
+    "proteinG": 2.4,
+    "carbsG": 4.6,
+    "fatG": 19.4,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 tbsp",
+     "grams": 12,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171257,
+    "description": "Cream, sour, cultured"
+   }
+  },
+  {
+   "key": "kefir",
+   "name": "Kefir, low fat, plain",
+   "group": "Dairy",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 43,
+    "proteinG": 3.8,
+    "carbsG": 4.8,
+    "fatG": 1,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 243,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170904,
+    "description": "Kefir, lowfat, plain, LIFEWAY"
+   }
+  },
+  {
+   "key": "soy-milk",
+   "name": "Soy milk, unsweetened",
+   "group": "Dairy",
+   "state": null,
+   "aliases": [
+    "soymilk"
+   ],
+   "per100": {
+    "calories": 54,
+    "proteinG": 3.3,
+    "carbsG": 6.3,
+    "fatG": 1.8,
+    "fibreG": 0.6
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 243,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 172446,
+    "description": "Soymilk, original and vanilla, unfortified"
+   }
+  },
+  {
+   "key": "almond-milk",
+   "name": "Almond milk, unsweetened",
+   "group": "Dairy",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 15,
+    "proteinG": 0.4,
+    "carbsG": 1.3,
+    "fatG": 1,
+    "fibreG": 0.2
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 262,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174832,
+    "description": "Beverages, almond milk, unsweetened, shelf stable"
+   }
+  },
+  {
+   "key": "ground-beef-70-raw",
+   "name": "Ground beef, 70% lean, raw",
+   "group": "Beef",
+   "state": "raw",
+   "aliases": [
+    "hamburger",
+    "70/30",
+    "beef mince"
+   ],
+   "per100": {
+    "calories": 332,
+    "proteinG": 14.4,
+    "carbsG": 0,
+    "fatG": 30,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 168652,
+    "description": "Beef, ground, 70% lean meat / 30% fat, raw"
+   }
+  },
+  {
+   "key": "ground-beef-70-cooked",
+   "name": "Ground beef, 70% lean, cooked",
+   "group": "Beef",
+   "state": "cooked",
+   "aliases": [
+    "hamburger",
+    "70/30",
+    "beef mince"
+   ],
+   "per100": {
+    "calories": 270,
+    "proteinG": 25.6,
+    "carbsG": 0,
+    "fatG": 17.9,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    },
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169473,
+    "description": "Beef, ground, 70% lean meat / 30% fat, crumbles, cooked, pan-browned"
+   }
+  },
+  {
+   "key": "ground-beef-80-raw",
+   "name": "Ground beef, 80% lean, raw",
+   "group": "Beef",
+   "state": "raw",
+   "aliases": [
+    "hamburger",
+    "80/20",
+    "beef mince"
+   ],
+   "per100": {
+    "calories": 254,
+    "proteinG": 17.2,
+    "carbsG": 0,
+    "fatG": 20,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174036,
+    "description": "Beef, ground, 80% lean meat / 20% fat, raw"
+   }
+  },
+  {
+   "key": "ground-beef-80-cooked",
+   "name": "Ground beef, 80% lean, cooked",
+   "group": "Beef",
+   "state": "cooked",
+   "aliases": [
+    "hamburger",
+    "80/20",
+    "beef mince"
+   ],
+   "per100": {
+    "calories": 272,
+    "proteinG": 27,
+    "carbsG": 0,
+    "fatG": 17.4,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    },
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171799,
+    "description": "Beef, ground, 80% lean meat / 20% fat, crumbles, cooked, pan-browned"
+   }
+  },
+  {
+   "key": "ground-beef-85-raw",
+   "name": "Ground beef, 85% lean, raw",
+   "group": "Beef",
+   "state": "raw",
+   "aliases": [
+    "hamburger",
+    "85/15",
+    "beef mince"
+   ],
+   "per100": {
+    "calories": 215,
+    "proteinG": 18.6,
+    "carbsG": 0,
+    "fatG": 15,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171796,
+    "description": "Beef, ground, 85% lean meat / 15% fat, raw (Includes foods for USDA's Food Distribution Program)"
+   }
+  },
+  {
+   "key": "ground-beef-85-cooked",
+   "name": "Ground beef, 85% lean, cooked",
+   "group": "Beef",
+   "state": "cooked",
+   "aliases": [
+    "hamburger",
+    "85/15",
+    "beef mince"
+   ],
+   "per100": {
+    "calories": 256,
+    "proteinG": 27.7,
+    "carbsG": 0,
+    "fatG": 15.3,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    },
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174034,
+    "description": "Beef, ground, 85% lean meat / 15% fat, crumbles, cooked, pan-browned"
+   }
+  },
+  {
+   "key": "ground-beef-90-raw",
+   "name": "Ground beef, 90% lean, raw",
+   "group": "Beef",
+   "state": "raw",
+   "aliases": [
+    "hamburger",
+    "90/10",
+    "beef mince"
+   ],
+   "per100": {
+    "calories": 176,
+    "proteinG": 20,
+    "carbsG": 0,
+    "fatG": 10,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174030,
+    "description": "Beef, ground, 90% lean meat / 10% fat, raw"
+   }
+  },
+  {
+   "key": "ground-beef-90-cooked",
+   "name": "Ground beef, 90% lean, cooked",
+   "group": "Beef",
+   "state": "cooked",
+   "aliases": [
+    "hamburger",
+    "90/10",
+    "beef mince"
+   ],
+   "per100": {
+    "calories": 230,
+    "proteinG": 28.4,
+    "carbsG": 0,
+    "fatG": 12,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    },
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171794,
+    "description": "Beef, ground, 90% lean meat / 10% fat, crumbles, cooked, pan-browned"
+   }
+  },
+  {
+   "key": "ground-beef-93-raw",
+   "name": "Ground beef, 93% lean, raw",
+   "group": "Beef",
+   "state": "raw",
+   "aliases": [
+    "hamburger",
+    "93/7",
+    "beef mince"
+   ],
+   "per100": {
+    "calories": 152,
+    "proteinG": 20.8,
+    "carbsG": 0,
+    "fatG": 7,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173110,
+    "description": "Beef, ground, 93% lean meat / 7% fat, raw"
+   }
+  },
+  {
+   "key": "ground-beef-93-cooked",
+   "name": "Ground beef, 93% lean, cooked",
+   "group": "Beef",
+   "state": "cooked",
+   "aliases": [
+    "hamburger",
+    "93/7",
+    "beef mince"
+   ],
+   "per100": {
+    "calories": 209,
+    "proteinG": 28.9,
+    "carbsG": 0,
+    "fatG": 9.5,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    },
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174755,
+    "description": "Beef, ground, 93% lean meat / 7% fat, crumbles, cooked, pan-browned"
+   }
+  },
+  {
+   "key": "ground-beef-95-raw",
+   "name": "Ground beef, 95% lean, raw",
+   "group": "Beef",
+   "state": "raw",
+   "aliases": [
+    "hamburger",
+    "95/5",
+    "beef mince"
+   ],
+   "per100": {
+    "calories": 137,
+    "proteinG": 21.4,
+    "carbsG": 0,
+    "fatG": 5,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171790,
+    "description": "Beef, ground, 95% lean meat / 5% fat, raw"
+   }
+  },
+  {
+   "key": "ground-beef-95-cooked",
+   "name": "Ground beef, 95% lean, cooked",
+   "group": "Beef",
+   "state": "cooked",
+   "aliases": [
+    "hamburger",
+    "95/5",
+    "beef mince"
+   ],
+   "per100": {
+    "calories": 193,
+    "proteinG": 29.2,
+    "carbsG": 0,
+    "fatG": 7.6,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    },
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174028,
+    "description": "Beef, ground, 95% lean meat / 5% fat, crumbles, cooked, pan-browned"
+   }
+  },
+  {
+   "key": "beef-sirloin-raw",
+   "name": "Top sirloin steak, lean, raw",
+   "group": "Beef",
+   "state": "raw",
+   "aliases": [
+    "steak",
+    "sirloin"
+   ],
+   "per100": {
+    "calories": 135,
+    "proteinG": 21.9,
+    "carbsG": 0,
+    "fatG": 4.6,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174763,
+    "description": "Beef, top sirloin, steak, separable lean only, trimmed to 1/8\" fat, choice, raw"
+   }
+  },
+  {
+   "key": "beef-sirloin-cooked",
+   "name": "Top sirloin steak, lean, grilled",
+   "group": "Beef",
+   "state": "cooked",
+   "aliases": [
+    "steak",
+    "sirloin"
+   ],
+   "per100": {
+    "calories": 187,
+    "proteinG": 29.5,
+    "carbsG": 0,
+    "fatG": 6.7,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173118,
+    "description": "Beef, top sirloin, steak, separable lean only, trimmed to 1/8\" fat, choice, cooked, broiled"
+   }
+  },
+  {
+   "key": "beef-ribeye-raw",
+   "name": "Beef ribeye steak, raw",
+   "group": "Beef",
+   "state": "raw",
+   "aliases": [
+    "steak",
+    "rib eye",
+    "rib steak"
+   ],
+   "per100": {
+    "calories": 241,
+    "proteinG": 18.7,
+    "carbsG": 0.2,
+    "fatG": 18.4,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173403,
+    "description": "Beef, rib eye steak, boneless, lip off, separable lean and fat, trimmed to 0\" fat, choice, raw"
+   }
+  },
+  {
+   "key": "beef-ribeye-cooked",
+   "name": "Beef ribeye steak, grilled",
+   "group": "Beef",
+   "state": "cooked",
+   "aliases": [
+    "steak",
+    "rib eye",
+    "rib steak"
+   ],
+   "per100": {
+    "calories": 285,
+    "proteinG": 23.9,
+    "carbsG": 0,
+    "fatG": 21.1,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 172165,
+    "description": "Beef, rib eye steak, boneless, lip off, separable lean and fat, trimmed to 0\" fat, choice, cooked, grilled"
+   }
+  },
+  {
+   "key": "beef-tenderloin-raw",
+   "name": "Beef tenderloin (filet mignon), raw",
+   "group": "Beef",
+   "state": "raw",
+   "aliases": [
+    "steak",
+    "filet"
+   ],
+   "per100": {
+    "calories": 158,
+    "proteinG": 22.2,
+    "carbsG": 0,
+    "fatG": 7.1,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174762,
+    "description": "Beef, tenderloin, steak, separable lean only, trimmed to 1/8\" fat, choice, raw"
+   }
+  },
+  {
+   "key": "beef-tenderloin-cooked",
+   "name": "Beef tenderloin (filet mignon), grilled",
+   "group": "Beef",
+   "state": "cooked",
+   "aliases": [
+    "steak",
+    "filet"
+   ],
+   "per100": {
+    "calories": 206,
+    "proteinG": 29,
+    "carbsG": 0,
+    "fatG": 9.1,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173117,
+    "description": "Beef, tenderloin, steak, separable lean only, trimmed to 1/8\" fat, choice, cooked, broiled"
+   }
+  },
+  {
+   "key": "beef-strip-raw",
+   "name": "New York strip steak, lean, raw",
+   "group": "Beef",
+   "state": "raw",
+   "aliases": [
+    "steak",
+    "strip steak",
+    "top loin",
+    "kansas city strip"
+   ],
+   "per100": {
+    "calories": 155,
+    "proteinG": 22.8,
+    "carbsG": 0,
+    "fatG": 6.4,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173116,
+    "description": "Beef, short loin, top loin, steak, separable lean only, trimmed to 1/8\" fat, choice, raw"
+   }
+  },
+  {
+   "key": "beef-strip-cooked",
+   "name": "New York strip steak, lean, grilled",
+   "group": "Beef",
+   "state": "cooked",
+   "aliases": [
+    "steak",
+    "strip steak",
+    "top loin",
+    "kansas city strip"
+   ],
+   "per100": {
+    "calories": 201,
+    "proteinG": 29.2,
+    "carbsG": 0,
+    "fatG": 8.5,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173119,
+    "description": "Beef, short loin, top loin, steak, separable lean only, trimmed to 1/8\" fat, choice, cooked, broiled"
+   }
+  },
+  {
+   "key": "beef-flank-raw",
+   "name": "Beef flank steak, raw",
+   "group": "Beef",
+   "state": "raw",
+   "aliases": [
+    "steak"
+   ],
+   "per100": {
+    "calories": 165,
+    "proteinG": 21.2,
+    "carbsG": 0,
+    "fatG": 8.3,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169433,
+    "description": "Beef, flank, steak, separable lean and fat, trimmed to 0\" fat, choice, raw"
+   }
+  },
+  {
+   "key": "beef-flank-cooked",
+   "name": "Beef flank steak, grilled",
+   "group": "Beef",
+   "state": "cooked",
+   "aliases": [
+    "steak"
+   ],
+   "per100": {
+    "calories": 202,
+    "proteinG": 27.6,
+    "carbsG": 0,
+    "fatG": 9.3,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169435,
+    "description": "Beef, flank, steak, separable lean and fat, trimmed to 0\" fat, choice, cooked, broiled"
+   }
+  },
+  {
+   "key": "beef-brisket-raw",
+   "name": "Beef brisket, raw",
+   "group": "Beef",
+   "state": "raw",
+   "aliases": [],
+   "per100": {
+    "calories": 277,
+    "proteinG": 17.9,
+    "carbsG": 0,
+    "fatG": 22.2,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 168666,
+    "description": "Beef, brisket, flat half, separable lean and fat, trimmed to 1/8\" fat, all grades, raw"
+   }
+  },
+  {
+   "key": "beef-brisket-cooked",
+   "name": "Beef brisket, braised",
+   "group": "Beef",
+   "state": "cooked",
+   "aliases": [],
+   "per100": {
+    "calories": 289,
+    "proteinG": 28.8,
+    "carbsG": 0,
+    "fatG": 18.4,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169488,
+    "description": "Beef, brisket, flat half, separable lean and fat, trimmed to 1/8\" fat, all grades, cooked, braised"
+   }
+  },
+  {
+   "key": "beef-chuck-raw",
+   "name": "Beef chuck roast, lean, raw",
+   "group": "Beef",
+   "state": "raw",
+   "aliases": [
+    "pot roast",
+    "stew meat"
+   ],
+   "per100": {
+    "calories": 139,
+    "proteinG": 22,
+    "carbsG": 0,
+    "fatG": 5.1,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174056,
+    "description": "Beef, chuck, arm pot roast, separable lean only, trimmed to 1/8\" fat, choice, raw"
+   }
+  },
+  {
+   "key": "beef-chuck-cooked",
+   "name": "Beef chuck roast, lean, braised",
+   "group": "Beef",
+   "state": "cooked",
+   "aliases": [
+    "pot roast",
+    "stew meat"
+   ],
+   "per100": {
+    "calories": 224,
+    "proteinG": 34.7,
+    "carbsG": 0,
+    "fatG": 8.4,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171817,
+    "description": "Beef, chuck, arm pot roast, separable lean only, trimmed to 1/8\" fat, choice, cooked, braised"
+   }
+  },
+  {
+   "key": "beef-eye-round-raw",
+   "name": "Eye of round roast, lean, raw",
+   "group": "Beef",
+   "state": "raw",
+   "aliases": [
+    "roast beef"
+   ],
+   "per100": {
+    "calories": 116,
+    "proteinG": 23.4,
+    "carbsG": 0,
+    "fatG": 2.5,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171761,
+    "description": "Beef, round, eye of round roast, boneless, separable lean only, trimmed to 0\" fat, select, raw"
+   }
+  },
+  {
+   "key": "beef-eye-round-cooked",
+   "name": "Eye of round roast, lean, roasted",
+   "group": "Beef",
+   "state": "cooked",
+   "aliases": [
+    "roast beef"
+   ],
+   "per100": {
+    "calories": 157,
+    "proteinG": 29.5,
+    "carbsG": 0,
+    "fatG": 3.4,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170635,
+    "description": "Beef, round, eye of round roast, boneless, separable lean only, trimmed to 0\" fat, select, cooked, roasted"
+   }
+  },
+  {
+   "key": "beef-jerky",
+   "name": "Beef jerky",
+   "group": "Beef",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 410,
+    "proteinG": 33.2,
+    "carbsG": 11,
+    "fatG": 25.6,
+    "fibreG": 1.8
+   },
+   "servings": [
+    {
+     "label": "1 oz",
+     "grams": 28.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 167536,
+    "description": "Snacks, beef jerky, chopped and formed"
+   }
+  },
+  {
+   "key": "pork-loin-chop-raw",
+   "name": "Pork loin chop, lean, raw",
+   "group": "Pork",
+   "state": "raw",
+   "aliases": [
+    "pork chop"
+   ],
+   "per100": {
+    "calories": 127,
+    "proteinG": 22,
+    "carbsG": 0,
+    "fatG": 3.7,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 167829,
+    "description": "Pork, fresh, loin, center loin (chops), bone-in, separable lean only, raw"
+   }
+  },
+  {
+   "key": "pork-loin-chop-cooked",
+   "name": "Pork loin chop, lean, grilled",
+   "group": "Pork",
+   "state": "cooked",
+   "aliases": [
+    "pork chop"
+   ],
+   "per100": {
+    "calories": 180,
+    "proteinG": 26.8,
+    "carbsG": 0,
+    "fatG": 7.3,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 168240,
+    "description": "Pork, fresh, loin, center loin (chops), bone-in, separable lean only, cooked, broiled"
+   }
+  },
+  {
+   "key": "pork-tenderloin-raw",
+   "name": "Pork tenderloin, raw",
+   "group": "Pork",
+   "state": "raw",
+   "aliases": [],
+   "per100": {
+    "calories": 109,
+    "proteinG": 21,
+    "carbsG": 0,
+    "fatG": 2.2,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 168249,
+    "description": "Pork, fresh, loin, tenderloin, separable lean only, raw"
+   }
+  },
+  {
+   "key": "pork-tenderloin-cooked",
+   "name": "Pork tenderloin, roasted",
+   "group": "Pork",
+   "state": "cooked",
+   "aliases": [],
+   "per100": {
+    "calories": 143,
+    "proteinG": 26.2,
+    "carbsG": 0,
+    "fatG": 3.5,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 168250,
+    "description": "Pork, fresh, loin, tenderloin, separable lean only, cooked, roasted"
+   }
+  },
+  {
+   "key": "ground-pork-raw",
+   "name": "Ground pork, raw",
+   "group": "Pork",
+   "state": "raw",
+   "aliases": [
+    "pork mince"
+   ],
+   "per100": {
+    "calories": 263,
+    "proteinG": 16.9,
+    "carbsG": 0,
+    "fatG": 21.2,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 167902,
+    "description": "Pork, fresh, ground, raw"
+   }
+  },
+  {
+   "key": "ground-pork-cooked",
+   "name": "Ground pork, cooked",
+   "group": "Pork",
+   "state": "cooked",
+   "aliases": [
+    "pork mince"
+   ],
+   "per100": {
+    "calories": 297,
+    "proteinG": 25.7,
+    "carbsG": 0,
+    "fatG": 20.8,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 167903,
+    "description": "Pork, fresh, ground, cooked"
+   }
+  },
+  {
+   "key": "pork-shoulder-raw",
+   "name": "Pork shoulder, raw",
+   "group": "Pork",
+   "state": "raw",
+   "aliases": [
+    "pulled pork",
+    "pork butt"
+   ],
+   "per100": {
+    "calories": 236,
+    "proteinG": 17.2,
+    "carbsG": 0,
+    "fatG": 18,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 167843,
+    "description": "Pork, fresh, shoulder, whole, separable lean and fat, raw"
+   }
+  },
+  {
+   "key": "pork-shoulder-cooked",
+   "name": "Pork shoulder, roasted",
+   "group": "Pork",
+   "state": "cooked",
+   "aliases": [
+    "pulled pork",
+    "pork butt"
+   ],
+   "per100": {
+    "calories": 292,
+    "proteinG": 23.3,
+    "carbsG": 0,
+    "fatG": 21.4,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 167844,
+    "description": "Pork, fresh, shoulder, whole, separable lean and fat, cooked, roasted"
+   }
+  },
+  {
+   "key": "bacon-cooked",
+   "name": "Bacon, pan-fried",
+   "group": "Pork",
+   "state": "cooked",
+   "aliases": [
+    "bacon strips"
+   ],
+   "per100": {
+    "calories": 468,
+    "proteinG": 33.9,
+    "carbsG": 1.7,
+    "fatG": 35.1,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 slice",
+     "grams": 11.5,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 168322,
+    "description": "Pork, cured, bacon, pre-sliced, cooked, pan-fried"
+   }
+  },
+  {
+   "key": "bacon-back",
+   "name": "Canadian bacon",
+   "group": "Pork",
+   "state": "cooked",
+   "aliases": [
+    "back bacon"
+   ],
+   "per100": {
+    "calories": 146,
+    "proteinG": 28.3,
+    "carbsG": 1.8,
+    "fatG": 2.8,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 slice",
+     "grams": 13.8,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 168383,
+    "description": "Canadian bacon, cooked, pan-fried"
+   }
+  },
+  {
+   "key": "ham-sliced",
+   "name": "Ham, sliced",
+   "group": "Pork",
+   "state": "cooked",
+   "aliases": [
+    "deli ham"
+   ],
+   "per100": {
+    "calories": 164,
+    "proteinG": 16.6,
+    "carbsG": 3.6,
+    "fatG": 8.8,
+    "fibreG": 1.3
+   },
+   "servings": [
+    {
+     "label": "1 slice",
+     "grams": 28,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173864,
+    "description": "Ham, sliced, regular (approximately 11% fat)"
+   }
+  },
+  {
+   "key": "pork-sausage",
+   "name": "Pork sausage, link or patty, cooked",
+   "group": "Pork",
+   "state": "cooked",
+   "aliases": [
+    "breakfast sausage"
+   ],
+   "per100": {
+    "calories": 325,
+    "proteinG": 18.5,
+    "carbsG": 1.4,
+    "fatG": 27.2,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 link",
+     "grams": 23,
+     "from": "usda"
+    },
+    {
+     "label": "1 patty",
+     "grams": 27,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174578,
+    "description": "Pork sausage, link/patty, cooked, pan-fried"
+   }
+  },
+  {
+   "key": "ground-lamb-raw",
+   "name": "Ground lamb, raw",
+   "group": "Lamb",
+   "state": "raw",
+   "aliases": [
+    "lamb mince"
+   ],
+   "per100": {
+    "calories": 282,
+    "proteinG": 16.6,
+    "carbsG": 0,
+    "fatG": 23.4,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174370,
+    "description": "Lamb, ground, raw"
+   }
+  },
+  {
+   "key": "ground-lamb-cooked",
+   "name": "Ground lamb, cooked",
+   "group": "Lamb",
+   "state": "cooked",
+   "aliases": [
+    "lamb mince"
+   ],
+   "per100": {
+    "calories": 283,
+    "proteinG": 24.8,
+    "carbsG": 0,
+    "fatG": 19.6,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 172544,
+    "description": "Lamb, ground, cooked, broiled"
+   }
+  },
+  {
+   "key": "lamb-leg-raw",
+   "name": "Leg of lamb, lean, raw",
+   "group": "Lamb",
+   "state": "raw",
+   "aliases": [
+    "roast lamb"
+   ],
+   "per100": {
+    "calories": 128,
+    "proteinG": 20.6,
+    "carbsG": 0,
+    "fatG": 4.5,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174313,
+    "description": "Lamb, leg, whole (shank and sirloin), separable lean only, trimmed to 1/4\" fat, choice, raw"
+   }
+  },
+  {
+   "key": "lamb-leg-cooked",
+   "name": "Leg of lamb, lean, roasted",
+   "group": "Lamb",
+   "state": "cooked",
+   "aliases": [
+    "roast lamb"
+   ],
+   "per100": {
+    "calories": 191,
+    "proteinG": 28.3,
+    "carbsG": 0,
+    "fatG": 7.7,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174314,
+    "description": "Lamb, leg, whole (shank and sirloin), separable lean only, trimmed to 1/4\" fat, choice, cooked, roasted"
+   }
+  },
+  {
+   "key": "lamb-loin-chop-raw",
+   "name": "Lamb loin chop, raw",
+   "group": "Lamb",
+   "state": "raw",
+   "aliases": [
+    "lamb chop"
+   ],
+   "per100": {
+    "calories": 310,
+    "proteinG": 16.3,
+    "carbsG": 0,
+    "fatG": 26.6,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174319,
+    "description": "Lamb, loin, separable lean and fat, trimmed to 1/4\" fat, choice, raw"
+   }
+  },
+  {
+   "key": "lamb-loin-chop-cooked",
+   "name": "Lamb loin chop, grilled",
+   "group": "Lamb",
+   "state": "cooked",
+   "aliases": [
+    "lamb chop"
+   ],
+   "per100": {
+    "calories": 316,
+    "proteinG": 25.2,
+    "carbsG": 0,
+    "fatG": 23.1,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 172489,
+    "description": "Lamb, loin, separable lean and fat, trimmed to 1/4\" fat, choice, cooked, broiled"
+   }
+  },
+  {
+   "key": "chicken-breast-raw",
+   "name": "Chicken breast, skinless, raw",
+   "group": "Poultry",
+   "state": "raw",
+   "aliases": [
+    "chicken",
+    "skinless chicken breast"
+   ],
+   "per100": {
+    "calories": 112,
+    "proteinG": 22.5,
+    "carbsG": 0,
+    "fatG": 1.9,
+    "fibreG": null
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    },
+    {
+     "label": "1 breast",
+     "grams": 174,
+     "from": "typical"
+    }
+   ],
+   "source": {
+    "dataset": "Foundation",
+    "fdcId": 2646170,
+    "description": "Chicken, breast, boneless, skinless, raw"
+   }
+  },
+  {
+   "key": "chicken-breast-cooked",
+   "name": "Chicken breast, skinless, roasted",
+   "group": "Poultry",
+   "state": "cooked",
+   "aliases": [
+    "chicken",
+    "skinless chicken breast"
+   ],
+   "per100": {
+    "calories": 165,
+    "proteinG": 31,
+    "carbsG": 0,
+    "fatG": 3.6,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    },
+    {
+     "label": "1 breast",
+     "grams": 140,
+     "from": "typical"
+    },
+    {
+     "label": "1 cup diced",
+     "grams": 140,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171477,
+    "description": "Chicken, broilers or fryers, breast, meat only, cooked, roasted"
+   }
+  },
+  {
+   "key": "chicken-breast-skin-raw",
+   "name": "Chicken breast, with skin, raw",
+   "group": "Poultry",
+   "state": "raw",
+   "aliases": [
+    "chicken"
+   ],
+   "per100": {
+    "calories": 172,
+    "proteinG": 20.8,
+    "carbsG": 0,
+    "fatG": 9.3,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171474,
+    "description": "Chicken, broilers or fryers, breast, meat and skin, raw"
+   }
+  },
+  {
+   "key": "chicken-breast-skin-cooked",
+   "name": "Chicken breast, with skin, roasted",
+   "group": "Poultry",
+   "state": "cooked",
+   "aliases": [
+    "chicken"
+   ],
+   "per100": {
+    "calories": 197,
+    "proteinG": 29.8,
+    "carbsG": 0,
+    "fatG": 7.8,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171075,
+    "description": "Chicken, broilers or fryers, breast, meat and skin, cooked, roasted"
+   }
+  },
+  {
+   "key": "chicken-thigh-raw",
+   "name": "Chicken thigh, skinless, raw",
+   "group": "Poultry",
+   "state": "raw",
+   "aliases": [
+    "chicken"
+   ],
+   "per100": {
+    "calories": 149,
+    "proteinG": 18.6,
+    "carbsG": 0,
+    "fatG": 7.9,
+    "fibreG": null
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    },
+    {
+     "label": "1 thigh",
+     "grams": 113,
+     "from": "typical"
+    }
+   ],
+   "source": {
+    "dataset": "Foundation",
+    "fdcId": 2646171,
+    "description": "Chicken, thigh, boneless, skinless, raw"
+   }
+  },
+  {
+   "key": "chicken-thigh-cooked",
+   "name": "Chicken thigh, skinless, roasted",
+   "group": "Poultry",
+   "state": "cooked",
+   "aliases": [
+    "chicken"
+   ],
+   "per100": {
+    "calories": 179,
+    "proteinG": 24.8,
+    "carbsG": 0,
+    "fatG": 8.2,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    },
+    {
+     "label": "1 thigh",
+     "grams": 85,
+     "from": "typical"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 172388,
+    "description": "Chicken, broilers or fryers, thigh, meat only, cooked, roasted"
+   }
+  },
+  {
+   "key": "chicken-thigh-skin-raw",
+   "name": "Chicken thigh, with skin, raw",
+   "group": "Poultry",
+   "state": "raw",
+   "aliases": [
+    "chicken"
+   ],
+   "per100": {
+    "calories": 221,
+    "proteinG": 16.5,
+    "carbsG": 0.3,
+    "fatG": 16.6,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 172385,
+    "description": "Chicken, broilers or fryers, thigh, meat and skin, raw"
+   }
+  },
+  {
+   "key": "chicken-thigh-skin-cooked",
+   "name": "Chicken thigh, with skin, roasted",
+   "group": "Poultry",
+   "state": "cooked",
+   "aliases": [
+    "chicken"
+   ],
+   "per100": {
+    "calories": 232,
+    "proteinG": 23.3,
+    "carbsG": 0,
+    "fatG": 14.7,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173625,
+    "description": "Chicken, broilers or fryers, thigh, meat and skin, cooked, roasted"
+   }
+  },
+  {
+   "key": "chicken-drumstick",
+   "name": "Chicken drumstick, with skin, roasted",
+   "group": "Poultry",
+   "state": "cooked",
+   "aliases": [
+    "chicken leg"
+   ],
+   "per100": {
+    "calories": 191,
+    "proteinG": 23.4,
+    "carbsG": 0,
+    "fatG": 10.2,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173612,
+    "description": "Chicken, broilers or fryers, drumstick, meat and skin, cooked, roasted"
+   }
+  },
+  {
+   "key": "chicken-wing",
+   "name": "Chicken wing, with skin, roasted",
+   "group": "Poultry",
+   "state": "cooked",
+   "aliases": [
+    "wings"
+   ],
+   "per100": {
+    "calories": 254,
+    "proteinG": 23.8,
+    "carbsG": 0,
+    "fatG": 16.9,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173630,
+    "description": "Chicken, broilers or fryers, wing, meat and skin, cooked, roasted"
+   }
+  },
+  {
+   "key": "ground-chicken-raw",
+   "name": "Ground chicken, raw",
+   "group": "Poultry",
+   "state": "raw",
+   "aliases": [
+    "chicken mince"
+   ],
+   "per100": {
+    "calories": 143,
+    "proteinG": 17.4,
+    "carbsG": 0,
+    "fatG": 8.1,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171116,
+    "description": "Chicken, ground, raw"
+   }
+  },
+  {
+   "key": "ground-chicken-cooked",
+   "name": "Ground chicken, cooked",
+   "group": "Poultry",
+   "state": "cooked",
+   "aliases": [
+    "chicken mince"
+   ],
+   "per100": {
+    "calories": 189,
+    "proteinG": 23.3,
+    "carbsG": 0,
+    "fatG": 10.9,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171117,
+    "description": "Chicken, ground, crumbles, cooked, pan-browned"
+   }
+  },
+  {
+   "key": "turkey-breast-raw",
+   "name": "Turkey breast, skinless, raw",
+   "group": "Poultry",
+   "state": "raw",
+   "aliases": [
+    "turkey"
+   ],
+   "per100": {
+    "calories": 114,
+    "proteinG": 23.7,
+    "carbsG": 0.1,
+    "fatG": 1.5,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171098,
+    "description": "Turkey, whole, breast, meat only, raw"
+   }
+  },
+  {
+   "key": "turkey-breast-cooked",
+   "name": "Turkey breast, skinless, roasted",
+   "group": "Poultry",
+   "state": "cooked",
+   "aliases": [
+    "turkey"
+   ],
+   "per100": {
+    "calories": 147,
+    "proteinG": 30.1,
+    "carbsG": 0,
+    "fatG": 2.1,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171496,
+    "description": "Turkey, whole, breast, meat only, cooked, roasted"
+   }
+  },
+  {
+   "key": "ground-turkey-93-raw",
+   "name": "Ground turkey, 93% lean, raw",
+   "group": "Poultry",
+   "state": "raw",
+   "aliases": [
+    "93/7",
+    "turkey mince"
+   ],
+   "per100": {
+    "calories": 150,
+    "proteinG": 18.7,
+    "carbsG": 0,
+    "fatG": 8.3,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 172850,
+    "description": "Turkey, ground, 93% lean, 7% fat, raw"
+   }
+  },
+  {
+   "key": "ground-turkey-93-cooked",
+   "name": "Ground turkey, 93% lean, cooked",
+   "group": "Poultry",
+   "state": "cooked",
+   "aliases": [
+    "93/7",
+    "turkey mince"
+   ],
+   "per100": {
+    "calories": 213,
+    "proteinG": 27.1,
+    "carbsG": 0,
+    "fatG": 11.6,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 172851,
+    "description": "Turkey, ground, 93% lean, 7% fat, pan-broiled crumbles"
+   }
+  },
+  {
+   "key": "ground-turkey-85-raw",
+   "name": "Ground turkey, 85% lean, raw",
+   "group": "Poultry",
+   "state": "raw",
+   "aliases": [
+    "85/15",
+    "turkey mince"
+   ],
+   "per100": {
+    "calories": 180,
+    "proteinG": 16.9,
+    "carbsG": 0,
+    "fatG": 12.5,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174493,
+    "description": "Turkey, ground, 85% lean, 15% fat, raw"
+   }
+  },
+  {
+   "key": "ground-turkey-85-cooked",
+   "name": "Ground turkey, 85% lean, cooked",
+   "group": "Poultry",
+   "state": "cooked",
+   "aliases": [
+    "85/15",
+    "turkey mince"
+   ],
+   "per100": {
+    "calories": 258,
+    "proteinG": 25.1,
+    "carbsG": 0,
+    "fatG": 17.4,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174494,
+    "description": "Turkey, ground, 85% lean, 15% fat, pan-broiled crumbles"
+   }
+  },
+  {
+   "key": "turkey-deli",
+   "name": "Deli turkey breast, sliced",
+   "group": "Poultry",
+   "state": "cooked",
+   "aliases": [
+    "lunch meat",
+    "turkey slices"
+   ],
+   "per100": {
+    "calories": 106,
+    "proteinG": 14.8,
+    "carbsG": 2.2,
+    "fatG": 3.8,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 slice",
+     "grams": 16,
+     "from": "usda"
+    },
+    {
+     "label": "2 oz",
+     "grams": 56.7,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 172941,
+    "description": "Turkey breast, sliced, prepackaged"
+   }
+  },
+  {
+   "key": "chicken-roast-whole",
+   "name": "Roasted chicken, meat and skin",
+   "group": "Poultry",
+   "state": "cooked",
+   "aliases": [
+    "rotisserie chicken"
+   ],
+   "per100": {
+    "calories": 239,
+    "proteinG": 27.3,
+    "carbsG": 0,
+    "fatG": 13.6,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    },
+    {
+     "label": "1 cup chopped",
+     "grams": 140,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171450,
+    "description": "Chicken, broilers or fryers, meat and skin, cooked, roasted"
+   }
+  },
+  {
+   "key": "salmon-farmed-raw",
+   "name": "Salmon, Atlantic, farmed, raw",
+   "group": "Fish and seafood",
+   "state": "raw",
+   "aliases": [
+    "salmon fillet"
+   ],
+   "per100": {
+    "calories": 208,
+    "proteinG": 20.4,
+    "carbsG": 0,
+    "fatG": 13.4,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    },
+    {
+     "label": "6 oz",
+     "grams": 170.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 175167,
+    "description": "Fish, salmon, Atlantic, farmed, raw"
+   }
+  },
+  {
+   "key": "salmon-farmed-cooked",
+   "name": "Salmon, Atlantic, farmed, cooked",
+   "group": "Fish and seafood",
+   "state": "cooked",
+   "aliases": [
+    "salmon fillet"
+   ],
+   "per100": {
+    "calories": 206,
+    "proteinG": 22.1,
+    "carbsG": 0,
+    "fatG": 12.4,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    },
+    {
+     "label": "5 oz",
+     "grams": 141.8,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 175168,
+    "description": "Fish, salmon, Atlantic, farmed, cooked, dry heat"
+   }
+  },
+  {
+   "key": "salmon-wild-raw",
+   "name": "Salmon, Atlantic, wild, raw",
+   "group": "Fish and seafood",
+   "state": "raw",
+   "aliases": [
+    "salmon fillet"
+   ],
+   "per100": {
+    "calories": 142,
+    "proteinG": 19.8,
+    "carbsG": 0,
+    "fatG": 6.3,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173686,
+    "description": "Fish, salmon, Atlantic, wild, raw"
+   }
+  },
+  {
+   "key": "salmon-wild-cooked",
+   "name": "Salmon, Atlantic, wild, cooked",
+   "group": "Fish and seafood",
+   "state": "cooked",
+   "aliases": [
+    "salmon fillet"
+   ],
+   "per100": {
+    "calories": 182,
+    "proteinG": 25.4,
+    "carbsG": 0,
+    "fatG": 8.1,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171998,
+    "description": "Fish, salmon, Atlantic, wild, cooked, dry heat"
+   }
+  },
+  {
+   "key": "salmon-smoked",
+   "name": "Smoked salmon",
+   "group": "Fish and seafood",
+   "state": null,
+   "aliases": [
+    "lox"
+   ],
+   "per100": {
+    "calories": 117,
+    "proteinG": 18.3,
+    "carbsG": 0,
+    "fatG": 4.3,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 oz",
+     "grams": 28.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173687,
+    "description": "Fish, salmon, chinook, smoked"
+   }
+  },
+  {
+   "key": "tuna-canned-water",
+   "name": "Tuna, canned in water, drained",
+   "group": "Fish and seafood",
+   "state": null,
+   "aliases": [
+    "canned tuna",
+    "tuna can"
+   ],
+   "per100": {
+    "calories": 86,
+    "proteinG": 19.4,
+    "carbsG": 0,
+    "fatG": 1,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 can, drained",
+     "grams": 165,
+     "from": "usda"
+    },
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173709,
+    "description": "Fish, tuna, light, canned in water, drained solids (Includes foods for USDA's Food Distribution Program)"
+   }
+  },
+  {
+   "key": "tuna-canned-oil",
+   "name": "Tuna, canned in oil, drained",
+   "group": "Fish and seafood",
+   "state": null,
+   "aliases": [
+    "canned tuna"
+   ],
+   "per100": {
+    "calories": 198,
+    "proteinG": 29.1,
+    "carbsG": 0,
+    "fatG": 8.2,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 can, drained",
+     "grams": 171,
+     "from": "usda"
+    },
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173708,
+    "description": "Fish, tuna, light, canned in oil, drained solids"
+   }
+  },
+  {
+   "key": "tuna-steak-raw",
+   "name": "Yellowfin tuna steak, raw",
+   "group": "Fish and seafood",
+   "state": "raw",
+   "aliases": [
+    "ahi"
+   ],
+   "per100": {
+    "calories": 109,
+    "proteinG": 24.4,
+    "carbsG": 0,
+    "fatG": 0.5,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 175159,
+    "description": "Fish, tuna, fresh, yellowfin, raw"
+   }
+  },
+  {
+   "key": "tuna-steak-cooked",
+   "name": "Yellowfin tuna steak, cooked",
+   "group": "Fish and seafood",
+   "state": "cooked",
+   "aliases": [
+    "ahi"
+   ],
+   "per100": {
+    "calories": 130,
+    "proteinG": 29.2,
+    "carbsG": 0,
+    "fatG": 0.6,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 172006,
+    "description": "Fish, tuna, yellowfin, fresh, cooked, dry heat"
+   }
+  },
+  {
+   "key": "cod-raw",
+   "name": "Cod, Atlantic, raw",
+   "group": "Fish and seafood",
+   "state": "raw",
+   "aliases": [
+    "white fish"
+   ],
+   "per100": {
+    "calories": 82,
+    "proteinG": 17.8,
+    "carbsG": 0,
+    "fatG": 0.7,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171955,
+    "description": "Fish, cod, Atlantic, raw"
+   }
+  },
+  {
+   "key": "cod-cooked",
+   "name": "Cod, Atlantic, cooked",
+   "group": "Fish and seafood",
+   "state": "cooked",
+   "aliases": [
+    "white fish"
+   ],
+   "per100": {
+    "calories": 105,
+    "proteinG": 22.8,
+    "carbsG": 0,
+    "fatG": 0.9,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171956,
+    "description": "Fish, cod, Atlantic, cooked, dry heat"
+   }
+  },
+  {
+   "key": "tilapia-raw",
+   "name": "Tilapia, raw",
+   "group": "Fish and seafood",
+   "state": "raw",
+   "aliases": [
+    "white fish"
+   ],
+   "per100": {
+    "calories": 96,
+    "proteinG": 20.1,
+    "carbsG": 0,
+    "fatG": 1.7,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 175176,
+    "description": "Fish, tilapia, raw"
+   }
+  },
+  {
+   "key": "tilapia-cooked",
+   "name": "Tilapia, cooked",
+   "group": "Fish and seafood",
+   "state": "cooked",
+   "aliases": [
+    "white fish"
+   ],
+   "per100": {
+    "calories": 128,
+    "proteinG": 26.2,
+    "carbsG": 0,
+    "fatG": 2.7,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 175177,
+    "description": "Fish, tilapia, cooked, dry heat"
+   }
+  },
+  {
+   "key": "haddock-raw",
+   "name": "Haddock, raw",
+   "group": "Fish and seafood",
+   "state": "raw",
+   "aliases": [
+    "white fish"
+   ],
+   "per100": {
+    "calories": 74,
+    "proteinG": 16.3,
+    "carbsG": 0,
+    "fatG": 0.5,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171964,
+    "description": "Fish, haddock, raw"
+   }
+  },
+  {
+   "key": "haddock-cooked",
+   "name": "Haddock, cooked",
+   "group": "Fish and seafood",
+   "state": "cooked",
+   "aliases": [
+    "white fish"
+   ],
+   "per100": {
+    "calories": 90,
+    "proteinG": 20,
+    "carbsG": 0,
+    "fatG": 0.6,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174198,
+    "description": "Fish, haddock, cooked, dry heat"
+   }
+  },
+  {
+   "key": "pollock-raw",
+   "name": "Pollock, Alaska, raw",
+   "group": "Fish and seafood",
+   "state": "raw",
+   "aliases": [
+    "white fish"
+   ],
+   "per100": {
+    "calories": 76,
+    "proteinG": 17.2,
+    "carbsG": 0,
+    "fatG": 0.8,
+    "fibreG": null
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173725,
+    "description": "Fish, pollock, Alaska, raw"
+   }
+  },
+  {
+   "key": "pollock-cooked",
+   "name": "Pollock, Alaska, cooked",
+   "group": "Fish and seafood",
+   "state": "cooked",
+   "aliases": [
+    "white fish"
+   ],
+   "per100": {
+    "calories": 87,
+    "proteinG": 19.4,
+    "carbsG": 0,
+    "fatG": 1,
+    "fibreG": null
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173726,
+    "description": "Fish, pollock, Alaska, cooked"
+   }
+  },
+  {
+   "key": "trout-raw",
+   "name": "Trout, rainbow, farmed, raw",
+   "group": "Fish and seafood",
+   "state": "raw",
+   "aliases": [],
+   "per100": {
+    "calories": 141,
+    "proteinG": 19.9,
+    "carbsG": 0,
+    "fatG": 6.2,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173717,
+    "description": "Fish, trout, rainbow, farmed, raw"
+   }
+  },
+  {
+   "key": "trout-cooked",
+   "name": "Trout, rainbow, farmed, cooked",
+   "group": "Fish and seafood",
+   "state": "cooked",
+   "aliases": [],
+   "per100": {
+    "calories": 168,
+    "proteinG": 23.8,
+    "carbsG": 0,
+    "fatG": 7.4,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173718,
+    "description": "Fish, trout, rainbow, farmed, cooked, dry heat"
+   }
+  },
+  {
+   "key": "halibut-raw",
+   "name": "Halibut, raw",
+   "group": "Fish and seafood",
+   "state": "raw",
+   "aliases": [],
+   "per100": {
+    "calories": 91,
+    "proteinG": 18.6,
+    "carbsG": 0,
+    "fatG": 1.3,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174200,
+    "description": "Fish, halibut, Atlantic and Pacific, raw"
+   }
+  },
+  {
+   "key": "halibut-cooked",
+   "name": "Halibut, cooked",
+   "group": "Fish and seafood",
+   "state": "cooked",
+   "aliases": [],
+   "per100": {
+    "calories": 111,
+    "proteinG": 22.5,
+    "carbsG": 0,
+    "fatG": 1.6,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174201,
+    "description": "Fish, halibut, Atlantic and Pacific, cooked, dry heat"
+   }
+  },
+  {
+   "key": "mackerel-raw",
+   "name": "Mackerel, Atlantic, raw",
+   "group": "Fish and seafood",
+   "state": "raw",
+   "aliases": [],
+   "per100": {
+    "calories": 205,
+    "proteinG": 18.6,
+    "carbsG": 0,
+    "fatG": 13.9,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 175119,
+    "description": "Fish, mackerel, Atlantic, raw"
+   }
+  },
+  {
+   "key": "mackerel-cooked",
+   "name": "Mackerel, Atlantic, cooked",
+   "group": "Fish and seafood",
+   "state": "cooked",
+   "aliases": [],
+   "per100": {
+    "calories": 262,
+    "proteinG": 23.8,
+    "carbsG": 0,
+    "fatG": 17.8,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 175120,
+    "description": "Fish, mackerel, Atlantic, cooked, dry heat"
+   }
+  },
+  {
+   "key": "sardines",
+   "name": "Sardines, canned in oil, drained",
+   "group": "Fish and seafood",
+   "state": null,
+   "aliases": [
+    "canned sardines"
+   ],
+   "per100": {
+    "calories": 208,
+    "proteinG": 24.6,
+    "carbsG": 0,
+    "fatG": 11.4,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 can",
+     "grams": 92,
+     "from": "usda"
+    },
+    {
+     "label": "1 sardine",
+     "grams": 12,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 175139,
+    "description": "Fish, sardine, Atlantic, canned in oil, drained solids with bone"
+   }
+  },
+  {
+   "key": "shrimp-raw",
+   "name": "Shrimp, raw",
+   "group": "Fish and seafood",
+   "state": "raw",
+   "aliases": [
+    "prawns",
+    "jumbo shrimp"
+   ],
+   "per100": {
+    "calories": 85,
+    "proteinG": 20.1,
+    "carbsG": 0,
+    "fatG": 0.5,
+    "fibreG": null
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 175179,
+    "description": "Crustaceans, shrimp, raw"
+   }
+  },
+  {
+   "key": "shrimp-cooked",
+   "name": "Shrimp, cooked",
+   "group": "Fish and seafood",
+   "state": "cooked",
+   "aliases": [
+    "prawns",
+    "jumbo shrimp"
+   ],
+   "per100": {
+    "calories": 99,
+    "proteinG": 24,
+    "carbsG": 0.2,
+    "fatG": 0.3,
+    "fibreG": null
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 175180,
+    "description": "Crustaceans, shrimp, cooked"
+   }
+  },
+  {
+   "key": "scallops-raw",
+   "name": "Scallops, raw",
+   "group": "Fish and seafood",
+   "state": "raw",
+   "aliases": [],
+   "per100": {
+    "calories": 69,
+    "proteinG": 12.1,
+    "carbsG": 3.2,
+    "fatG": 0.5,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "4 oz",
+     "grams": 113.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174220,
+    "description": "Mollusks, scallop, mixed species, raw"
+   }
+  },
+  {
+   "key": "scallops-cooked",
+   "name": "Scallops, fried, breaded",
+   "group": "Fish and seafood",
+   "state": "cooked",
+   "aliases": [],
+   "per100": {
+    "calories": 216,
+    "proteinG": 18.1,
+    "carbsG": 10.1,
+    "fatG": 10.9,
+    "fibreG": null
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174221,
+    "description": "Mollusks, scallop, mixed species, cooked, breaded and fried"
+   }
+  },
+  {
+   "key": "crab",
+   "name": "Crab, cooked",
+   "group": "Fish and seafood",
+   "state": "cooked",
+   "aliases": [],
+   "per100": {
+    "calories": 83,
+    "proteinG": 17.9,
+    "carbsG": 0,
+    "fatG": 0.7,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174205,
+    "description": "Crustaceans, crab, blue, cooked, moist heat"
+   }
+  },
+  {
+   "key": "mussels",
+   "name": "Mussels, cooked",
+   "group": "Fish and seafood",
+   "state": "cooked",
+   "aliases": [],
+   "per100": {
+    "calories": 172,
+    "proteinG": 23.8,
+    "carbsG": 7.4,
+    "fatG": 4.5,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "3 oz",
+     "grams": 85.1,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174217,
+    "description": "Mollusks, mussel, blue, cooked, moist heat"
+   }
+  },
+  {
+   "key": "oats",
+   "name": "Rolled oats, dry",
+   "group": "Grains and starches",
+   "state": "raw",
+   "aliases": [
+    "oatmeal",
+    "old fashioned oats",
+    "quick oats"
+   ],
+   "per100": {
+    "calories": 379,
+    "proteinG": 13.2,
+    "carbsG": 67.7,
+    "fatG": 6.5,
+    "fibreG": 10.1
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 81,
+     "from": "usda"
+    },
+    {
+     "label": "½ cup",
+     "grams": 40.5,
+     "from": "typical"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173904,
+    "description": "Cereals, oats, regular and quick, not fortified, dry"
+   }
+  },
+  {
+   "key": "oatmeal-cooked",
+   "name": "Oatmeal, cooked with water",
+   "group": "Grains and starches",
+   "state": "cooked",
+   "aliases": [
+    "porridge"
+   ],
+   "per100": {
+    "calories": 71,
+    "proteinG": 2.5,
+    "carbsG": 12,
+    "fatG": 1.5,
+    "fibreG": 1.7
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 234,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173905,
+    "description": "Cereals, oats, regular and quick, unenriched, cooked with water (includes boiling and microwaving), without salt"
+   }
+  },
+  {
+   "key": "rice-white-raw",
+   "name": "White rice, long grain, raw",
+   "group": "Grains and starches",
+   "state": "raw",
+   "aliases": [
+    "rice",
+    "jasmine rice",
+    "basmati rice"
+   ],
+   "per100": {
+    "calories": 365,
+    "proteinG": 7.1,
+    "carbsG": 80,
+    "fatG": 0.7,
+    "fibreG": 1.3
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 185,
+     "from": "usda"
+    },
+    {
+     "label": "¼ cup",
+     "grams": 46,
+     "from": "typical"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169756,
+    "description": "Rice, white, long-grain, regular, raw, unenriched"
+   }
+  },
+  {
+   "key": "rice-white-cooked",
+   "name": "White rice, long grain, cooked",
+   "group": "Grains and starches",
+   "state": "cooked",
+   "aliases": [
+    "rice",
+    "jasmine rice",
+    "basmati rice"
+   ],
+   "per100": {
+    "calories": 130,
+    "proteinG": 2.7,
+    "carbsG": 28.2,
+    "fatG": 0.3,
+    "fibreG": 0.4
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 158,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169757,
+    "description": "Rice, white, long-grain, regular, unenriched, cooked without salt"
+   }
+  },
+  {
+   "key": "rice-brown-raw",
+   "name": "Brown rice, long grain, raw",
+   "group": "Grains and starches",
+   "state": "raw",
+   "aliases": [
+    "rice"
+   ],
+   "per100": {
+    "calories": 367,
+    "proteinG": 7.5,
+    "carbsG": 76.2,
+    "fatG": 3.2,
+    "fibreG": 3.6
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 185,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169703,
+    "description": "Rice, brown, long-grain, raw (Includes foods for USDA's Food Distribution Program)"
+   }
+  },
+  {
+   "key": "rice-brown-cooked",
+   "name": "Brown rice, long grain, cooked",
+   "group": "Grains and starches",
+   "state": "cooked",
+   "aliases": [
+    "rice"
+   ],
+   "per100": {
+    "calories": 123,
+    "proteinG": 2.7,
+    "carbsG": 25.6,
+    "fatG": 1,
+    "fibreG": 1.6
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 202,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169704,
+    "description": "Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)"
+   }
+  },
+  {
+   "key": "pasta-raw",
+   "name": "Pasta, dry, raw",
+   "group": "Grains and starches",
+   "state": "raw",
+   "aliases": [
+    "spaghetti",
+    "penne",
+    "macaroni"
+   ],
+   "per100": {
+    "calories": 371,
+    "proteinG": 13,
+    "carbsG": 74.7,
+    "fatG": 1.5,
+    "fibreG": 3.2
+   },
+   "servings": [
+    {
+     "label": "2 oz",
+     "grams": 56.7,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 168927,
+    "description": "Pasta, dry, unenriched"
+   }
+  },
+  {
+   "key": "pasta-cooked",
+   "name": "Pasta, dry, cooked",
+   "group": "Grains and starches",
+   "state": "cooked",
+   "aliases": [
+    "spaghetti",
+    "penne",
+    "macaroni"
+   ],
+   "per100": {
+    "calories": 158,
+    "proteinG": 5.8,
+    "carbsG": 30.9,
+    "fatG": 0.9,
+    "fibreG": 1.8
+   },
+   "servings": [
+    {
+     "label": "1 cup spaghetti",
+     "grams": 124,
+     "from": "usda"
+    },
+    {
+     "label": "1 cup penne",
+     "grams": 107,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 168928,
+    "description": "Pasta, cooked, unenriched, without added salt"
+   }
+  },
+  {
+   "key": "pasta-whole-wheat-raw",
+   "name": "Whole wheat pasta, dry, raw",
+   "group": "Grains and starches",
+   "state": "raw",
+   "aliases": [
+    "whole wheat spaghetti"
+   ],
+   "per100": {
+    "calories": 352,
+    "proteinG": 13.9,
+    "carbsG": 73.4,
+    "fatG": 2.9,
+    "fibreG": 9.2
+   },
+   "servings": [
+    {
+     "label": "2 oz",
+     "grams": 56.7,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169738,
+    "description": "Pasta, whole-wheat, dry (Includes foods for USDA's Food Distribution Program)"
+   }
+  },
+  {
+   "key": "pasta-whole-wheat-cooked",
+   "name": "Whole wheat pasta, dry, cooked",
+   "group": "Grains and starches",
+   "state": "cooked",
+   "aliases": [
+    "whole wheat spaghetti"
+   ],
+   "per100": {
+    "calories": 149,
+    "proteinG": 6,
+    "carbsG": 30.1,
+    "fatG": 1.7,
+    "fibreG": 3.9
+   },
+   "servings": [
+    {
+     "label": "1 cup spaghetti",
+     "grams": 117,
+     "from": "usda"
+    },
+    {
+     "label": "1 cup penne",
+     "grams": 97,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 168910,
+    "description": "Pasta, whole-wheat, cooked (Includes foods for USDA's Food Distribution Program)"
+   }
+  },
+  {
+   "key": "quinoa-raw",
+   "name": "Quinoa, raw",
+   "group": "Grains and starches",
+   "state": "raw",
+   "aliases": [],
+   "per100": {
+    "calories": 368,
+    "proteinG": 14.1,
+    "carbsG": 64.2,
+    "fatG": 6.1,
+    "fibreG": 7
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 170,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 168874,
+    "description": "Quinoa, uncooked"
+   }
+  },
+  {
+   "key": "quinoa-cooked",
+   "name": "Quinoa, cooked",
+   "group": "Grains and starches",
+   "state": "cooked",
+   "aliases": [],
+   "per100": {
+    "calories": 120,
+    "proteinG": 4.4,
+    "carbsG": 21.3,
+    "fatG": 1.9,
+    "fibreG": 2.8
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 185,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 168917,
+    "description": "Quinoa, cooked"
+   }
+  },
+  {
+   "key": "couscous-cooked",
+   "name": "Couscous, cooked",
+   "group": "Grains and starches",
+   "state": "cooked",
+   "aliases": [],
+   "per100": {
+    "calories": 112,
+    "proteinG": 3.8,
+    "carbsG": 23.2,
+    "fatG": 0.2,
+    "fibreG": 1.4
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 157,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169700,
+    "description": "Couscous, cooked"
+   }
+  },
+  {
+   "key": "bulgur-cooked",
+   "name": "Bulgur, cooked",
+   "group": "Grains and starches",
+   "state": "cooked",
+   "aliases": [],
+   "per100": {
+    "calories": 83,
+    "proteinG": 3.1,
+    "carbsG": 18.6,
+    "fatG": 0.2,
+    "fibreG": 4.5
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 182,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170287,
+    "description": "Bulgur, cooked"
+   }
+  },
+  {
+   "key": "barley-cooked",
+   "name": "Pearl barley, cooked",
+   "group": "Grains and starches",
+   "state": "cooked",
+   "aliases": [],
+   "per100": {
+    "calories": 123,
+    "proteinG": 2.3,
+    "carbsG": 28.2,
+    "fatG": 0.4,
+    "fibreG": 3.8
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 157,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170285,
+    "description": "Barley, pearled, cooked"
+   }
+  },
+  {
+   "key": "buckwheat-cooked",
+   "name": "Buckwheat groats, cooked",
+   "group": "Grains and starches",
+   "state": "cooked",
+   "aliases": [],
+   "per100": {
+    "calories": 92,
+    "proteinG": 3.4,
+    "carbsG": 19.9,
+    "fatG": 0.6,
+    "fibreG": 2.7
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 168,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170686,
+    "description": "Buckwheat groats, roasted, cooked"
+   }
+  },
+  {
+   "key": "bread-white",
+   "name": "White bread",
+   "group": "Grains and starches",
+   "state": null,
+   "aliases": [
+    "toast"
+   ],
+   "per100": {
+    "calories": 266,
+    "proteinG": 8.9,
+    "carbsG": 49.4,
+    "fatG": 3.3,
+    "fibreG": 2.7
+   },
+   "servings": [
+    {
+     "label": "1 slice",
+     "grams": 29,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174924,
+    "description": "Bread, white, commercially prepared (includes soft bread crumbs)"
+   }
+  },
+  {
+   "key": "bread-wholemeal",
+   "name": "Whole wheat bread",
+   "group": "Grains and starches",
+   "state": null,
+   "aliases": [
+    "wheat bread",
+    "toast"
+   ],
+   "per100": {
+    "calories": 252,
+    "proteinG": 12.4,
+    "carbsG": 42.7,
+    "fatG": 3.5,
+    "fibreG": 6
+   },
+   "servings": [
+    {
+     "label": "1 slice",
+     "grams": 32,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 172688,
+    "description": "Bread, whole-wheat, commercially prepared"
+   }
+  },
+  {
+   "key": "bread-sourdough",
+   "name": "Sourdough or French bread",
+   "group": "Grains and starches",
+   "state": null,
+   "aliases": [
+    "sourdough",
+    "baguette"
+   ],
+   "per100": {
+    "calories": 272,
+    "proteinG": 10.8,
+    "carbsG": 51.9,
+    "fatG": 2.4,
+    "fibreG": 2.2
+   },
+   "servings": [
+    {
+     "label": "1 slice",
+     "grams": 32,
+     "from": "typical"
+    },
+    {
+     "label": "2 oz",
+     "grams": 56.7,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 172675,
+    "description": "Bread, french or vienna (includes sourdough)"
+   }
+  },
+  {
+   "key": "bread-rye",
+   "name": "Rye bread",
+   "group": "Grains and starches",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 259,
+    "proteinG": 8.5,
+    "carbsG": 48.3,
+    "fatG": 3.3,
+    "fibreG": 5.8
+   },
+   "servings": [
+    {
+     "label": "1 slice",
+     "grams": 32,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 172684,
+    "description": "Bread, rye"
+   }
+  },
+  {
+   "key": "bagel",
+   "name": "Bagel, plain",
+   "group": "Grains and starches",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 264,
+    "proteinG": 10.6,
+    "carbsG": 52.4,
+    "fatG": 1.3,
+    "fibreG": 1.6
+   },
+   "servings": [
+    {
+     "label": "1 medium bagel",
+     "grams": 105,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174899,
+    "description": "Bagels, plain, enriched, with calcium propionate (includes onion, poppy, sesame)"
+   }
+  },
+  {
+   "key": "tortilla-flour",
+   "name": "Flour tortilla",
+   "group": "Grains and starches",
+   "state": null,
+   "aliases": [
+    "wrap",
+    "tortilla"
+   ],
+   "per100": {
+    "calories": 306,
+    "proteinG": 8.2,
+    "carbsG": 49.4,
+    "fatG": 8,
+    "fibreG": 3.5
+   },
+   "servings": [
+    {
+     "label": "1 tortilla (10 in)",
+     "grams": 72,
+     "from": "typical"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 175037,
+    "description": "Tortillas, ready-to-bake or -fry, flour, refrigerated"
+   }
+  },
+  {
+   "key": "tortilla-corn",
+   "name": "Corn tortilla",
+   "group": "Grains and starches",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 218,
+    "proteinG": 5.7,
+    "carbsG": 44.6,
+    "fatG": 2.9,
+    "fibreG": 6.3
+   },
+   "servings": [
+    {
+     "label": "1 tortilla",
+     "grams": 24,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 175036,
+    "description": "Tortillas, ready-to-bake or -fry, corn"
+   }
+  },
+  {
+   "key": "english-muffin",
+   "name": "English muffin",
+   "group": "Grains and starches",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 227,
+    "proteinG": 8.9,
+    "carbsG": 44.2,
+    "fatG": 1.7,
+    "fibreG": 3.5
+   },
+   "servings": [
+    {
+     "label": "1 muffin",
+     "grams": 57,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174994,
+    "description": "Muffins, English, plain, enriched, with ca prop (includes sourdough)"
+   }
+  },
+  {
+   "key": "rice-cakes",
+   "name": "Rice cakes, plain",
+   "group": "Grains and starches",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 387,
+    "proteinG": 8.2,
+    "carbsG": 81.5,
+    "fatG": 2.8,
+    "fibreG": 4.2
+   },
+   "servings": [
+    {
+     "label": "1 cake",
+     "grams": 9,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170250,
+    "description": "Snacks, rice cakes, brown rice, plain, unsalted"
+   }
+  },
+  {
+   "key": "cornflakes",
+   "name": "Corn flakes cereal",
+   "group": "Grains and starches",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 384,
+    "proteinG": 5.9,
+    "carbsG": 88,
+    "fatG": 0.9,
+    "fibreG": 2.7
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 28,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174648,
+    "description": "Cereals ready-to-eat, RALSTON Corn Flakes"
+   }
+  },
+  {
+   "key": "granola",
+   "name": "Granola",
+   "group": "Grains and starches",
+   "state": null,
+   "aliases": [
+    "cereal"
+   ],
+   "per100": {
+    "calories": 489,
+    "proteinG": 13.7,
+    "carbsG": 53.9,
+    "fatG": 24.3,
+    "fibreG": 8.9
+   },
+   "servings": [
+    {
+     "label": "½ cup",
+     "grams": 61,
+     "from": "typical"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171646,
+    "description": "Cereals ready-to-eat, granola, homemade"
+   }
+  },
+  {
+   "key": "cream-of-rice",
+   "name": "Cream of rice, cooked",
+   "group": "Grains and starches",
+   "state": "cooked",
+   "aliases": [],
+   "per100": {
+    "calories": 52,
+    "proteinG": 0.9,
+    "carbsG": 11.5,
+    "fatG": 0.1,
+    "fibreG": 0.1
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 244,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173914,
+    "description": "Cereals, CREAM OF RICE, cooked with water, with salt"
+   }
+  },
+  {
+   "key": "potato-raw",
+   "name": "White potato, raw",
+   "group": "Grains and starches",
+   "state": "raw",
+   "aliases": [
+    "potatoes",
+    "russet potato",
+    "baked potato"
+   ],
+   "per100": {
+    "calories": 69,
+    "proteinG": 1.7,
+    "carbsG": 15.7,
+    "fatG": 0.1,
+    "fibreG": 2.4
+   },
+   "servings": [
+    {
+     "label": "1 medium potato",
+     "grams": 213,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170028,
+    "description": "Potatoes, white, flesh and skin, raw"
+   }
+  },
+  {
+   "key": "potato-cooked",
+   "name": "White potato, baked",
+   "group": "Grains and starches",
+   "state": "cooked",
+   "aliases": [
+    "potatoes",
+    "russet potato",
+    "baked potato"
+   ],
+   "per100": {
+    "calories": 93,
+    "proteinG": 2.5,
+    "carbsG": 21.2,
+    "fatG": 0.1,
+    "fibreG": 2.2
+   },
+   "servings": [
+    {
+     "label": "1 medium potato",
+     "grams": 173,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170093,
+    "description": "Potatoes, baked, flesh and skin, without salt"
+   }
+  },
+  {
+   "key": "potato-boiled",
+   "name": "Potato, boiled, no skin",
+   "group": "Grains and starches",
+   "state": "cooked",
+   "aliases": [
+    "potatoes"
+   ],
+   "per100": {
+    "calories": 86,
+    "proteinG": 1.7,
+    "carbsG": 20,
+    "fatG": 0.1,
+    "fibreG": 1.8
+   },
+   "servings": [
+    {
+     "label": "1 medium potato",
+     "grams": 167,
+     "from": "usda"
+    },
+    {
+     "label": "½ cup diced",
+     "grams": 78,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170440,
+    "description": "Potatoes, boiled, cooked without skin, flesh, without salt"
+   }
+  },
+  {
+   "key": "sweet-potato-raw",
+   "name": "Sweet potato, raw",
+   "group": "Grains and starches",
+   "state": "raw",
+   "aliases": [],
+   "per100": {
+    "calories": 86,
+    "proteinG": 1.6,
+    "carbsG": 20.1,
+    "fatG": 0.1,
+    "fibreG": 3
+   },
+   "servings": [
+    {
+     "label": "1 medium (5 in long)",
+     "grams": 130,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 168482,
+    "description": "Sweet potato, raw, unprepared (Includes foods for USDA's Food Distribution Program)"
+   }
+  },
+  {
+   "key": "sweet-potato-cooked",
+   "name": "Sweet potato, baked",
+   "group": "Grains and starches",
+   "state": "cooked",
+   "aliases": [],
+   "per100": {
+    "calories": 90,
+    "proteinG": 2,
+    "carbsG": 20.7,
+    "fatG": 0.2,
+    "fibreG": 3.3
+   },
+   "servings": [
+    {
+     "label": "1 medium",
+     "grams": 114,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 168483,
+    "description": "Sweet potato, cooked, baked in skin, flesh, without salt"
+   }
+  },
+  {
+   "key": "fries",
+   "name": "French fries, oven-baked",
+   "group": "Grains and starches",
+   "state": "cooked",
+   "aliases": [
+    "fries",
+    "frozen fries"
+   ],
+   "per100": {
+    "calories": 168,
+    "proteinG": 2.7,
+    "carbsG": 28.7,
+    "fatG": 5.2,
+    "fibreG": 2.6
+   },
+   "servings": [
+    {
+     "label": "10 fries",
+     "grams": 50,
+     "from": "typical"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170118,
+    "description": "Potatoes, french fried, all types, salt not added in processing, frozen, oven-heated"
+   }
+  },
+  {
+   "key": "black-beans",
+   "name": "Black beans, cooked",
+   "group": "Beans, lentils and soy",
+   "state": "cooked",
+   "aliases": [],
+   "per100": {
+    "calories": 132,
+    "proteinG": 8.9,
+    "carbsG": 23.7,
+    "fatG": 0.5,
+    "fibreG": 8.7
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 172,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173735,
+    "description": "Beans, black, mature seeds, cooked, boiled, without salt"
+   }
+  },
+  {
+   "key": "kidney-beans",
+   "name": "Kidney beans, cooked",
+   "group": "Beans, lentils and soy",
+   "state": "cooked",
+   "aliases": [],
+   "per100": {
+    "calories": 127,
+    "proteinG": 8.7,
+    "carbsG": 22.8,
+    "fatG": 0.5,
+    "fibreG": 6.4
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 177,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173740,
+    "description": "Beans, kidney, all types, mature seeds, cooked, boiled, without salt"
+   }
+  },
+  {
+   "key": "pinto-beans",
+   "name": "Pinto beans, cooked",
+   "group": "Beans, lentils and soy",
+   "state": "cooked",
+   "aliases": [],
+   "per100": {
+    "calories": 143,
+    "proteinG": 9,
+    "carbsG": 26.2,
+    "fatG": 0.7,
+    "fibreG": 9
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 171,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 175200,
+    "description": "Beans, pinto, mature seeds, cooked, boiled, without salt"
+   }
+  },
+  {
+   "key": "chickpeas",
+   "name": "Chickpeas, cooked",
+   "group": "Beans, lentils and soy",
+   "state": "cooked",
+   "aliases": [
+    "garbanzo"
+   ],
+   "per100": {
+    "calories": 164,
+    "proteinG": 8.9,
+    "carbsG": 27.4,
+    "fatG": 2.6,
+    "fibreG": 7.6
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 164,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173757,
+    "description": "Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt"
+   }
+  },
+  {
+   "key": "lentils",
+   "name": "Lentils, cooked",
+   "group": "Beans, lentils and soy",
+   "state": "cooked",
+   "aliases": [],
+   "per100": {
+    "calories": 116,
+    "proteinG": 9,
+    "carbsG": 20.1,
+    "fatG": 0.4,
+    "fibreG": 7.9
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 198,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 172421,
+    "description": "Lentils, mature seeds, cooked, boiled, without salt"
+   }
+  },
+  {
+   "key": "baked-beans",
+   "name": "Baked beans, canned",
+   "group": "Beans, lentils and soy",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 94,
+    "proteinG": 4.8,
+    "carbsG": 21.1,
+    "fatG": 0.4,
+    "fibreG": 4.1
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 254,
+     "from": "usda"
+    },
+    {
+     "label": "½ cup",
+     "grams": 127,
+     "from": "typical"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 175182,
+    "description": "Beans, baked, canned, plain or vegetarian"
+   }
+  },
+  {
+   "key": "edamame",
+   "name": "Edamame, cooked",
+   "group": "Beans, lentils and soy",
+   "state": "cooked",
+   "aliases": [
+    "soy beans"
+   ],
+   "per100": {
+    "calories": 121,
+    "proteinG": 11.9,
+    "carbsG": 8.9,
+    "fatG": 5.2,
+    "fibreG": 5.2
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 155,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 168411,
+    "description": "Edamame, frozen, prepared"
+   }
+  },
+  {
+   "key": "tofu-firm",
+   "name": "Tofu, firm",
+   "group": "Beans, lentils and soy",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 78,
+    "proteinG": 9,
+    "carbsG": 2.9,
+    "fatG": 4.2,
+    "fibreG": 0.9
+   },
+   "servings": [
+    {
+     "label": "½ cup",
+     "grams": 126,
+     "from": "typical"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 172448,
+    "description": "Tofu, firm, prepared with calcium sulfate and magnesium chloride (nigari)"
+   }
+  },
+  {
+   "key": "tempeh",
+   "name": "Tempeh",
+   "group": "Beans, lentils and soy",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 192,
+    "proteinG": 20.3,
+    "carbsG": 7.6,
+    "fatG": 10.8,
+    "fibreG": null
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 166,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174272,
+    "description": "Tempeh"
+   }
+  },
+  {
+   "key": "hummus",
+   "name": "Hummus",
+   "group": "Beans, lentils and soy",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 237,
+    "proteinG": 7.8,
+    "carbsG": 15,
+    "fatG": 17.8,
+    "fibreG": 5.5
+   },
+   "servings": [
+    {
+     "label": "1 tbsp",
+     "grams": 15,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174289,
+    "description": "Hummus, commercial"
+   }
+  },
+  {
+   "key": "peas",
+   "name": "Green peas, cooked",
+   "group": "Beans, lentils and soy",
+   "state": "cooked",
+   "aliases": [],
+   "per100": {
+    "calories": 78,
+    "proteinG": 5.2,
+    "carbsG": 14.3,
+    "fatG": 0.3,
+    "fibreG": 4.5
+   },
+   "servings": [
+    {
+     "label": "½ cup",
+     "grams": 80,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170017,
+    "description": "Peas, green, frozen, cooked, boiled, drained, without salt"
+   }
+  },
+  {
+   "key": "peanut-butter",
+   "name": "Peanut butter, smooth",
+   "group": "Beans, lentils and soy",
+   "state": null,
+   "aliases": [
+    "pb"
+   ],
+   "per100": {
+    "calories": 598,
+    "proteinG": 22.2,
+    "carbsG": 22.3,
+    "fatG": 51.4,
+    "fibreG": 5
+   },
+   "servings": [
+    {
+     "label": "2 tbsp",
+     "grams": 32,
+     "from": "usda"
+    },
+    {
+     "label": "1 tbsp",
+     "grams": 16,
+     "from": "typical"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 172470,
+    "description": "Peanut butter, smooth style, without salt"
+   }
+  },
+  {
+   "key": "banana",
+   "name": "Banana",
+   "group": "Fruit",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 89,
+    "proteinG": 1.1,
+    "carbsG": 22.8,
+    "fatG": 0.3,
+    "fibreG": 2.6
+   },
+   "servings": [
+    {
+     "label": "1 medium banana",
+     "grams": 118,
+     "from": "usda"
+    },
+    {
+     "label": "1 large banana",
+     "grams": 136,
+     "from": "usda"
+    },
+    {
+     "label": "1 small banana",
+     "grams": 101,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173944,
+    "description": "Bananas, raw"
+   }
+  },
+  {
+   "key": "apple",
+   "name": "Apple",
+   "group": "Fruit",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 52,
+    "proteinG": 0.3,
+    "carbsG": 13.8,
+    "fatG": 0.2,
+    "fibreG": 2.4
+   },
+   "servings": [
+    {
+     "label": "1 medium apple",
+     "grams": 182,
+     "from": "usda"
+    },
+    {
+     "label": "1 large apple",
+     "grams": 223,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171688,
+    "description": "Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)"
+   }
+  },
+  {
+   "key": "orange",
+   "name": "Orange",
+   "group": "Fruit",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 47,
+    "proteinG": 0.9,
+    "carbsG": 11.8,
+    "fatG": 0.1,
+    "fibreG": 2.4
+   },
+   "servings": [
+    {
+     "label": "1 medium orange",
+     "grams": 131,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169097,
+    "description": "Oranges, raw, all commercial varieties"
+   }
+  },
+  {
+   "key": "blueberries",
+   "name": "Blueberries",
+   "group": "Fruit",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 57,
+    "proteinG": 0.7,
+    "carbsG": 14.5,
+    "fatG": 0.3,
+    "fibreG": 2.4
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 148,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171711,
+    "description": "Blueberries, raw"
+   }
+  },
+  {
+   "key": "strawberries",
+   "name": "Strawberries",
+   "group": "Fruit",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 32,
+    "proteinG": 0.7,
+    "carbsG": 7.7,
+    "fatG": 0.3,
+    "fibreG": 2
+   },
+   "servings": [
+    {
+     "label": "1 cup whole",
+     "grams": 144,
+     "from": "usda"
+    },
+    {
+     "label": "1 medium strawberry",
+     "grams": 12,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 167762,
+    "description": "Strawberries, raw"
+   }
+  },
+  {
+   "key": "raspberries",
+   "name": "Raspberries",
+   "group": "Fruit",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 52,
+    "proteinG": 1.2,
+    "carbsG": 11.9,
+    "fatG": 0.7,
+    "fibreG": 6.5
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 123,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 167755,
+    "description": "Raspberries, raw"
+   }
+  },
+  {
+   "key": "blueberries-frozen",
+   "name": "Blueberries, frozen",
+   "group": "Fruit",
+   "state": null,
+   "aliases": [
+    "frozen berries"
+   ],
+   "per100": {
+    "calories": 51,
+    "proteinG": 0.4,
+    "carbsG": 12.2,
+    "fatG": 0.6,
+    "fibreG": 2.7
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 155,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173950,
+    "description": "Blueberries, frozen, unsweetened (Includes foods for USDA's Food Distribution Program)"
+   }
+  },
+  {
+   "key": "grapes",
+   "name": "Grapes",
+   "group": "Fruit",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 69,
+    "proteinG": 0.7,
+    "carbsG": 18.1,
+    "fatG": 0.2,
+    "fibreG": 0.9
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 151,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174683,
+    "description": "Grapes, red or green (European type, such as Thompson seedless), raw"
+   }
+  },
+  {
+   "key": "pineapple",
+   "name": "Pineapple",
+   "group": "Fruit",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 50,
+    "proteinG": 0.5,
+    "carbsG": 13.1,
+    "fatG": 0.1,
+    "fibreG": 1.4
+   },
+   "servings": [
+    {
+     "label": "1 cup chunks",
+     "grams": 165,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169124,
+    "description": "Pineapple, raw, all varieties"
+   }
+  },
+  {
+   "key": "mango",
+   "name": "Mango",
+   "group": "Fruit",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 60,
+    "proteinG": 0.8,
+    "carbsG": 15,
+    "fatG": 0.4,
+    "fibreG": 1.6
+   },
+   "servings": [
+    {
+     "label": "1 cup pieces",
+     "grams": 165,
+     "from": "usda"
+    },
+    {
+     "label": "1 mango",
+     "grams": 336,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169910,
+    "description": "Mangos, raw"
+   }
+  },
+  {
+   "key": "watermelon",
+   "name": "Watermelon",
+   "group": "Fruit",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 30,
+    "proteinG": 0.6,
+    "carbsG": 7.6,
+    "fatG": 0.2,
+    "fibreG": 0.4
+   },
+   "servings": [
+    {
+     "label": "1 cup diced",
+     "grams": 152,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 167765,
+    "description": "Watermelon, raw"
+   }
+  },
+  {
+   "key": "pear",
+   "name": "Pear",
+   "group": "Fruit",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 57,
+    "proteinG": 0.4,
+    "carbsG": 15.2,
+    "fatG": 0.1,
+    "fibreG": 3.1
+   },
+   "servings": [
+    {
+     "label": "1 medium pear",
+     "grams": 178,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169118,
+    "description": "Pears, raw"
+   }
+  },
+  {
+   "key": "peach",
+   "name": "Peach",
+   "group": "Fruit",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 39,
+    "proteinG": 0.9,
+    "carbsG": 9.5,
+    "fatG": 0.3,
+    "fibreG": 1.5
+   },
+   "servings": [
+    {
+     "label": "1 medium peach",
+     "grams": 150,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169928,
+    "description": "Peaches, yellow, raw"
+   }
+  },
+  {
+   "key": "kiwi",
+   "name": "Kiwi",
+   "group": "Fruit",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 61,
+    "proteinG": 1.1,
+    "carbsG": 14.7,
+    "fatG": 0.5,
+    "fibreG": 3
+   },
+   "servings": [
+    {
+     "label": "1 kiwi",
+     "grams": 69,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 168153,
+    "description": "Kiwifruit, green, raw"
+   }
+  },
+  {
+   "key": "avocado",
+   "name": "Avocado",
+   "group": "Fruit",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 160,
+    "proteinG": 2,
+    "carbsG": 8.5,
+    "fatG": 14.7,
+    "fibreG": 6.7
+   },
+   "servings": [
+    {
+     "label": "½ avocado",
+     "grams": 100,
+     "from": "typical"
+    },
+    {
+     "label": "1 avocado",
+     "grams": 201,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171705,
+    "description": "Avocados, raw, all commercial varieties"
+   }
+  },
+  {
+   "key": "dates",
+   "name": "Dates, Medjool",
+   "group": "Fruit",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 277,
+    "proteinG": 1.8,
+    "carbsG": 75,
+    "fatG": 0.2,
+    "fibreG": 6.7
+   },
+   "servings": [
+    {
+     "label": "1 date",
+     "grams": 24,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 168191,
+    "description": "Dates, medjool"
+   }
+  },
+  {
+   "key": "raisins",
+   "name": "Raisins",
+   "group": "Fruit",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 299,
+    "proteinG": 3.3,
+    "carbsG": 79.3,
+    "fatG": 0.3,
+    "fibreG": 4.5
+   },
+   "servings": [
+    {
+     "label": "1 small box",
+     "grams": 43,
+     "from": "usda"
+    },
+    {
+     "label": "1 oz",
+     "grams": 28.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 168165,
+    "description": "Raisins, dark, seedless (Includes foods for USDA's Food Distribution Program)"
+   }
+  },
+  {
+   "key": "cherries",
+   "name": "Cherries",
+   "group": "Fruit",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 63,
+    "proteinG": 1.1,
+    "carbsG": 16,
+    "fatG": 0.2,
+    "fibreG": 2.1
+   },
+   "servings": [
+    {
+     "label": "1 cup with pits",
+     "grams": 154,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171719,
+    "description": "Cherries, sweet, raw"
+   }
+  },
+  {
+   "key": "grapefruit",
+   "name": "Grapefruit",
+   "group": "Fruit",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 42,
+    "proteinG": 0.8,
+    "carbsG": 10.7,
+    "fatG": 0.1,
+    "fibreG": 1.6
+   },
+   "servings": [
+    {
+     "label": "½ grapefruit",
+     "grams": 123,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 174673,
+    "description": "Grapefruit, raw, pink and red, all areas"
+   }
+  },
+  {
+   "key": "plum",
+   "name": "Plum",
+   "group": "Fruit",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 46,
+    "proteinG": 0.7,
+    "carbsG": 11.4,
+    "fatG": 0.3,
+    "fibreG": 1.4
+   },
+   "servings": [
+    {
+     "label": "1 plum",
+     "grams": 66,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169949,
+    "description": "Plums, raw"
+   }
+  },
+  {
+   "key": "orange-juice",
+   "name": "Orange juice",
+   "group": "Fruit",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 45,
+    "proteinG": 0.7,
+    "carbsG": 10.4,
+    "fatG": 0.2,
+    "fibreG": 0.2
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 248,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169098,
+    "description": "Orange juice, raw (Includes foods for USDA's Food Distribution Program)"
+   }
+  },
+  {
+   "key": "broccoli-raw",
+   "name": "Broccoli, raw",
+   "group": "Vegetables",
+   "state": "raw",
+   "aliases": [],
+   "per100": {
+    "calories": 34,
+    "proteinG": 2.8,
+    "carbsG": 6.6,
+    "fatG": 0.4,
+    "fibreG": 2.6
+   },
+   "servings": [
+    {
+     "label": "1 cup chopped",
+     "grams": 91,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170379,
+    "description": "Broccoli, raw"
+   }
+  },
+  {
+   "key": "broccoli-cooked",
+   "name": "Broccoli, boiled",
+   "group": "Vegetables",
+   "state": "cooked",
+   "aliases": [],
+   "per100": {
+    "calories": 35,
+    "proteinG": 2.4,
+    "carbsG": 7.2,
+    "fatG": 0.4,
+    "fibreG": 3.3
+   },
+   "servings": [
+    {
+     "label": "½ cup chopped",
+     "grams": 78,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169967,
+    "description": "Broccoli, cooked, boiled, drained, without salt"
+   }
+  },
+  {
+   "key": "spinach-raw",
+   "name": "Spinach, raw",
+   "group": "Vegetables",
+   "state": "raw",
+   "aliases": [],
+   "per100": {
+    "calories": 23,
+    "proteinG": 2.9,
+    "carbsG": 3.6,
+    "fatG": 0.4,
+    "fibreG": 2.2
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 30,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 168462,
+    "description": "Spinach, raw"
+   }
+  },
+  {
+   "key": "spinach-cooked",
+   "name": "Spinach, cooked",
+   "group": "Vegetables",
+   "state": "cooked",
+   "aliases": [],
+   "per100": {
+    "calories": 23,
+    "proteinG": 3,
+    "carbsG": 3.8,
+    "fatG": 0.3,
+    "fibreG": 2.4
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 180,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 168463,
+    "description": "Spinach, cooked, boiled, drained, without salt"
+   }
+  },
+  {
+   "key": "kale",
+   "name": "Kale",
+   "group": "Vegetables",
+   "state": "raw",
+   "aliases": [],
+   "per100": {
+    "calories": 35,
+    "proteinG": 2.9,
+    "carbsG": 4.4,
+    "fatG": 1.5,
+    "fibreG": 4.1
+   },
+   "servings": [
+    {
+     "label": "1 cup chopped",
+     "grams": 21,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 168421,
+    "description": "Kale, raw"
+   }
+  },
+  {
+   "key": "carrot",
+   "name": "Carrot",
+   "group": "Vegetables",
+   "state": "raw",
+   "aliases": [
+    "carrots"
+   ],
+   "per100": {
+    "calories": 41,
+    "proteinG": 0.9,
+    "carbsG": 9.6,
+    "fatG": 0.2,
+    "fibreG": 2.8
+   },
+   "servings": [
+    {
+     "label": "1 medium carrot",
+     "grams": 61,
+     "from": "usda"
+    },
+    {
+     "label": "1 cup chopped",
+     "grams": 128,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170393,
+    "description": "Carrots, raw"
+   }
+  },
+  {
+   "key": "tomato",
+   "name": "Tomato",
+   "group": "Vegetables",
+   "state": "raw",
+   "aliases": [
+    "tomatoes"
+   ],
+   "per100": {
+    "calories": 18,
+    "proteinG": 0.9,
+    "carbsG": 3.9,
+    "fatG": 0.2,
+    "fibreG": 1.2
+   },
+   "servings": [
+    {
+     "label": "1 medium tomato",
+     "grams": 123,
+     "from": "usda"
+    },
+    {
+     "label": "1 cherry tomato",
+     "grams": 17,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170457,
+    "description": "Tomatoes, red, ripe, raw, year round average"
+   }
+  },
+  {
+   "key": "cucumber",
+   "name": "Cucumber",
+   "group": "Vegetables",
+   "state": "raw",
+   "aliases": [],
+   "per100": {
+    "calories": 15,
+    "proteinG": 0.7,
+    "carbsG": 3.6,
+    "fatG": 0.1,
+    "fibreG": 0.5
+   },
+   "servings": [
+    {
+     "label": "½ cup sliced",
+     "grams": 52,
+     "from": "usda"
+    },
+    {
+     "label": "1 cucumber",
+     "grams": 301,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 168409,
+    "description": "Cucumber, with peel, raw"
+   }
+  },
+  {
+   "key": "pepper-red",
+   "name": "Red bell pepper",
+   "group": "Vegetables",
+   "state": "raw",
+   "aliases": [
+    "sweet pepper"
+   ],
+   "per100": {
+    "calories": 26,
+    "proteinG": 1,
+    "carbsG": 6,
+    "fatG": 0.3,
+    "fibreG": 2.1
+   },
+   "servings": [
+    {
+     "label": "1 medium pepper",
+     "grams": 119,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170108,
+    "description": "Peppers, sweet, red, raw"
+   }
+  },
+  {
+   "key": "pepper-green",
+   "name": "Green bell pepper",
+   "group": "Vegetables",
+   "state": "raw",
+   "aliases": [
+    "sweet pepper"
+   ],
+   "per100": {
+    "calories": 20,
+    "proteinG": 0.9,
+    "carbsG": 4.6,
+    "fatG": 0.2,
+    "fibreG": 1.7
+   },
+   "servings": [
+    {
+     "label": "1 medium pepper",
+     "grams": 119,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170427,
+    "description": "Peppers, sweet, green, raw"
+   }
+  },
+  {
+   "key": "onion",
+   "name": "Onion",
+   "group": "Vegetables",
+   "state": "raw",
+   "aliases": [],
+   "per100": {
+    "calories": 40,
+    "proteinG": 1.1,
+    "carbsG": 9.3,
+    "fatG": 0.1,
+    "fibreG": 1.7
+   },
+   "servings": [
+    {
+     "label": "1 medium onion",
+     "grams": 110,
+     "from": "usda"
+    },
+    {
+     "label": "1 cup chopped",
+     "grams": 160,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170000,
+    "description": "Onions, raw"
+   }
+  },
+  {
+   "key": "lettuce-romaine",
+   "name": "Romaine lettuce",
+   "group": "Vegetables",
+   "state": "raw",
+   "aliases": [
+    "salad"
+   ],
+   "per100": {
+    "calories": 17,
+    "proteinG": 1.2,
+    "carbsG": 3.3,
+    "fatG": 0.3,
+    "fibreG": 2.1
+   },
+   "servings": [
+    {
+     "label": "1 cup shredded",
+     "grams": 47,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169247,
+    "description": "Lettuce, cos or romaine, raw"
+   }
+  },
+  {
+   "key": "lettuce-iceberg",
+   "name": "Iceberg lettuce",
+   "group": "Vegetables",
+   "state": "raw",
+   "aliases": [
+    "salad"
+   ],
+   "per100": {
+    "calories": 14,
+    "proteinG": 0.9,
+    "carbsG": 3,
+    "fatG": 0.1,
+    "fibreG": 1.2
+   },
+   "servings": [
+    {
+     "label": "1 cup shredded",
+     "grams": 72,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169248,
+    "description": "Lettuce, iceberg (includes crisphead types), raw"
+   }
+  },
+  {
+   "key": "cauliflower",
+   "name": "Cauliflower",
+   "group": "Vegetables",
+   "state": "raw",
+   "aliases": [],
+   "per100": {
+    "calories": 25,
+    "proteinG": 1.9,
+    "carbsG": 5,
+    "fatG": 0.3,
+    "fibreG": 2
+   },
+   "servings": [
+    {
+     "label": "1 cup chopped",
+     "grams": 107,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169986,
+    "description": "Cauliflower, raw"
+   }
+  },
+  {
+   "key": "green-beans",
+   "name": "Green beans, cooked",
+   "group": "Vegetables",
+   "state": "cooked",
+   "aliases": [
+    "string beans",
+    "snap beans"
+   ],
+   "per100": {
+    "calories": 35,
+    "proteinG": 1.9,
+    "carbsG": 7.9,
+    "fatG": 0.3,
+    "fibreG": 3.2
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 125,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169141,
+    "description": "Beans, snap, green, cooked, boiled, drained, without salt"
+   }
+  },
+  {
+   "key": "asparagus",
+   "name": "Asparagus, cooked",
+   "group": "Vegetables",
+   "state": "cooked",
+   "aliases": [],
+   "per100": {
+    "calories": 22,
+    "proteinG": 2.4,
+    "carbsG": 4.1,
+    "fatG": 0.2,
+    "fibreG": 2
+   },
+   "servings": [
+    {
+     "label": "4 spears",
+     "grams": 60,
+     "from": "usda"
+    },
+    {
+     "label": "½ cup",
+     "grams": 90,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 168390,
+    "description": "Asparagus, cooked, boiled, drained"
+   }
+  },
+  {
+   "key": "zucchini",
+   "name": "Zucchini",
+   "group": "Vegetables",
+   "state": "raw",
+   "aliases": [
+    "summer squash"
+   ],
+   "per100": {
+    "calories": 17,
+    "proteinG": 1.2,
+    "carbsG": 3.1,
+    "fatG": 0.3,
+    "fibreG": 1
+   },
+   "servings": [
+    {
+     "label": "1 medium",
+     "grams": 196,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169291,
+    "description": "Squash, summer, zucchini, includes skin, raw"
+   }
+  },
+  {
+   "key": "mushrooms",
+   "name": "Mushrooms, white",
+   "group": "Vegetables",
+   "state": "raw",
+   "aliases": [],
+   "per100": {
+    "calories": 22,
+    "proteinG": 3.1,
+    "carbsG": 3.3,
+    "fatG": 0.3,
+    "fibreG": 1
+   },
+   "servings": [
+    {
+     "label": "1 cup sliced",
+     "grams": 70,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169251,
+    "description": "Mushrooms, white, raw"
+   }
+  },
+  {
+   "key": "corn",
+   "name": "Corn kernels, cooked",
+   "group": "Vegetables",
+   "state": "cooked",
+   "aliases": [
+    "sweet corn"
+   ],
+   "per100": {
+    "calories": 81,
+    "proteinG": 2.6,
+    "carbsG": 19.3,
+    "fatG": 0.7,
+    "fibreG": 2.4
+   },
+   "servings": [
+    {
+     "label": "1 cup",
+     "grams": 165,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 168399,
+    "description": "Corn, sweet, yellow, frozen, kernels cut off cob, boiled, drained, without salt"
+   }
+  },
+  {
+   "key": "cabbage",
+   "name": "Cabbage",
+   "group": "Vegetables",
+   "state": "raw",
+   "aliases": [],
+   "per100": {
+    "calories": 25,
+    "proteinG": 1.3,
+    "carbsG": 5.8,
+    "fatG": 0.1,
+    "fibreG": 2.5
+   },
+   "servings": [
+    {
+     "label": "1 cup chopped",
+     "grams": 89,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169975,
+    "description": "Cabbage, raw"
+   }
+  },
+  {
+   "key": "brussels-sprouts",
+   "name": "Brussels sprouts, cooked",
+   "group": "Vegetables",
+   "state": "cooked",
+   "aliases": [],
+   "per100": {
+    "calories": 36,
+    "proteinG": 2.6,
+    "carbsG": 7.1,
+    "fatG": 0.5,
+    "fibreG": 2.6
+   },
+   "servings": [
+    {
+     "label": "½ cup",
+     "grams": 78,
+     "from": "usda"
+    },
+    {
+     "label": "1 sprout",
+     "grams": 21,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169971,
+    "description": "Brussels sprouts, cooked, boiled, drained, without salt"
+   }
+  },
+  {
+   "key": "celery",
+   "name": "Celery",
+   "group": "Vegetables",
+   "state": "raw",
+   "aliases": [],
+   "per100": {
+    "calories": 14,
+    "proteinG": 0.7,
+    "carbsG": 3,
+    "fatG": 0.2,
+    "fibreG": 1.6
+   },
+   "servings": [
+    {
+     "label": "1 stalk",
+     "grams": 40,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169988,
+    "description": "Celery, raw"
+   }
+  },
+  {
+   "key": "garlic",
+   "name": "Garlic",
+   "group": "Vegetables",
+   "state": "raw",
+   "aliases": [],
+   "per100": {
+    "calories": 149,
+    "proteinG": 6.4,
+    "carbsG": 33.1,
+    "fatG": 0.5,
+    "fibreG": 2.1
+   },
+   "servings": [
+    {
+     "label": "1 clove",
+     "grams": 3,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169230,
+    "description": "Garlic, raw"
+   }
+  },
+  {
+   "key": "mixed-veg-frozen",
+   "name": "Mixed vegetables, frozen, cooked",
+   "group": "Vegetables",
+   "state": "cooked",
+   "aliases": [],
+   "per100": {
+    "calories": 65,
+    "proteinG": 2.9,
+    "carbsG": 13.1,
+    "fatG": 0.2,
+    "fibreG": 4.4
+   },
+   "servings": [
+    {
+     "label": "½ cup",
+     "grams": 91,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170472,
+    "description": "Vegetables, mixed, frozen, cooked, boiled, drained, without salt"
+   }
+  },
+  {
+   "key": "beets",
+   "name": "Beets, cooked",
+   "group": "Vegetables",
+   "state": "cooked",
+   "aliases": [
+    "beetroot"
+   ],
+   "per100": {
+    "calories": 44,
+    "proteinG": 1.7,
+    "carbsG": 10,
+    "fatG": 0.2,
+    "fibreG": 2
+   },
+   "servings": [
+    {
+     "label": "2 beets",
+     "grams": 100,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169146,
+    "description": "Beets, cooked, boiled, drained"
+   }
+  },
+  {
+   "key": "almonds",
+   "name": "Almonds",
+   "group": "Nuts and seeds",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 579,
+    "proteinG": 21.2,
+    "carbsG": 21.6,
+    "fatG": 49.9,
+    "fibreG": 12.5
+   },
+   "servings": [
+    {
+     "label": "1 oz",
+     "grams": 28.4,
+     "from": "unit"
+    },
+    {
+     "label": "23 almonds",
+     "grams": 28.35,
+     "from": "typical"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170567,
+    "description": "Nuts, almonds"
+   }
+  },
+  {
+   "key": "peanuts",
+   "name": "Peanuts, dry roasted",
+   "group": "Nuts and seeds",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 587,
+    "proteinG": 24.4,
+    "carbsG": 21.3,
+    "fatG": 49.7,
+    "fibreG": 8.4
+   },
+   "servings": [
+    {
+     "label": "1 oz",
+     "grams": 28.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173806,
+    "description": "Peanuts, all types, dry-roasted, without salt"
+   }
+  },
+  {
+   "key": "cashews",
+   "name": "Cashews, dry roasted",
+   "group": "Nuts and seeds",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 574,
+    "proteinG": 15.3,
+    "carbsG": 32.7,
+    "fatG": 46.4,
+    "fibreG": 3
+   },
+   "servings": [
+    {
+     "label": "1 oz",
+     "grams": 28.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170571,
+    "description": "Nuts, cashew nuts, dry roasted, without salt added"
+   }
+  },
+  {
+   "key": "walnuts",
+   "name": "Walnuts",
+   "group": "Nuts and seeds",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 654,
+    "proteinG": 15.2,
+    "carbsG": 13.7,
+    "fatG": 65.2,
+    "fibreG": 6.7
+   },
+   "servings": [
+    {
+     "label": "1 oz",
+     "grams": 28.4,
+     "from": "unit"
+    },
+    {
+     "label": "14 halves",
+     "grams": 28.35,
+     "from": "typical"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170187,
+    "description": "Nuts, walnuts, english"
+   }
+  },
+  {
+   "key": "pistachios",
+   "name": "Pistachios, dry roasted",
+   "group": "Nuts and seeds",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 572,
+    "proteinG": 21,
+    "carbsG": 28.3,
+    "fatG": 45.8,
+    "fibreG": 10.3
+   },
+   "servings": [
+    {
+     "label": "1 oz",
+     "grams": 28.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170185,
+    "description": "Nuts, pistachio nuts, dry roasted, without salt added"
+   }
+  },
+  {
+   "key": "pecans",
+   "name": "Pecans",
+   "group": "Nuts and seeds",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 691,
+    "proteinG": 9.2,
+    "carbsG": 13.9,
+    "fatG": 72,
+    "fibreG": 9.6
+   },
+   "servings": [
+    {
+     "label": "1 oz",
+     "grams": 28.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170182,
+    "description": "Nuts, pecans"
+   }
+  },
+  {
+   "key": "macadamia",
+   "name": "Macadamia nuts",
+   "group": "Nuts and seeds",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 718,
+    "proteinG": 7.9,
+    "carbsG": 13.8,
+    "fatG": 75.8,
+    "fibreG": 8.6
+   },
+   "servings": [
+    {
+     "label": "1 oz",
+     "grams": 28.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170178,
+    "description": "Nuts, macadamia nuts, raw"
+   }
+  },
+  {
+   "key": "brazil-nuts",
+   "name": "Brazil nuts",
+   "group": "Nuts and seeds",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 659,
+    "proteinG": 14.3,
+    "carbsG": 11.7,
+    "fatG": 67.1,
+    "fibreG": 7.5
+   },
+   "servings": [
+    {
+     "label": "1 oz",
+     "grams": 28.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170569,
+    "description": "Nuts, brazilnuts, dried, unblanched"
+   }
+  },
+  {
+   "key": "chia",
+   "name": "Chia seeds",
+   "group": "Nuts and seeds",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 486,
+    "proteinG": 16.5,
+    "carbsG": 42.1,
+    "fatG": 30.7,
+    "fibreG": 34.4
+   },
+   "servings": [
+    {
+     "label": "1 tbsp",
+     "grams": 12,
+     "from": "typical"
+    },
+    {
+     "label": "1 oz",
+     "grams": 28.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170554,
+    "description": "Seeds, chia seeds, dried"
+   }
+  },
+  {
+   "key": "flax",
+   "name": "Flaxseed",
+   "group": "Nuts and seeds",
+   "state": null,
+   "aliases": [
+    "ground flax"
+   ],
+   "per100": {
+    "calories": 534,
+    "proteinG": 18.3,
+    "carbsG": 28.9,
+    "fatG": 42.2,
+    "fibreG": 27.3
+   },
+   "servings": [
+    {
+     "label": "1 tbsp",
+     "grams": 7,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169414,
+    "description": "Seeds, flaxseed"
+   }
+  },
+  {
+   "key": "pumpkin-seeds",
+   "name": "Pumpkin seeds",
+   "group": "Nuts and seeds",
+   "state": null,
+   "aliases": [
+    "pepitas"
+   ],
+   "per100": {
+    "calories": 559,
+    "proteinG": 30.2,
+    "carbsG": 10.7,
+    "fatG": 49,
+    "fibreG": 6
+   },
+   "servings": [
+    {
+     "label": "1 oz",
+     "grams": 28.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170556,
+    "description": "Seeds, pumpkin and squash seed kernels, dried"
+   }
+  },
+  {
+   "key": "sunflower-seeds",
+   "name": "Sunflower seeds",
+   "group": "Nuts and seeds",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 584,
+    "proteinG": 20.8,
+    "carbsG": 20,
+    "fatG": 51.5,
+    "fibreG": 8.6
+   },
+   "servings": [
+    {
+     "label": "1 oz",
+     "grams": 28.4,
+     "from": "unit"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170562,
+    "description": "Seeds, sunflower seed kernels, dried"
+   }
+  },
+  {
+   "key": "almond-butter",
+   "name": "Almond butter",
+   "group": "Nuts and seeds",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 614,
+    "proteinG": 21,
+    "carbsG": 18.8,
+    "fatG": 55.5,
+    "fibreG": 10.3
+   },
+   "servings": [
+    {
+     "label": "1 tbsp",
+     "grams": 16,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 168588,
+    "description": "Nuts, almond butter, plain, without salt added"
+   }
+  },
+  {
+   "key": "olive-oil",
+   "name": "Olive oil",
+   "group": "Oils and fats",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 884,
+    "proteinG": 0,
+    "carbsG": 0,
+    "fatG": 100,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 tbsp",
+     "grams": 13.5,
+     "from": "usda"
+    },
+    {
+     "label": "1 tsp",
+     "grams": 4.5,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171413,
+    "description": "Oil, olive, salad or cooking"
+   }
+  },
+  {
+   "key": "canola-oil",
+   "name": "Canola oil",
+   "group": "Oils and fats",
+   "state": null,
+   "aliases": [
+    "vegetable oil"
+   ],
+   "per100": {
+    "calories": 884,
+    "proteinG": 0,
+    "carbsG": 0,
+    "fatG": 100,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 tbsp",
+     "grams": 14,
+     "from": "usda"
+    },
+    {
+     "label": "1 tsp",
+     "grams": 4.5,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 172336,
+    "description": "Oil, canola"
+   }
+  },
+  {
+   "key": "coconut-oil",
+   "name": "Coconut oil",
+   "group": "Oils and fats",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 892,
+    "proteinG": 0,
+    "carbsG": 0,
+    "fatG": 99.1,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 tbsp",
+     "grams": 13.6,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171412,
+    "description": "Oil, coconut"
+   }
+  },
+  {
+   "key": "avocado-oil",
+   "name": "Avocado oil",
+   "group": "Oils and fats",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 884,
+    "proteinG": 0,
+    "carbsG": 0,
+    "fatG": 100,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 tbsp",
+     "grams": 14,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173573,
+    "description": "Oil, avocado"
+   }
+  },
+  {
+   "key": "ghee",
+   "name": "Ghee",
+   "group": "Oils and fats",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 876,
+    "proteinG": 0.3,
+    "carbsG": 0,
+    "fatG": 99.5,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 tbsp",
+     "grams": 12.8,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173412,
+    "description": "Butter oil, anhydrous"
+   }
+  },
+  {
+   "key": "mayonnaise",
+   "name": "Mayonnaise",
+   "group": "Oils and fats",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 680,
+    "proteinG": 1,
+    "carbsG": 0.6,
+    "fatG": 74.8,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 tbsp",
+     "grams": 13.8,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 171009,
+    "description": "Salad dressing, mayonnaise, regular"
+   }
+  },
+  {
+   "key": "whey",
+   "name": "Whey protein powder",
+   "group": "Staples",
+   "state": null,
+   "aliases": [
+    "protein powder",
+    "protein shake",
+    "whey concentrate"
+   ],
+   "per100": {
+    "calories": 352,
+    "proteinG": 78.1,
+    "carbsG": 6.3,
+    "fatG": 1.6,
+    "fibreG": 3.1
+   },
+   "servings": [
+    {
+     "label": "1 scoop",
+     "grams": 30,
+     "from": "typical"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 173180,
+    "description": "Beverages, Protein powder whey based"
+   }
+  },
+  {
+   "key": "honey",
+   "name": "Honey",
+   "group": "Staples",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 304,
+    "proteinG": 0.3,
+    "carbsG": 82.4,
+    "fatG": 0,
+    "fibreG": 0.2
+   },
+   "servings": [
+    {
+     "label": "1 tbsp",
+     "grams": 21,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169640,
+    "description": "Honey"
+   }
+  },
+  {
+   "key": "maple-syrup",
+   "name": "Maple syrup",
+   "group": "Staples",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 260,
+    "proteinG": 0,
+    "carbsG": 67,
+    "fatG": 0.1,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 tbsp",
+     "grams": 20,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169661,
+    "description": "Syrups, maple"
+   }
+  },
+  {
+   "key": "sugar",
+   "name": "Sugar",
+   "group": "Staples",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 387,
+    "proteinG": 0,
+    "carbsG": 100,
+    "fatG": 0,
+    "fibreG": 0
+   },
+   "servings": [
+    {
+     "label": "1 tsp",
+     "grams": 4.2,
+     "from": "usda"
+    },
+    {
+     "label": "1 tbsp",
+     "grams": 12.5,
+     "from": "typical"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169655,
+    "description": "Sugars, granulated"
+   }
+  },
+  {
+   "key": "jam",
+   "name": "Jam",
+   "group": "Staples",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 278,
+    "proteinG": 0.4,
+    "carbsG": 68.9,
+    "fatG": 0.1,
+    "fibreG": 1.1
+   },
+   "servings": [
+    {
+     "label": "1 tbsp",
+     "grams": 20,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169641,
+    "description": "Jams and preserves"
+   }
+  },
+  {
+   "key": "dark-chocolate",
+   "name": "Dark chocolate, 70-85% cacao",
+   "group": "Staples",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 598,
+    "proteinG": 7.8,
+    "carbsG": 45.9,
+    "fatG": 42.6,
+    "fibreG": 10.9
+   },
+   "servings": [
+    {
+     "label": "1 oz",
+     "grams": 28.4,
+     "from": "unit"
+    },
+    {
+     "label": "1 square",
+     "grams": 10,
+     "from": "typical"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 170273,
+    "description": "Chocolate, dark, 70-85% cacao solids"
+   }
+  },
+  {
+   "key": "cocoa",
+   "name": "Cocoa powder, unsweetened",
+   "group": "Staples",
+   "state": null,
+   "aliases": [],
+   "per100": {
+    "calories": 228,
+    "proteinG": 19.6,
+    "carbsG": 57.9,
+    "fatG": 13.7,
+    "fibreG": 37
+   },
+   "servings": [
+    {
+     "label": "1 tbsp",
+     "grams": 5.4,
+     "from": "usda"
+    }
+   ],
+   "source": {
+    "dataset": "SR Legacy",
+    "fdcId": 169593,
+    "description": "Cocoa, dry powder, unsweetened"
+   }
+  }
+ ]
+}

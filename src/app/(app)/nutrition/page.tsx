@@ -9,6 +9,7 @@ import { getLatestBodyweight, getNutritionDay, getNutritionWeek, getTargets } fr
 import { addDays, formatDateLabel, todayInTz } from "@/domain/dates";
 import { estimateTargets, isISODate, MIN_LOG_DATE } from "@/domain/nutrition";
 import { formatBodyweight } from "@/domain/units";
+import { ButtonLink } from "@/components/ui/button";
 import { PageHeader, Skeleton } from "@/components/ui/primitives";
 import { DailySummary } from "@/features/nutrition/daily-summary";
 import { DayNav } from "@/features/nutrition/day-nav";
@@ -63,7 +64,15 @@ async function Nutrition({ searchParams }: { searchParams: PageProps<"/nutrition
 
   return (
     <div className="animate-[var(--animate-rise)]">
-      <PageHeader title="Nutrition" eyebrow={eyebrow} />
+      <PageHeader
+        title="Nutrition"
+        eyebrow={eyebrow}
+        action={
+          <ButtonLink href="/nutrition/recipes" variant="secondary">
+            Recipes
+          </ButtonLink>
+        }
+      />
       <div className="mt-[18px]">
         <DayNav date={date} today={today} />
       </div>

@@ -690,7 +690,7 @@ export const nutritionTargets = sqliteTable("nutrition_targets", {
   updatedAt: updatedAt(),
 });
 
-/** A reusable food item. Future barcode / database / AI sources populate this table. */
+/** A user's reusable food item (typed in or scanned). Built-in common foods are not rows; see `food-sources.ts`. */
 export const foods = sqliteTable(
   "foods",
   {
@@ -713,6 +713,58 @@ export const foods = sqliteTable(
     deletedAt: deletedAt(),
   },
   (t) => [index("foods_owner_idx").on(t.ownerUserId), index("foods_barcode_idx").on(t.barcode)],
+);
+
+/**
+ * A user's recipe. Two kinds:
+ * - "dish": a batch-cooked dish split into `portions` (and, when `cookedGrams` is set, loggable by
+ *   cooked weight). It logs as one entry.
+ * - "meal": a saved meal. Logging it copies each item into its own entry, grouped by `group_id`;
+ *   editing those entries never changes the saved meal.
+ */
+export const recipes = sqliteTable(
+  "recipes",
+  {
+    id: id(),
+    ownerUserId: text("owner_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["dish", "meal"] }).notNull(),
+    name: text("name").notNull(),
+    portions: real("portions"),
+    cookedGrams: real("cooked_grams"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    deletedAt: deletedAt(),
+  },
+  (t) => [index("recipes_owner_idx").on(t.ownerUserId)],
+);
+
+/**
+ * One food in a recipe, with its amount and a snapshot of its totals for that amount, worked out on
+ * the server when the recipe was saved. The references say where it came from, for refreshing.
+ */
+export const recipeItems = sqliteTable(
+  "recipe_items",
+  {
+    id: id(),
+    recipeId: text("recipe_id")
+      .notNull()
+      .references(() => recipes.id, { onDelete: "cascade" }),
+    position: integer("position").notNull().default(0),
+    name: text("name").notNull(),
+    servings: real("servings").notNull().default(1),
+    servingLabel: text("serving_label"),
+    calories: real("calories").notNull(),
+    proteinG: real("protein_g").notNull().default(0),
+    carbsG: real("carbs_g").notNull().default(0),
+    fatG: real("fat_g").notNull().default(0),
+    source: text("source", { enum: ["manual", "food", "barcode", "common", "recipe"] }).notNull(),
+    foodId: text("food_id").references(() => foods.id, { onDelete: "set null" }),
+    foodKey: text("food_key"),
+    dishId: text("dish_id").references(() => recipes.id, { onDelete: "set null" }),
+  },
+  (t) => [index("recipe_items_recipe_idx").on(t.recipeId)],
 );
 
 export const meals = sqliteTable(
@@ -740,6 +792,14 @@ export const nutritionEntries = sqliteTable(
       .references(() => users.id, { onDelete: "cascade" }),
     mealId: text("meal_id").references(() => meals.id, { onDelete: "cascade" }),
     foodId: text("food_id").references(() => foods.id, { onDelete: "set null" }),
+    /** A built-in common food's key (`src/server/data/common-foods.json`); the food is not a row. */
+    foodKey: text("food_key"),
+    /** A dish logged by portion or weight. */
+    recipeId: text("recipe_id").references(() => recipes.id, { onDelete: "set null" }),
+    /** Entries logged together from a saved meal share a group id and the meal's name at the time. */
+    groupId: text("group_id"),
+    groupName: text("group_name"),
+    groupRecipeId: text("group_recipe_id").references(() => recipes.id, { onDelete: "set null" }),
     date: text("date").notNull(),
     name: text("name").notNull(),
     servings: real("servings").notNull().default(1),
@@ -749,14 +809,14 @@ export const nutritionEntries = sqliteTable(
     proteinG: real("protein_g").notNull().default(0),
     carbsG: real("carbs_g").notNull().default(0),
     fatG: real("fat_g").notNull().default(0),
-    source: text("source", { enum: ["manual", "food", "barcode", "ai", "photo", "voice"] })
+    source: text("source", { enum: ["manual", "food", "barcode", "common", "recipe", "ai", "photo", "voice"] })
       .notNull()
       .default("manual"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     deletedAt: deletedAt(),
   },
-  (t) => [index("ne_user_date_idx").on(t.userId, t.date)],
+  (t) => [index("ne_user_date_idx").on(t.userId, t.date), index("ne_user_food_key_idx").on(t.userId, t.foodKey)],
 );
 
 /* ------------------------------------------------------------------ */

@@ -18,7 +18,9 @@ import {
   type Macros,
 } from "@/domain/nutrition";
 import { macrosFor, type ServingUnit } from "@/domain/barcode";
+import { commonMacros, gramsForLabel, type CommonFood } from "@/domain/common-foods";
 import type { EntrySource, FoodCandidate } from "./food-sources";
+import { getCommonFood } from "./common-foods";
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -32,6 +34,9 @@ export type NutritionEntryView = Macros & {
   servings: number;
   servingLabel: string | null;
   source: EntrySource;
+  /** Set on the foods of a logged saved meal: they show together under `groupName`. */
+  groupId: string | null;
+  groupName: string | null;
 };
 
 export type MealView = {
@@ -128,6 +133,8 @@ async function loadDays(userId: string, dates: string[]) {
       carbsG: nutritionEntries.carbsG,
       fatG: nutritionEntries.fatG,
       source: nutritionEntries.source,
+      groupId: nutritionEntries.groupId,
+      groupName: nutritionEntries.groupName,
       servingLabel: foods.servingLabel,
       entryServingLabel: nutritionEntries.servingLabel,
     })
@@ -159,6 +166,8 @@ export async function getNutritionDay(userId: string, date: string): Promise<Nut
       carbsG: e.carbsG,
       fatG: e.fatG,
       source: e.source,
+      groupId: e.groupId,
+      groupName: e.groupName,
     };
     if (e.mealId && liveMealIds.has(e.mealId)) {
       const list = byMeal.get(e.mealId) ?? [];
@@ -372,12 +381,24 @@ export async function copyMeal(userId: string, input: { date: string; fromDate: 
 
   const target = await resolveMealTarget(userId, { mealId: input.mealId, date: input.date, mealName: input.mealName });
   const now = Date.now();
+  // A logged saved meal stays a group in the copy, under a new group id of its own.
+  const groups = new Map<string, string>();
+  const groupFor = (g: string | null) => {
+    if (!g) return null;
+    if (!groups.has(g)) groups.set(g, crypto.randomUUID());
+    return groups.get(g)!;
+  };
   await db.insert(nutritionEntries).values(
     source.map((e, i) => ({
       id: crypto.randomUUID(),
       userId,
       mealId: target.id,
       foodId: e.foodId,
+      foodKey: e.foodKey,
+      recipeId: e.recipeId,
+      groupId: groupFor(e.groupId),
+      groupName: e.groupName,
+      groupRecipeId: e.groupRecipeId,
       date: target.date,
       name: e.name,
       servings: e.servings,
@@ -414,7 +435,7 @@ type MealRow = NonNullable<Awaited<ReturnType<typeof getOwnedMeal>>>;
 async function insertEntry(
   userId: string,
   meal: MealRow,
-  values: Macros & { name: string; servings: number; foodId: string | null; source: EntrySource; servingLabel?: string | null },
+  values: Macros & { name: string; servings: number; foodId: string | null; foodKey?: string | null; source: EntrySource; servingLabel?: string | null },
 ) {
   const id = crypto.randomUUID();
   await db.insert(nutritionEntries).values({
@@ -431,6 +452,7 @@ async function insertEntry(
     carbsG: values.carbsG,
     fatG: values.fatG,
     foodId: values.foodId,
+    foodKey: values.foodKey ?? null,
     source: values.source,
   });
   return id;
@@ -467,6 +489,18 @@ export async function addBarcodeEntry(userId: string, meal: MealRow, foodId: str
   const totals = macrosFor(food, grams, servings);
   const id = await insertEntry(userId, meal, { ...totals, name: food.name, servings, servingLabel, foodId: food.id, source: "barcode" });
   return { id, name: food.name, servingLabel };
+}
+
+/**
+ * Logs a built-in common food in one of its portions: a serving label it offers
+ * ("1 large egg (50 g)") or "100 g". The macros come from the catalogue, never from the client.
+ */
+export async function addCommonEntry(userId: string, meal: MealRow, food: CommonFood, unit: string, servings: number) {
+  const grams = gramsForLabel(food, unit);
+  if (grams == null) throw new NutritionNotFoundError("That portion");
+  const totals = commonMacros(food, grams, servings);
+  const id = await insertEntry(userId, meal, { ...totals, name: food.name, servings, servingLabel: unit, foodId: null, foodKey: food.key, source: "common" });
+  return { id, name: food.name };
 }
 
 export async function addManualEntry(userId: string, meal: MealRow, input: Macros & { name: string; foodId?: string | null }) {
@@ -513,7 +547,18 @@ export async function updateEntryServings(userId: string, entryId: string, servi
         .limit(1))[0]
     : undefined;
   const grams = food && entry.servingLabel ? servingGrams(food, entry.servingLabel) : null;
-  const next = food && !entry.servingLabel ? scaleMacros(food, servings) : food && grams ? macrosFor(food, grams, servings) : rescaleEntry(entry, entry.servings, servings);
+  // A common food is recomputed from the catalogue in the portion it was logged in; if a data refresh
+  // dropped that portion, the entry's own snapshot is rescaled instead.
+  const common = entry.foodKey ? getCommonFood(entry.foodKey) : null;
+  const commonGrams = common && entry.servingLabel ? gramsForLabel(common, entry.servingLabel) : null;
+  const next =
+    common && commonGrams != null
+      ? commonMacros(common, commonGrams, servings)
+      : food && !entry.servingLabel
+        ? scaleMacros(food, servings)
+        : food && grams
+          ? macrosFor(food, grams, servings)
+          : rescaleEntry(entry, entry.servings, servings);
   await db
     .update(nutritionEntries)
     .set({ ...next, servings, updatedAt: new Date() })

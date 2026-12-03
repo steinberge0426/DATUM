@@ -1,16 +1,18 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import { Copy, Plus, Trash2 } from "lucide-react";
+import { BookmarkPlus, ChevronDown, Copy, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { tableTemplate, type Column } from "@/components/ui/data-table";
 import { Field, Input } from "@/components/ui/form";
 import { Chip, SectionHeading } from "@/components/ui/primitives";
 import { Sheet } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
-import { LIMITS } from "@/domain/nutrition";
+import { displayServing, GRAMS_UNIT, shortServing } from "@/domain/common-foods";
+import { LIMITS, sumMacros } from "@/domain/nutrition";
+import { RECIPE_LIMITS } from "@/domain/recipes";
 import type { MealView, NutritionEntryView } from "@/server/services/nutrition";
-import { addMealAction, copyMealAction, deleteMealAction } from "@/app/(app)/nutrition/actions";
+import { addMealAction, copyMealAction, deleteGroupAction, deleteMealAction, restoreGroupAction, saveMealAsRecipeAction } from "@/app/(app)/nutrition/actions";
 import { cn } from "@/lib/cn";
 import { AddEntrySheet, type AddTab, type MealTarget } from "./add-entry-sheet";
 import { EditEntrySheet } from "./edit-entry-sheet";
@@ -94,6 +96,7 @@ function MealCard({
   const [copying, startCopy] = useTransition();
   const [removing, startRemove] = useTransition();
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [saving, setSaving] = useState(false);
   const empty = meal.entries.length === 0;
 
   function copy() {
@@ -151,6 +154,15 @@ function MealCard({
         </button>
       ) : null}
 
+      {!empty && meal.id && !confirmRemove ? (
+        <div className="mt-2 flex">
+          <Button variant="quiet" className="-ml-2.5" icon={<BookmarkPlus className="size-4" />} onClick={() => setSaving(true)}>
+            Save as a saved meal
+          </Button>
+        </div>
+      ) : null}
+      {meal.id ? <SaveMealSheet open={saving} mealId={meal.id} mealName={meal.name} count={meal.entries.length} onClose={() => setSaving(false)} /> : null}
+
       {!meal.isDefault && meal.id ? (
         <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
           {confirmRemove ? (
@@ -205,36 +217,204 @@ function FoodTable({ entries, onEdit, className }: { entries: NutritionEntryView
         ))}
       </div>
       <ul className="flex flex-col gap-1.5">
-        {entries.map((e) => (
-          <li key={e.id}>
-            <button
-              type="button"
-              onClick={() => onEdit(e)}
-              className="grid w-full items-center gap-x-2.5 rounded-soft border border-line bg-surface px-3.5 pb-3 pt-[11px] text-left transition-colors hover:border-line-strong focus-visible:border-line-strong"
-              style={{ gridTemplateColumns: cols }}
-              aria-label={`${e.name}, ${fmtServings(e.servings)} ${e.servings === 1 ? "serving" : "servings"}, ${macroLabel(e)}. Edit`}
-            >
-              <span className="min-w-0 break-words text-[14px] font-bold leading-tight text-ink">{e.name}</span>
-              <span className="truncate text-center text-[12px] font-semibold leading-none text-iron-200 tnum">
-                {fmtServings(e.servings)} × {e.servingLabel ?? "serving"}
-              </span>
-              <span className="text-center font-semicondensed text-[16px] font-extrabold leading-none text-ink tnum">{fmtKcal(e.calories)}</span>
-              <span className={cn("col-span-full mt-2 grid grid-cols-[repeat(3,78px)] gap-1.5")}>
-                {macroPills(e).map((p) => (
-                  <Chip key={p.key} tone={p.key} className="w-full">
-                    {p.text}
-                  </Chip>
-                ))}
-              </span>
-            </button>
-          </li>
-        ))}
+        {segments(entries).map((seg) =>
+          seg.kind === "group" ? (
+            <GroupRow key={seg.groupId} groupId={seg.groupId} name={seg.name} entries={seg.entries} cols={cols} onEdit={onEdit} />
+          ) : (
+            <EntryRow key={seg.entry.id} e={seg.entry} cols={cols} onEdit={onEdit} />
+          ),
+        )}
       </ul>
     </div>
   );
 }
 
+type Segment = { kind: "entry"; entry: NutritionEntryView } | { kind: "group"; groupId: string; name: string; entries: NutritionEntryView[] };
+
+/** A meal's entries in order, with each logged saved meal's foods gathered under one row where its first food was. */
+function segments(entries: NutritionEntryView[]): Segment[] {
+  const out: Segment[] = [];
+  const groups = new Map<string, Extract<Segment, { kind: "group" }>>();
+  for (const e of entries) {
+    if (!e.groupId) {
+      out.push({ kind: "entry", entry: e });
+      continue;
+    }
+    let g = groups.get(e.groupId);
+    if (!g) {
+      g = { kind: "group", groupId: e.groupId, name: e.groupName ?? "Saved meal", entries: [] };
+      groups.set(e.groupId, g);
+      out.push(g);
+    }
+    g.entries.push(e);
+  }
+  return out;
+}
+
+const ROW = "grid w-full items-center gap-x-2.5 rounded-soft border border-line bg-surface px-3.5 pb-3 pt-[11px] text-left transition-colors hover:border-line-strong focus-visible:border-line-strong";
+
+function Pills({ m }: { m: Parameters<typeof macroPills>[0] }) {
+  return (
+    <span className={cn("col-span-full mt-2 grid grid-cols-[repeat(3,78px)] gap-1.5")}>
+      {macroPills(m).map((p) => (
+        <Chip key={p.key} tone={p.key} className="w-full">
+          {p.text}
+        </Chip>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * A logged saved meal: one row with its name, how many foods and the total. Open it to see each
+ * food; each opens for editing like any entry, for this day only.
+ */
+function GroupRow({ groupId, name, entries, cols, onEdit }: { groupId: string; name: string; entries: NutritionEntryView[]; cols: string; onEdit: (e: NutritionEntryView) => void }) {
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [removing, startRemove] = useTransition();
+  const totals = sumMacros(entries);
+  const listId = `group-${groupId}`;
+
+  function remove() {
+    startRemove(async () => {
+      const res = await deleteGroupAction({ groupId });
+      if (!res.ok) {
+        toast.push({ tone: "bad", title: "Could not remove it", body: res.error });
+        return;
+      }
+      toast.push({
+        title: res.message ?? "Removed",
+        durationMs: 6000,
+        action: {
+          label: "Undo",
+          onClick: async () => {
+            const undo = await restoreGroupAction({ groupId });
+            if (!undo.ok) toast.push({ tone: "bad", title: "Could not bring it back", body: undo.error });
+          },
+        },
+      });
+    });
+  }
+
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-controls={listId}
+        className={ROW}
+        style={{ gridTemplateColumns: cols }}
+        aria-label={`${name}, saved meal, ${entries.length} ${entries.length === 1 ? "food" : "foods"}, ${macroLabel(totals)}. ${open ? "Hide" : "Show"} foods`}
+      >
+        <span className="flex min-w-0 items-center gap-1.5 text-[14px] font-bold leading-tight text-ink">
+          <ChevronDown className={cn("size-4 shrink-0 text-ink-2 transition-transform", open && "rotate-180")} aria-hidden />
+          <span className="break-words">{name}</span>
+        </span>
+        <span className="truncate text-center text-[12px] font-semibold leading-none text-iron-200 tnum">
+          {entries.length} {entries.length === 1 ? "food" : "foods"}
+        </span>
+        <span className="text-center font-semicondensed text-[16px] font-extrabold leading-none text-ink tnum">{fmtKcal(totals.calories)}</span>
+        <Pills m={totals} />
+      </button>
+      {open ? (
+        <div id={listId} className="ml-4 mt-1.5 border-l border-line pl-2.5">
+          <p className="pb-1.5 text-[12px] font-medium leading-snug text-ink-2">Changes here are for this day only; the saved meal stays as it is.</p>
+          <ul className="flex flex-col gap-1.5">
+            {entries.map((e) => (
+              <EntryRow key={e.id} e={e} cols={cols} onEdit={onEdit} />
+            ))}
+          </ul>
+          <Button variant="quiet" className="-ml-2.5 mt-1" icon={<Trash2 className="size-4" />} onClick={remove} disabled={removing}>
+            {removing ? "Removing…" : `Remove ${name}`}
+          </Button>
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
+function EntryRow({ e, cols, onEdit }: { e: NutritionEntryView; cols: string; onEdit: (e: NutritionEntryView) => void }) {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => onEdit(e)}
+        className={ROW}
+        style={{ gridTemplateColumns: cols }}
+        aria-label={`${e.name}, ${e.servingLabel === GRAMS_UNIT ? displayServing(e.servings, e.servingLabel) : e.source === "recipe" ? shortServing(e.servings, e.servingLabel) : `${fmtServings(e.servings)} ${e.servings === 1 ? "serving" : "servings"}`}, ${macroLabel(e)}. Edit`}
+      >
+        <span className="min-w-0 break-words text-[14px] font-bold leading-tight text-ink">{e.name}</span>
+        <span className="truncate text-center text-[12px] font-semibold leading-none text-iron-200 tnum">{shortServing(e.servings, e.servingLabel)}</span>
+        <span className="text-center font-semicondensed text-[16px] font-extrabold leading-none text-ink tnum">{fmtKcal(e.calories)}</span>
+        <Pills m={e} />
+      </button>
+    </li>
+  );
+}
+
 /* ------------------------------------------------------------------ */
+
+function SaveMealSheet({ open, mealId, mealName, count, onClose }: { open: boolean; mealId: string; mealName: string; count: number; onClose: () => void }) {
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Save as a saved meal"
+      description={`Saves the ${count} ${count === 1 ? "food" : "foods"} in ${mealName} with their amounts, to add again in one go from Your foods.`}
+    >
+      {open ? <SaveMealForm mealId={mealId} onDone={onClose} /> : null}
+    </Sheet>
+  );
+}
+
+function SaveMealForm({ mealId, onDone }: { mealId: string; onDone: () => void }) {
+  const toast = useToast();
+  const [name, setName] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    startTransition(async () => {
+      const res = await saveMealAsRecipeAction({ mealId, name });
+      if (!res.ok) {
+        setError(res.fieldErrors?.name?.[0] ?? res.error);
+        return;
+      }
+      toast.push({ tone: "ok", title: res.message ?? "Saved" });
+      onDone();
+    });
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4" noValidate>
+      <Field label="Name" htmlFor="saved-meal-name" error={error}>
+        <Input
+          id="saved-meal-name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={RECIPE_LIMITS.nameMax}
+          placeholder="Usual breakfast"
+          autoComplete="off"
+          required
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? "saved-meal-name-error" : undefined}
+        />
+      </Field>
+      <div className="flex justify-end gap-2">
+        <Button variant="ghost" onClick={onDone}>
+          Cancel
+        </Button>
+        <Button type="submit" variant="primary" disabled={pending || !name.trim()}>
+          {pending ? "Saving…" : "Save"}
+        </Button>
+      </div>
+    </form>
+  );
+}
 
 function AddMealSheet({ open, date, onClose }: { open: boolean; date: string; onClose: () => void }) {
   return (

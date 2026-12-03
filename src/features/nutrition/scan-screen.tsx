@@ -199,7 +199,7 @@ export function ScanScreen({ date, mealName, mealId, back, initialCode, copyFrom
       <section aria-labelledby="ways-title" className="mt-[18px] px-5">
         <SectionHeading id="ways-title" title="Other ways to add" />
         <ul className="mt-2.5 flex flex-col gap-1.5">
-          <WayRow href={searchHref} icon={<Search className="size-5" strokeWidth={1.8} />} name="Search by name" note="Your saved foods" />
+          <WayRow href={searchHref} icon={<Search className="size-5" strokeWidth={1.8} />} name="Search by name" note="Your foods and common foods" />
           <WayRow href={typeHref} icon={<PencilLine className="size-5" strokeWidth={1.8} />} name="Type it in" note="Name, serving and macros" />
           {copyFrom ? (
             <WayRow

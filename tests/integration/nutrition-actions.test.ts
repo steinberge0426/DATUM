@@ -61,7 +61,9 @@ describe("nutrition actions", () => {
     expect(food).toMatchObject({ ownerUserId: me.id, servingLabel: "1 bar", calories: 210 });
 
     const found = await A.searchFoodsAction("bar");
-    expect(found.ok && found.data?.map((f) => f.name)).toEqual(["Protein bar"]);
+    // Your foods come first; common foods ("Pearl barley, cooked") follow in their own group.
+    expect(found.ok && found.data?.filter((f) => f.group === "yours").map((f) => f.name)).toEqual(["Protein bar"]);
+    expect(found.ok && found.data?.[0]).toMatchObject({ name: "Protein bar", recent: { servings: 1, servingLabel: null } });
 
     const add = await A.addFoodEntryAction({ date: today, mealName: "Snacks", mealId: null, sourceId: "saved", ref: food.id, servings: 2 });
     expect(add).toMatchObject({ ok: true });
