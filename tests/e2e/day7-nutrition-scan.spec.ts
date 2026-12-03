@@ -101,16 +101,18 @@ test("bodyweight, a scanned yogurt (typed code), servings, delete and undo, copy
     const edit = page.getByRole("dialog", { name: YOGURT.name });
     await expect(edit).toContainText(`One serving is ${YOGURT.serving}.`);
     await edit.getByRole("spinbutton", { name: /Servings/ }).fill("1.5");
-    const kcal15 = Math.round(kcal2 * 0.75);
+    // The preview runs the save's own calculation: 59 kcal/100 g x 170 g x 1.5 = 150.45 -> 150, not the
+    // stored 2-pot total rescaled (201 x 0.75 = 150.75 -> 151) (E-18).
+    const kcal15 = Math.round((YOGURT.per100.calories * YOGURT.grams * 1.5) / 100); // 150
     await expect(edit).toContainText(new RegExp(`Calories\\s*${kcal15}`));
     await edit.getByRole("button", { name: "Save servings" }).click();
     await expect(edit).toBeHidden();
     await expect(breakfast.getByRole("heading", { level: 3 })).toContainText(`${kcal15} kcal`);
     await expect(breakfast.getByRole("button", { name: new RegExp(`^${YOGURT.name}, 1\\.5 servings`) })).toContainText(`1.5 × ${YOGURT.serving.replace(/\s*\(.*\)$/, "")}`);
-    // The row keeps the unrounded figure (150.75 kcal); the screens round it.
+    // The row is recomputed from the product's per-100 g values (S-32): exactly what the preview showed.
     const [edited] = await rows<{ servings: number; calories: number }>("select servings, calories from nutrition_entries where user_id = ? and deleted_at is null", [userId]);
     expect(edited.servings).toBe(1.5);
-    expect(edited.calories).toBeCloseTo(kcal2 * 0.75, 2);
+    expect(edited.calories).toBe(kcal15);
 
     await breakfast.getByRole("button", { name: new RegExp(`^${YOGURT.name}`) }).click();
     await page.getByRole("dialog", { name: YOGURT.name }).getByRole("button", { name: "Remove" }).click();
@@ -128,7 +130,7 @@ test("bodyweight, a scanned yogurt (typed code), servings, delete and undo, copy
     await page.goto("/nutrition");
     await expect(page.getByText("Thursday, January 8")).toBeVisible();
     const breakfast = page.getByRole("region", { name: "Breakfast" });
-    const kcal15 = Math.round(kcal2 * 0.75);
+    const kcal15 = Math.round((YOGURT.per100.calories * YOGURT.grams * 1.5) / 100); // 150 (E-18)
     await expect(breakfast.getByRole("button", { name: /Copy from yesterday/ })).toContainText(`1 item, ${kcal15} kcal`);
     await breakfast.getByRole("button", { name: /Copy from yesterday/ }).click();
     await expect(breakfast.getByRole("button", { name: new RegExp(`^${YOGURT.name}, 1\\.5 servings`) })).toBeVisible();

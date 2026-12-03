@@ -1,11 +1,11 @@
 /** How each personal-record kind reads in the UI. Client-safe. */
-import { formatWeight, formatWeightValue, weightUnit, type UnitSystem } from "@/domain/units";
+import { formatWeight, formatWeightValue, weightUnit, type UnitSystem, formatEstimate } from "@/domain/units";
 import type { RecordKind } from "@/domain/records";
 
 export function recordHeadline(r: { kind: RecordKind; value: number; weightKg: number | null; reps: number | null }, units: UnitSystem): string {
   switch (r.kind) {
     case "est_1rm":
-      return formatWeight(r.value, units);
+      return formatEstimate(r.value, units);
     case "max_weight":
       return r.reps ? `${formatWeightValue(r.weightKg ?? r.value, units)} ${weightUnit(units)} × ${r.reps}` : formatWeight(r.weightKg ?? r.value, units);
     case "max_reps":

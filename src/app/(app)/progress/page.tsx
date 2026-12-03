@@ -6,7 +6,7 @@ import { progressOverview, strengthSeries, trainedLifts } from "@/server/service
 import { weightSeries } from "@/server/services/body";
 import { addDays, dateInTz, formatDateLabel, parseISODate } from "@/domain/dates";
 import { changeOver } from "@/domain/trends";
-import { formatNumber, formatWeightValue, fromKg, weightUnit, formatBodyweightValue, type UnitSystem } from "@/domain/units";
+import { formatEstimateValue, formatNumber, fromKg, weightUnit, formatBodyweightValue, type UnitSystem } from "@/domain/units";
 import { TABLE_DATE, TABLE_FIGURE, type ChartTable } from "@/components/charts/charts";
 import { ButtonLink } from "@/components/ui/button";
 import { Cell, DataTable, TableRow, type Column } from "@/components/ui/data-table";
@@ -115,7 +115,7 @@ async function Progress({ searchParams }: { searchParams: PageProps<"/progress">
                 {shortDay(r.at)}
               </span>,
               <span key="m" className={TABLE_FIGURE}>
-                {r.e1rmKg != null ? formatWeightValue(r.e1rmKg, units) : "—"}
+                {r.e1rmKg != null ? formatEstimateValue(r.e1rmKg, units) : "—"}
               </span>,
               <span key="t" className="text-[13px] font-bold font-cta tnum">
                 {r.topKg != null ? setLineWords(r.topKg, r.topReps, units) : "—"}
@@ -191,7 +191,7 @@ async function Progress({ searchParams }: { searchParams: PageProps<"/progress">
                   <dl className="m-0 mt-[18px]">
                     <dt className="text-label text-ink-2">Estimated 1-rep max</dt>
                     <dd className="text-display mt-1.5 text-[84px] text-ink text-lit tnum">
-                      {strength.currentE1rmKg != null ? formatWeightValue(strength.currentE1rmKg, units) : "—"}
+                      {strength.currentE1rmKg != null ? formatEstimateValue(strength.currentE1rmKg, units) : "—"}
                       <span className={cn(unitClass, "ml-2 text-[16px]")} style={{ textShadow: "none" }}>
                         {UNIT}
                       </span>
@@ -201,7 +201,7 @@ async function Progress({ searchParams }: { searchParams: PageProps<"/progress">
                     {strength.changeKg != null ? `${deltaWords(strength.changeKg, units)} in 4 weeks` : "Train it for a few more weeks to see the trend"}
                   </p>
                   <PillRow className="mt-3.5">
-                    <Pill tone="hot" size="md" label="Best 1-rep max" value={strength.bestE1rmKg != null ? formatWeightValue(strength.bestE1rmKg, units) : "—"} unit={UNIT} />
+                    <Pill tone="hot" size="md" label="Best 1-rep max" value={strength.bestE1rmKg != null ? formatEstimateValue(strength.bestE1rmKg, units) : "—"} unit={UNIT} />
                     <Pill
                       label="Last top set"
                       value={strength.currentTop?.weightKg != null ? setLineWords(strength.currentTop.weightKg, strength.currentTop.reps, units) : "—"}

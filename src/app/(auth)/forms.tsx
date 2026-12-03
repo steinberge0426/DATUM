@@ -68,7 +68,8 @@ export function SignupForm() {
     setTz(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
   }, []);
   if (state?.ok) {
-    // Shown when the address already has an account (the mail says so); the page never says it here.
+    // Shown when the address already has an account (the mail says so; the page never says it here),
+    // and, with confirm-first sign-up (X-8), for a new address too: the same words either way.
     return (
       <div className="flex flex-col gap-5">
         <div role="status" className={statusBox}>

@@ -221,6 +221,8 @@ export type Run = {
   lastTop: Map<string, { weightKg: number | null; reps: number | null }>;
   /** Same, ignoring sessions whose working sets were all prescribed light (RIR >= 4), which progression skips. */
   lastHeavyTop: Map<string, { weightKg: number | null; reps: number | null }>;
+  /** Every session per lift, newest first: its top set and the rep range its working sets were given (summary deltas, S-40). */
+  liftSessions: Map<string, { top: { weightKg: number | null; reps: number | null }; range: { min: number; max: number } | null }[]>;
   /** Top set of the latest heavy session per lift and rep target ("slug|min-max"): what a rotating scheme is judged against. */
   lastTopAtRange: Map<string, { weightKg: number | null; reps: number | null; date: string }>;
   done: Set<string>;
@@ -296,6 +298,7 @@ export function describeProgramRun(opts: RunOptions): Run {
     lastTop: new Map(),
     lastHeavyTop: new Map(),
     lastTopAtRange: new Map(),
+    liftSessions: new Map(),
     done: new Set(),
   } as unknown as Run;
   const units = run.units;
@@ -548,13 +551,17 @@ async function trainToday(run: Run, date: string, week: number, dayNumber: numbe
         previous: ex.previous,
       });
     }
-    // "Previous" in the workout is the last session that trained this lift.
-    const last = run.lastTop.get(item.slug);
+    // "Previous" in the workout is the session the recommendation built on (S-25); with no
+    // recommendation, the last session that trained this lift.
+    const last = ex.recommendation?.previous ?? run.lastTop.get(item.slug);
     if (last) {
       expect(ex.previous, `${label} previous`).not.toBeNull();
-      const prevTop = topOf(ex.previous!.sets.filter((s) => s.setType !== "warmup"));
-      expect(prevTop?.weightKg ?? null, `${label} previous top weight`).toBe(last.weightKg);
-      expect(prevTop?.reps ?? null, `${label} previous top reps`).toBe(last.reps);
+      if (ex.recommendation?.previous) expect(ex.previous!.date, `${label} previous is the session the recommendation used`).toBe(ex.recommendation.previous.date);
+      else {
+        const prevTop = topOf(ex.previous!.sets.filter((s) => s.setType !== "warmup"));
+        expect(prevTop?.weightKg ?? null, `${label} previous top weight`).toBe(last.weightKg);
+        expect(prevTop?.reps ?? null, `${label} previous top reps`).toBe(last.reps);
+      }
     } else {
       expect(ex.previous, `${label} first time`).toBeNull();
     }
@@ -595,7 +602,18 @@ async function trainToday(run: Run, date: string, week: number, dayNumber: numbe
     expect(summary.next).toBeNull();
   }
 
-  // Lift deltas: top working set per lift against the lift's last session.
+  // Lift deltas: top working set per lift against the lift's latest session with an overlapping rep target (S-40).
+  const rangeToday = new Map<string, { min: number; max: number } | null>();
+  for (const e of state.exercises)
+    for (const st of e.sets) {
+      if (st.setType === "warmup") continue;
+      const lo = st.targetRepsMin ?? st.targetRepsMax;
+      const hi = st.targetRepsMax ?? st.targetRepsMin;
+      if (lo == null || hi == null) continue;
+      const r = rangeToday.get(e.exercise.slug);
+      rangeToday.set(e.exercise.slug, r ? { min: Math.min(r.min, lo), max: Math.max(r.max, hi) } : { min: lo, max: hi });
+    }
+  const overlaps = (a: { min: number; max: number } | null, b: { min: number; max: number } | null) => !a || !b || (a.min <= b.max && b.min <= a.max);
   const liftsExpected = new Map<string, { weightKg: number | null; reps: number | null }>();
   for (const s of working) {
     const g = liftsExpected.get(s.slug);
@@ -606,14 +624,17 @@ async function trainToday(run: Run, date: string, week: number, dayNumber: numbe
   for (const l of summary.lifts) {
     const top = liftsExpected.get(l.slug)!;
     expect([l.topWeightKg, l.topReps], `${date} ${l.slug} top set`).toEqual([top.weightKg, top.reps]);
-    const prev = run.lastTop.get(l.slug);
-    if (!prev) expect(l.delta).toEqual({ kind: "first", value: 0 });
+    const past = run.liftSessions.get(l.slug) ?? [];
+    const prev = past.find((p) => overlaps(p.range, rangeToday.get(l.slug) ?? null))?.top;
+    if (!past.length) expect(l.delta).toEqual({ kind: "first", value: 0 });
+    else if (!prev) expect(l.delta).toEqual({ kind: "new_target", value: 0 });
     else if (top.weightKg != null && prev.weightKg != null && Math.abs(top.weightKg - prev.weightKg) > 0.001) expect(l.delta).toEqual({ kind: "weight", value: expect.closeTo(top.weightKg - prev.weightKg, 6) });
     else if (top.reps != null && prev.reps != null && top.reps !== prev.reps) expect(l.delta).toEqual({ kind: "reps", value: top.reps - prev.reps });
     else expect(l.delta).toEqual({ kind: "held", value: 0 });
   }
   for (const [slug, top] of liftsExpected) {
     run.lastTop.set(slug, top);
+    run.liftSessions.set(slug, [{ top, range: rangeToday.get(slug) ?? null }, ...(run.liftSessions.get(slug) ?? [])]);
     run.sessions.set(slug, (run.sessions.get(slug) ?? 0) + 1);
     const mine = working.filter((s) => s.slug === slug && (s.set.reps ?? 0) > 0);
     if (mine.length && !mine.every((s) => (s.set.targetRir ?? 0) >= 4)) {

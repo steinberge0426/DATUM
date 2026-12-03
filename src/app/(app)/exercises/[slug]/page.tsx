@@ -11,7 +11,7 @@ import { recordsOverview, type ExerciseRecords } from "@/server/services/analyti
 import { dateInTz, formatDateLabel } from "@/domain/dates";
 import { MUSCLE_LABELS } from "@/domain/summary";
 import { EQUIPMENT_LABEL, LEVEL_LABEL, prescriptionLabel, prescriptionWords, restWords, setLineWords } from "@/lib/format";
-import { formatWeightValue, weightUnit, type UnitSystem } from "@/domain/units";
+import { formatEstimateValue, weightUnit, type UnitSystem } from "@/domain/units";
 import { TABLE_DATE, TABLE_FIGURE } from "@/components/charts/charts";
 import { ButtonLink } from "@/components/ui/button";
 import { Cell, DataTable, TableRow, tableTemplate, type Column } from "@/components/ui/data-table";
@@ -209,7 +209,7 @@ function Hero({ sessions, bests, units, tz, trackingType }: { sessions: Exercise
   const hero = loaded
     ? {
         label: "Estimated 1-rep max",
-        value: last.bestE1rmKg != null ? formatWeightValue(last.bestE1rmKg, units) : "—",
+        value: last.bestE1rmKg != null ? formatEstimateValue(last.bestE1rmKg, units) : "—",
         unit: last.bestE1rmKg != null ? UNIT : undefined,
       }
     : trackingType === "duration"
@@ -228,7 +228,7 @@ function Hero({ sessions, bests, units, tz, trackingType }: { sessions: Exercise
     ? [
         {
           label: "Best 1-rep max",
-          value: formatWeightValue(bests?.est1rm?.value ?? bestE1rm, units),
+          value: formatEstimateValue(bests?.est1rm?.value ?? bestE1rm, units),
           unit: UNIT,
         },
         heaviest?.topWeightKg != null
@@ -352,7 +352,7 @@ function SessionTable({ sessions, units, tz, trackingType, loaded, className, hi
             </Cell>
             {loaded ? (
               <Cell column={cols[2]} className={TABLE_FIGURE}>
-                {s.bestE1rmKg != null ? formatWeightValue(s.bestE1rmKg, units) : "—"}
+                {s.bestE1rmKg != null ? formatEstimateValue(s.bestE1rmKg, units) : "—"}
               </Cell>
             ) : null}
           </RowLink>

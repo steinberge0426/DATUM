@@ -15,7 +15,9 @@ import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = { title: "Accounts · Admin" };
 
-const COLS = "xl:grid-cols-[minmax(150px,1.3fr)_minmax(190px,1.6fr)_7rem_6rem_minmax(120px,1.2fr)_5.5rem_8rem_7.5rem]";
+/* Table layout from 1400 px: below that (laptops with the side rail included) the columns plus the role menu do not fit.
+ * The email column gets the largest share so typical addresses stay on one line. */
+const COLS = "min-[1400px]:grid-cols-[minmax(120px,1fr)_minmax(180px,2fr)_6.5rem_5rem_minmax(110px,1fr)_5rem_7rem_7.5rem]";
 const ROLE_LABEL = { admin: "Admin", coach: "Coach", user: "Member" } as const;
 
 export default function AdminAccountsPage(props: PageProps<"/admin/accounts">) {
@@ -75,7 +77,7 @@ async function Accounts({ searchParams }: PageProps<"/admin/accounts">) {
         />
       ) : (
         <Card aria-label="Accounts" className="overflow-hidden">
-          <div className={`hidden gap-3 border-b border-line px-6 py-3.5 text-label text-ink-2 xl:grid ${COLS}`}>
+          <div className={`hidden gap-3 border-b border-line px-6 py-3.5 text-label text-ink-2 min-[1400px]:grid ${COLS}`}>
             <span>Name</span>
             <span>Email</span>
             <span>Signed up</span>
@@ -112,13 +114,13 @@ function AccountRow({ a, when, self }: { a: AdminAccount; when: (d: Date | null)
     .filter(Boolean)
     .join(" ");
   return (
-    <li className={`grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-line px-5 py-3 sm:px-6 xl:py-2.5 ${COLS}`}>
+    <li className={`grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-line px-5 py-3 sm:px-6 min-[1400px]:py-2.5 ${COLS}`}>
       <span className="min-w-0">
         <span className="block text-[14px] font-bold tracking-[0.01em] text-ink [overflow-wrap:anywhere]">{a.name}</span>
-        <span className="mt-0.5 block text-[13px] text-ink-2 [overflow-wrap:anywhere] xl:hidden">{a.email}</span>
-        <span className="mt-1 block text-[12px] leading-snug text-ink-3 xl:hidden">{summary}</span>
+        <span className="mt-0.5 block text-[13px] text-ink-2 [overflow-wrap:anywhere] min-[1400px]:hidden">{a.email}</span>
+        <span className="mt-1 block text-[12px] leading-snug text-ink-3 min-[1400px]:hidden">{summary}</span>
       </span>
-      <span className="self-start justify-self-end xl:order-last xl:self-center xl:justify-self-start">
+      <span className="self-start justify-self-end min-[1400px]:order-last min-[1400px]:self-center min-[1400px]:justify-self-start">
         {/* Members and coaches can be switched here; admins (and your own row) only show the label. */}
         {a.role === "admin" || self ? (
           <Chip tone={a.role === "admin" ? "signal" : "neutral"}>{ROLE_LABEL[a.role]}</Chip>
@@ -126,12 +128,12 @@ function AccountRow({ a, when, self }: { a: AdminAccount; when: (d: Date | null)
           <RoleSelect accountId={a.id} name={a.name} role={a.role} />
         )}
       </span>
-      <span className="hidden text-[13px] text-ink [overflow-wrap:anywhere] xl:block">{a.email}</span>
-      <span className="hidden text-[13px] text-ink-2 tnum xl:block">{when(a.signedUpAt)}</span>
-      <span className={cn("hidden text-[13px] xl:block", a.emailConfirmed ? "text-ink-2" : "text-ink-3")}>{a.emailConfirmed ? "Yes" : "No"}</span>
-      <span className="hidden text-[13px] text-ink-2 xl:block">{a.program ?? <span className="text-ink-3">{a.onboarded ? "None" : "Setup not finished"}</span>}</span>
-      <span className="hidden text-right font-semicondensed text-[18px] font-extrabold text-ink tnum xl:block">{a.workoutsDone}</span>
-      <span className="hidden text-[13px] text-ink-2 tnum xl:block">{when(a.lastSignInAt) ?? <span className="text-ink-3">Never</span>}</span>
+      <span className="hidden text-[13px] text-ink [overflow-wrap:anywhere] min-[1400px]:block">{a.email}</span>
+      <span className="hidden text-[13px] text-ink-2 tnum min-[1400px]:block">{when(a.signedUpAt)}</span>
+      <span className={cn("hidden text-[13px] min-[1400px]:block", a.emailConfirmed ? "text-ink-2" : "text-ink-3")}>{a.emailConfirmed ? "Yes" : "No"}</span>
+      <span className="hidden text-[13px] text-ink-2 min-[1400px]:block">{a.program ?? <span className="text-ink-3">{a.onboarded ? "None" : "Setup not finished"}</span>}</span>
+      <span className="hidden text-right font-semicondensed text-[18px] font-extrabold text-ink tnum min-[1400px]:block">{a.workoutsDone}</span>
+      <span className="hidden text-[13px] text-ink-2 tnum min-[1400px]:block">{when(a.lastSignInAt) ?? <span className="text-ink-3">Never</span>}</span>
     </li>
   );
 }

@@ -172,14 +172,8 @@ Method notes
   "already exists", the URL stays on `/signup`, no `datum_session` cookie is set, `users` still has one row for
   the address, the mail arrives once with `/login` and `/forgot-password` and no `token=`, and the 2nd–4th
   attempts produce no further mail beyond the 3/h cap.
-- **Status:** Partially fixed, retested. The *message* oracle is closed. The *flow* oracle remains: a new address
-  is signed in and redirected to `/onboarding` (`x-action-redirect` + `Set-Cookie`), a taken address is not, so a
-  client that inspects the response can still tell them apart. Making both outcomes identical means signup no
-  longer creates a session (verify-before-sign-in for everyone), which changes `helpers.ts signUp()` and every
-  journey spec — a product decision outside this track's edit list. Hand-off: `src/app/(auth)/actions.ts`
-  `signupAction` + `forms.tsx SignupForm` + `tests/e2e/helpers.ts signUp()`; the mail and the status box are
-  already in place, so the remaining change is to drop `createSession` + `redirect("/onboarding")` from the
-  success branch and return the same `{ ok: true, message }`, then sign in after the verification POST.
+- **Fix (round 3, owner decision: privacy):** confirm-first sign-up. When mail is really delivered (`MAIL_TRANSPORT=resend` with `RESEND_API_KEY`, or `SIGNUP_VERIFY_FIRST=1` for testing), `signupAction` answers a new address exactly like a taken one ("Check your inbox…") and creates no session; `verifyEmailAction` signs the account in when the link is confirmed. Without real mail the old flow stays (sign-up signs in at once), because a confirmation mail could never arrive. The live app has no `RESEND_API_KEY` yet, so it still uses the old flow there.
+- **Status:** Fixed in code (round 3); active once real email delivery is configured on the server. Browser retest 2026-12-03 (own dev server on :3100, own database, Playwright mobile = iPhone 13 Chromium, desktop = 1440 Chromium): new `tests/e2e/signup-verify-first.spec.ts` (skips unless `SIGNUP_VERIFY_FIRST=1`), run against the server restarted with `SIGNUP_VERIFY_FIRST=1`: passes on mobile and desktop. A new and the same (now taken) address both get exactly "Check your inbox: we sent <email> a message with your next step.", the URL stays on /signup, no `datum_session` cookie either time, one `users` row, unconfirmed; the outbox holds the confirmation mail then the "You already have a DATUM account" mail; the link from the first shows "Confirm email" without consuming anything or signing in; confirming says "Your email is confirmed.", sets `datum_session`, marks the email confirmed, and "Continue to DATUM" lands on /onboarding. Without the flag the spec skips and the journeys (sign-up signs in at once) pass. Note: with confirm-first on, `helpers.ts signUp()` (which waits to leave /signup) cannot be used, so the journey suite must run against a server without the flag.
 
 ## X-9 Missing Content-Security-Policy / HSTS
 
@@ -365,7 +359,8 @@ Method notes
   per-user 6 / min while `barcode:all` is above half), or raise the global bucket when a product mirror is
   self-hosted. Documented in README "Security notes for operators". For multi-instance deployments,
   `rateLimit()` should become an atomic upsert (`src/server/rate-limit.ts`, other owner).
-- **Status:** Open (recommendation).
+- **Fix (round 3):** each person gets at most half of the shared minute (`BARCODE_PER_PERSON = 6` of `BARCODE_SHARED = 12`), so the other half always stays free for everyone else; cache hits and invalid codes stay free. `security-round2.spec.ts` now asserts B is capped at 6 and A is still served.
+- **Status:** Fixed (round 3). Browser retest 2026-12-03 (own dev server on :3100, own database, Playwright mobile = iPhone 13 Chromium, desktop = 1440 Chromium): `security-round2.spec.ts` 13/13 on mobile and desktop: 20 concurrent misses from B give exactly 6 served and 14 refused (6 upstream fetches), B's next miss is refused with "Try again in N seconds", A is still served, hits and invalid codes stay free, `barcode:all` = 7. The first run failed one case: with 6 a person, B's seventh miss of the minute (the "no serving" product in the add-entry case) was refused; the spec now waits out B's minute there and before the burst (`waitForLookupWindow`). The doc comment on `lookupBarcodeAction` still said "30 a minute per person"; corrected.
 
 ### X-15 — Program start date and body dates accepted impossible calendar days
 

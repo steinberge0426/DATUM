@@ -111,6 +111,18 @@ async function userToday(userId: string): Promise<string> {
 }
 
 const lookup = (who: Actor, code: unknown) => callAction(who.page, NUTRITION, "lookupBarcodeAction", [code]);
+
+/**
+ * Waits out a lookup bucket's current minute when it holds at least `atLeast` misses. One person
+ * gets 6 misses a minute (X-14), and the cases below spend several of B's (a miss is counted even
+ * when the upstream answers "not found" or fails), so a case that needs a fresh miss waits here.
+ */
+async function waitForLookupWindow(key: string, atLeast = 1) {
+  const row = (await rows<{ window_start: number; count: number }>("select window_start, count from rate_limits where key = ?", [key]))[0];
+  if (!row || Number(row.count) < atLeast) return;
+  const remaining = Number(row.window_start) + 60_000 - Date.now();
+  if (remaining > 0) await new Promise((r) => setTimeout(r, remaining + 500));
+}
 const foodsFor = (userId: string) => rows<{ id: string; barcode: string | null; external_ref: string | null; name: string; brand: string | null; calories: number; protein_g: number; carbs_g: number; fat_g: number; product_serving_grams: number | null; source: string }>("select id, barcode, external_ref, name, brand, calories, protein_g, carbs_g, fat_g, product_serving_grams, source from foods where owner_user_id = ? order by created_at", [userId]);
 const entriesFor = (userId: string) => rows<{ id: string; name: string; servings: number; calories: number; source: string; food_id: string | null }>("select id, name, servings, calories, source, food_id from nutrition_entries where user_id = ? and deleted_at is null order by created_at", [userId]);
 
@@ -340,6 +352,9 @@ test("addBarcodeEntryAction: another person's product, bad units, bad servings a
   await attempt({ mealId: aMealId }, "A's mealId");
   // Units outside the allowed set, and the maker's serving on a product that has none.
   for (const unit of ["kg", "", "PRODUCT", "100G", null, 7]) await attempt({ unit }, `unit ${JSON.stringify(unit)}`);
+  // B has used its six misses of this minute on the lookup cases above; this one needs a seventh.
+  test.setTimeout(150_000);
+  await waitForLookupWindow(`barcode:${B.id}`, 6);
   const generic = await lookup(B, NO_SERVING);
   expect(generic.result).toMatchObject({ ok: true, data: { productServing: null } });
   expect(await attempt({ foodId: (generic.result as { data: { foodId: string } }).data.foodId }, "product unit without a serving")).toMatch(/serving/i);
@@ -614,19 +629,18 @@ test("body: A's progress photo cannot be deleted or re-used by B; export of A ho
 /* Lookup rate limits (last: it drains the shared minute)              */
 /* ------------------------------------------------------------------ */
 
-test("lookup limits: cache misses are capped per person and for everyone; hits and bad codes stay free", async () => {
+test("lookup limits: one person gets half the shared minute, the rest stays free for others; hits and bad codes stay free", async () => {
   test.skip(!stub, "FOOD_LOOKUP_BASE_URL does not point at a local stub");
   test.setTimeout(150_000);
   // A needs its cached product for the "hits stay free" check (set by the first case; fetched here
   // when this case runs alone).
   if (!aFoodId) aFoodId = ((await lookup(A, YOGURT)).result as { data: { foodId: string } }).data.foodId;
-  // Start from a fresh shared window (the cases above spent part of this minute), so the burst
-  // below measures the limiter itself.
-  const all0 = (await rows<{ window_start: number }>("select window_start from rate_limits where key = 'barcode:all'"))[0];
-  const remaining = all0 ? Number(all0.window_start) + 60_000 - Date.now() : 0;
-  if (remaining > 0) await new Promise((r) => setTimeout(r, remaining + 500));
+  // Start from fresh windows, shared and B's own (the cases above spent part of this minute), so
+  // the burst below measures the limiter itself.
+  await waitForLookupWindow("barcode:all");
+  await waitForLookupWindow(`barcode:${B.id}`);
   const n0 = stub!.calls.length;
-  // Twenty misses at once from one account: the shared bucket allows twelve a minute.
+  // Twenty misses at once from one account: one person gets half of the shared twelve (X-14).
   const burst = await Promise.all(Array.from({ length: 20 }, () => lookup(B, freshCode())));
   const okCount = burst.filter((r) => (r.result as { ok: boolean }).ok).length;
   const limited = burst.filter((r) => (r.result as { reason?: string }).reason === "rate_limited").length;
@@ -635,20 +649,20 @@ test("lookup limits: cache misses are capped per person and for everyone; hits a
   test.info().annotations.push({ type: "note", description: note });
   console.log(`[security-round2] ${note}`);
   expect(okCount + limited).toBe(20);
-  expect(okCount).toBeGreaterThan(0);
-  // The limiter is read-then-write (select, then update) without a transaction, so a burst could in
-  // principle overshoot the window; the measurement is recorded above and bounded here.
+  // The limiter is a single atomic statement, so the burst gets exactly B's share, never more.
+  expect(okCount).toBe(6);
   expect(fetched).toBe(okCount);
-  expect(fetched).toBeLessThanOrEqual(12);
-  // Now the minute is spent: a further miss by B or by A is refused with the retry time, nothing is fetched.
+  // B's share is spent: B is refused with the retry time and nothing is fetched...
   const n1 = stub!.calls.length;
   expect((await lookup(B, freshCode())).result).toMatchObject({ ok: false, reason: "rate_limited", error: expect.stringMatching(/try again in \d+ seconds/i) });
-  expect((await lookup(A, freshCode())).result).toMatchObject({ ok: false, reason: "rate_limited" });
   expect(stub!.calls.length).toBe(n1);
+  // ...but A still gets the other half of the minute.
+  expect((await lookup(A, freshCode())).result).toMatchObject({ ok: true });
+  expect(stub!.calls.length).toBe(n1 + 1);
   // Cache hits and invalid codes are free during the limit.
   expect((await lookup(A, YOGURT)).result).toMatchObject({ ok: true, data: { foodId: aFoodId } });
   expect((await lookup(A, "5000112637921")).result).toMatchObject({ ok: false, reason: "invalid" });
-  expect(stub!.calls.length).toBe(n1);
+  expect(stub!.calls.length).toBe(n1 + 1);
   const all = (await rows<{ count: number }>("select count from rate_limits where key = 'barcode:all'"))[0];
-  expect(all.count).toBeGreaterThanOrEqual(12);
+  expect(all.count).toBe(okCount + 1);
 });

@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { requireUser } from "@/server/auth/dal";
-import { getActiveWorkoutId } from "@/server/services/workouts";
+import { getActiveWorkout } from "@/server/services/workouts";
 import { getToday } from "@/server/services/today";
 import { formatDateLabel } from "@/domain/dates";
 import { Card, Skeleton } from "@/components/ui/primitives";
 import { StartWorkoutButton } from "@/features/home/start-button";
 import { ButtonLink } from "@/components/ui/button";
+import { Play } from "lucide-react";
 import { nameLines, relativeDay, relativeDayPhrase } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
@@ -15,12 +15,15 @@ export const metadata: Metadata = { title: "Workout" };
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** /workout: resume the live session, or choose between today's plan and an open session. */
+/**
+ * /workout: today's plan and the open-session option. With a workout open it no longer jumps
+ * straight in (QA V-23): a Resume card leads, and the plan stays readable, without Start buttons
+ * (starting would only reopen the open workout).
+ */
 async function Body() {
   const user = await requireUser();
-  const active = await getActiveWorkoutId(user.id);
-  if (active) redirect(`/workout/${active}`);
-  const t = await getToday(user.id);
+  const [active, t] = await Promise.all([getActiveWorkout(user.id), getToday(user.id)]);
+  const busy = active ? <p className="mt-4 text-[13px] leading-[1.45] text-ink-2">Finish or discard the workout in progress to start this one.</p> : null;
   const totalSets = t.day ? t.day.exercises.reduce((a, e) => a + (e.prescription?.sets ?? e.sets.length), 0) : 0;
   return (
     <>
@@ -30,10 +33,26 @@ async function Body() {
         </p>
         <h1 className="mt-2.5 text-display text-[56px] text-ink sm:text-[64px]">Workout</h1>
       </header>
+      {active ? (
+        <Card tone="hot" aria-labelledby="resume-heading" className="mb-3 p-5 sm:p-6">
+          <p className="text-label text-signal-strong">In progress</p>
+          <h2 id="resume-heading" className="mt-2.5 break-words text-display text-[44px] text-ink">
+            {nameLines(active.name).map((part, i) => (
+              <span key={i} className="block">
+                {part}
+              </span>
+            ))}
+          </h2>
+          <p className="mt-2.5 text-[13px] leading-[1.45] text-ink-2">Your sets are saved. Pick up exactly where you left off.</p>
+          <ButtonLink href={`/workout/${active.id}`} variant="primary" size="xl" className="mt-4 w-full md:w-auto md:min-w-80" icon={<Play className="size-4" fill="currentColor" strokeWidth={0} aria-hidden />}>
+            Resume workout
+          </ButtonLink>
+        </Card>
+      ) : null}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:items-start">
         {t.day && t.enrollment ? (
-          <Card className="border-signal p-5 shadow-float sm:p-6">
-            <p className="text-label text-signal">Planned · {relativeDay(t.day.date, t.today)}</p>
+          <Card className={cn("p-5 sm:p-6", active ? "" : "border-signal shadow-float")}>
+            <p className={cn("text-label", active ? "text-ink-2" : "text-signal")}>Planned · {relativeDay(t.day.date, t.today)}</p>
             <h2 className="mt-2.5 break-words text-display text-[52px] text-ink">
               {nameLines(t.day.name).map((part, i) => (
                 <span key={i} className="block">
@@ -49,7 +68,9 @@ async function Body() {
               <Figure label="Exercises" value={pad(t.day.exercises.length)} />
               <Figure label="Sets" value={String(totalSets)} />
             </dl>
-            {t.kind === "done_today" ? (
+            {active ? (
+              busy
+            ) : t.kind === "done_today" ? (
               <p className="mt-4 text-sm leading-relaxed text-ink-2">Today&apos;s session is done{t.nextUp ? `. Next: ${t.nextUp.name}, ${relativeDayPhrase(t.nextUp.date, t.today)}.` : "."}</p>
             ) : (
               <StartWorkoutButton kind="program" enrollmentId={t.enrollment.id} weekNumber={t.day.weekNumber} dayNumber={t.day.dayNumber} size="xl" className="mt-4 w-full" label="Start planned session" />
@@ -72,7 +93,7 @@ async function Body() {
             <span className="block">as you go</span>
           </h2>
           <p className="mt-2.5 text-[13px] leading-[1.45] text-ink-2">An empty workout. Add exercises as you go; loads are still suggested from your history. Doesn&apos;t count toward the program.</p>
-          <StartWorkoutButton kind="empty" name="Open session" label="Start open session" variant="secondary" size="lg" className="mt-4 w-full border-chalk" />
+          {active ? busy : <StartWorkoutButton kind="empty" name="Open session" label="Start open session" variant="secondary" size="lg" className="mt-4 w-full border-chalk" />}
         </Card>
       </div>
       <p className="mt-6 text-[12px] leading-relaxed text-ink-3">Missed a day? The make-up session shows on the home screen.</p>

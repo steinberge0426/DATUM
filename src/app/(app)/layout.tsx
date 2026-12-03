@@ -4,6 +4,8 @@ import { AppNav } from "@/components/shell/app-nav";
 import { NavShell } from "@/components/shell/nav-shell";
 import { OfflineBanner } from "@/components/shell/offline-banner";
 import { InstallPrompt } from "@/components/shell/install-prompt";
+import { ResumeBar } from "@/components/shell/resume-bar";
+import { getActiveWorkout } from "@/server/services/workouts";
 import { requireUser, isAdmin } from "@/server/auth/dal";
 import { db } from "@/server/db";
 import { notifications, profiles } from "@/server/db/schema";
@@ -21,6 +23,13 @@ async function NavWithUser() {
   return <AppNav isAdmin={isAdmin(user)} unread={n} onboarded={!!profile?.onboardedAt} />;
 }
 
+/** The open workout, if any, as a bar on every page (QA V-23). Streams in; nothing shows meanwhile. */
+async function ActiveWorkoutBar() {
+  const user = await requireUser();
+  const active = await getActiveWorkout(user.id);
+  return active ? <ResumeBar id={active.id} name={active.name} startedAt={active.startedAt.getTime()} /> : null;
+}
+
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <>
@@ -31,6 +40,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         <NavWithUser />
       </Suspense>
       <main id="main" className="pb-32 short:pb-20 lg:pb-12 lg:pl-60">
+        <Suspense fallback={null}>
+          <ActiveWorkoutBar />
+        </Suspense>
         <OfflineBanner />
         <InstallPrompt />
         <div className="mx-auto w-full max-w-6xl px-5 pt-6 sm:px-6 lg:px-10 lg:pt-10">{children}</div>

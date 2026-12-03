@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { requireUser } from "@/server/auth/dal";
 import { getCompletionSummary, WorkoutError } from "@/server/services/workouts";
 import type { CompletionSummary } from "@/lib/workout-types";
-import { formatVolume, formatWeightValue, weightUnit, type UnitSystem } from "@/domain/units";
+import { formatEstimateValue, formatVolume, formatWeightValue, weightUnit, type UnitSystem } from "@/domain/units";
 import { nameLines, relativeDay } from "@/lib/format";
 import { todayInTz } from "@/domain/dates";
 import { getSettings } from "@/server/services/settings";
@@ -261,8 +261,13 @@ function pillLabel(r: Record_) {
   return r.kind === "est_1rm" ? "Estimated 1-rep max" : r.kind === "max_weight" ? "Heaviest" : r.kind === "max_reps" ? "Most reps" : r.label;
 }
 
+/** A record's number: estimates keep their decimal, weights are shown as loaded (E-11). */
+function recordNumber(r: Record_, kg: number, units: UnitSystem) {
+  return r.kind === "est_1rm" ? formatEstimateValue(kg, units) : formatWeightValue(kg, units);
+}
+
 function pillValue(r: Record_, units: UnitSystem) {
-  return r.kind === "max_reps" ? `${r.value} reps` : `${formatWeightValue(r.value, units)} ${weightUnit(units)}`;
+  return r.kind === "max_reps" ? `${r.value} reps` : `${recordNumber(r, r.value, units)} ${weightUnit(units)}`;
 }
 
 function pillValueNode(r: Record_, units: UnitSystem) {
@@ -274,7 +279,7 @@ function pillValueNode(r: Record_, units: UnitSystem) {
     );
   return (
     <>
-      {formatWeightValue(r.value, units)} <span className="text-[12px] font-semibold text-ink-2 font-expanded">{weightUnit(units)}</span>
+      {recordNumber(r, r.value, units)} <span className="text-[12px] font-semibold text-ink-2 font-expanded">{weightUnit(units)}</span>
     </>
   );
 }
@@ -282,17 +287,17 @@ function pillValueNode(r: Record_, units: UnitSystem) {
 /** "Was 348 lb" */
 function wasLine(r: Record_, units: UnitSystem) {
   if (r.previousValue == null) return null;
-  return r.kind === "max_reps" ? `Was ${r.previousValue} reps` : `Was ${formatWeightValue(r.previousValue, units)} ${weightUnit(units)}`;
+  return r.kind === "max_reps" ? `Was ${r.previousValue} reps` : `Was ${recordNumber(r, r.previousValue, units)} ${weightUnit(units)}`;
 }
 
 /** "+7 lb" */
 function gainLine(r: Record_, units: UnitSystem) {
   if (r.previousValue == null) return null;
   const diff = r.value - r.previousValue;
-  return r.kind === "max_reps" ? `+${diff} ${diff === 1 ? "rep" : "reps"}` : `+${formatWeightValue(diff, units)} ${weightUnit(units)}`;
+  return r.kind === "max_reps" ? `+${diff} ${diff === 1 ? "rep" : "reps"}` : `+${recordNumber(r, diff, units)} ${weightUnit(units)}`;
 }
 
-/** "+5 lb" / "+1 rep" / "Held" / "First" for the CHANGE column. */
+/** "+5 lb" / "+1 rep" / "Held" / "First" / "New target" (first time at this rep target) for the CHANGE column. */
 function deltaWords(d: CompletionSummary["lifts"][number]["delta"], units: UnitSystem): { text: string; up: boolean } {
   if (d.kind === "weight") {
     const v = formatWeightValue(Math.abs(d.value), units);
@@ -302,7 +307,7 @@ function deltaWords(d: CompletionSummary["lifts"][number]["delta"], units: UnitS
     const n = Math.abs(d.value);
     return { text: `${d.value < 0 ? "−" : "+"}${n} ${n === 1 ? "rep" : "reps"}`, up: d.value > 0 };
   }
-  return { text: d.kind === "first" ? "First" : "Held", up: false };
+  return { text: d.kind === "first" ? "First" : d.kind === "new_target" ? "New target" : "Held", up: false };
 }
 
 export default function SummaryPage({ params }: PageProps<"/workout/[id]/summary">) {

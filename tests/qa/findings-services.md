@@ -264,7 +264,7 @@ Test files added (all under `tests/`):
 - **Location:** `src/server/services/workouts.ts`
 - **What:** `applyOps` can never answer `discarded` and `finishWorkout` can never throw "This workout was discarded." because `discardWorkout` also sets `deletedAt`, which both ownership queries filter on (callers get `not_found`).
 - **Evidence:** `qa-sync.test.ts > refuses to finish an empty workout, and a discarded one is gone` (`not_found` on both). Re-checked 2026-12-02: unchanged (`qa-engine-edges.test.ts > workout lifecycle edges`).
-- **Status:** Open (harmless).
+- **Status:** Fixed (round 3): both branches removed, with a comment where the soft-deleted workout is answered "not found".
 
 ## S-24 — Notes on body tracking (no defect in the services)
 - Future dates are rejected only in `src/app/(app)/body/actions.ts` (`logBodyAction`, `addProgressPhotoAction`); `logBodyMetrics` itself accepts any date.
@@ -281,7 +281,8 @@ Test files added (all under `tests/`):
 - **Evidence:** `qa-progression.test.ts > week 6: top set progresses from week 4`.
 - **Root cause:** two sources for "previous" with different filters.
 - **Round 2 (2026-12-02):** still two rules. On Texas Method Friday the workout's "Previous" is Wednesday's light squats (the latest session) while the hero and the engine's `previous` show the last heavy session (`qa-cat-texas-method.test.ts > Wednesday's light squats …`); with S-31 the engine's "previous" can also be the last session at today's rep target. The catalogue runner accepts any of the three. Which one "previous" means everywhere is a product decision.
-- **Status:** Open — noted.
+- **Fix (round 3):** `previousFor()` shows the session the recommendation built on (`recommendation.previous.date`), falling back to the latest session done when there is no recommendation. After a deload or a light day, "Previous" and the suggestion now agree. Catalogue runner and `qa-progression` / Texas Method tests updated.
+- **Status:** Fixed (round 3, owner decision: one meaning). Browser retest 2026-12-03 (own dev server on :3100, own database, Playwright mobile = iPhone 13 Chromium, desktop = 1440 Chromium): `day3-progression.spec.ts` passes on mobile and desktop ("Previous" 60 × 5 → 65 × 5 → 70 × 5 next to each target, the row's missed-reps case reads 42.5 × 5); the deload/light-day case itself is covered by the integration tests only, no journey reaches it.
 
 ## S-26 — `leaveProgram` would flip a completed enrollment to "abandoned"
 - **Severity:** Low
@@ -476,7 +477,8 @@ Run: `npx vitest run tests/integration/qa-cat-*.test.ts tests/integration/qa-eng
 - **Steps:** Conjugate: heavy box squat single on Monday, 12 × 2 speed box squats at 50 % on Friday.
 - **Actual:** Friday's summary says "Box Squat −70 kg", Monday's the opposite. True, but it reads as a loss.
 - **Evidence:** `qa-cat-conjugate.test.ts > works up to a top single …` (delta kind "weight", value > 0 on the heavy day).
-- **Status:** Open — design (compare with the latest session whose rep target overlaps, as the engine now does: S-31).
+- **Fix (round 3):** `liftDeltas()` compares with the latest earlier session whose rep target overlaps today's (the S-31 rule); when the lift was trained but never at this target, the CHANGE column reads "New target". Conjugate's Friday speed squats are compared with the last speed day, the heavy single with the last single. Catalogue runner models the rule.
+- **Status:** Fixed (round 3). Browser retest 2026-12-03 (own dev server on :3100, own database, Playwright mobile = iPhone 13 Chromium, desktop = 1440 Chromium): the journeys that end on a summary (`day2-first-workout`, `day3-progression`, `day5-interruption`, `day6-pr`, `ppl-to-531`, `strongman-events`, `interruption-ppl`) pass on mobile and desktop, so the summary renders with the new rule; no journey trains a lift at two rep targets, so the "New target" text itself was not seen in a browser (integration tests only).
 
 ## S-41 — A substitute logged in a different measure kept the original's targets: a stone swapped for a sandbag carry asked for 8 reps
 - **Severity:** Medium (the events day's curated swaps — stone → sandbag carry, sled → bike, yoke → farmer's handles — are the ones a strongman lifter without the implement reaches for; the swapped sets could not be logged as prescribed)

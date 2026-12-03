@@ -10,6 +10,20 @@ import { newId } from "@/server/auth/tokens";
 
 export type Mail = { to: string; subject: string; text: string; html?: string };
 
+/** True when mail really leaves the building (Resend with a key), not just the dev outbox. */
+export function canDeliverMail(): boolean {
+  return process.env.MAIL_TRANSPORT === "resend" && !!process.env.RESEND_API_KEY;
+}
+
+/**
+ * Confirm-first sign-up (X-8): a new address gets the same "check your inbox" answer as a taken
+ * one, and is signed in from the confirmation link. Only possible when mail is delivered, so it is
+ * on whenever it can be (SIGNUP_VERIFY_FIRST=1 forces it, for testing with the outbox).
+ */
+export function signupVerifyFirst(): boolean {
+  return process.env.SIGNUP_VERIFY_FIRST === "1" || canDeliverMail();
+}
+
 export async function sendMail(mail: Mail): Promise<void> {
   const transport = process.env.MAIL_TRANSPORT ?? "outbox";
   if (transport === "resend" && process.env.RESEND_API_KEY) {

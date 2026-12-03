@@ -160,7 +160,7 @@ export type CompletionSummary = {
     slug: string;
     topWeightKg: number | null;
     topReps: number | null;
-    delta: { kind: "weight" | "reps" | "held" | "first"; value: number };
+    delta: { kind: "weight" | "reps" | "held" | "first" | "new_target"; value: number };
   }[];
   /** The enrollment schedule has no training day on the day after this workout's completion date. False without an enrollment. */
   restTomorrow: boolean;

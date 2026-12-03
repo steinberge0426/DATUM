@@ -38,11 +38,12 @@ describe("Texas Method: three intensities of the same lift in one week", () => {
     const wed = run.log.filter((l) => l.day === 2)[1];
     const light = wed.state.exercises[0];
     expect(light.sets.filter((s) => s.setType !== "warmup").every((s) => s.targetRir === 4)).toBe(true);
-    // The squat's "previous" on Friday is Wednesday's session (the last one done)...
+    // Friday's "previous" is the session the recommendation used, not Wednesday's light squats (S-25)...
     const fri = run.log.filter((l) => l.day === 3)[1];
     const sq = fri.state.exercises[0];
-    expect(sq.previous?.date).toBe(wed.state.startedAt);
-    // ...and the engine's own "previous" is the percentage day's top: not judged, just shown.
+    expect(sq.previous?.date).not.toBe(wed.state.startedAt);
+    expect(sq.previous?.date).toBe(sq.recommendation?.previous?.date);
+    // ...and the load comes from the percentage of the estimated max.
     expect(sq.recommendation?.reason).toMatch(/Top set at 88% of your/);
   });
 
