@@ -3,6 +3,28 @@
 Plain-words summary of what was done while you slept. Technical detail is in `QA_TEST_REPORT.md`,
 `BUG_TRACKER.md` and the four findings files under `tests/qa/`.
 
+## Update — 3 December, later (release v6, commit 75c9761)
+
+- **Round 3 is live:**
+  - the resume bar on every page while a workout is open, and the Workout tab plan view;
+  - exact estimated maxes (one decimal, no plate rounding);
+  - confirm-first sign-up, which switches on once email delivery is set up;
+  - a fair barcode share (6 lookups a minute per person, 12 shared);
+  - the progression fixes S-23, S-25 and S-40.
+- **Round 3 browser retest:** all green on phones and desktop. It found and fixed E-18 (the servings preview showed 151 kcal but saved 150) and V-49, V-51 and V-52 (layout). The tracker now lists 120 findings.
+- **Legal fixes are live:**
+  - The made-up coach "Mara Okafor" is gone. Each program now says who its method is based on and that DATUM is not affiliated with them.
+  - Four programs were renamed: Waves and Volume, Russian Volume Block, One Hard Set and Body Part Split. Their addresses are unchanged.
+  - New public Privacy, Terms (with a health note) and Data & credits pages are linked from sign-in, sign-up and Settings.
+  - Sign-up now states the 16+ age limit and that you agree to the Terms.
+  - The Open Food Facts credit now shows its license.
+  - Details are in `LEGAL_REVIEW.md`.
+- **Checks:** 1484 unit and integration tests pass, plus the browser journeys run on the merged code. One security test failed once and passed on rerun.
+- **Your to-dos:**
+  - Set `RESEND_API_KEY` and `MAIL_FROM` so emails are delivered.
+  - Set `APP_CONTACT_EMAIL`, which shows on the legal pages and goes to Open Food Facts.
+  - Have a lawyer review the three legal pages and the items in `LEGAL_REVIEW.md`.
+
 ## The short version
 
 - **The app works end to end and is live.** Everything from tonight, including the new admin Accounts
