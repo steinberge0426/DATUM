@@ -11,8 +11,11 @@ Plain-words summary of what was done while you slept. Technical detail is in `QA
   - 965 unit and service tests pass.
   - The long browser journeys pass: a new user's first week, four weeks of Blood and Guts, the strongman
     events day, the full acceptance walk-through on a fresh account, and losing signal mid-save.
-  - 57 of 58 security tests pass; the one miss was a test timeout, since fixed.
-  - The main phone journeys pass in iPhone Safari's engine as well as Chrome.
+  - All 58 security tests pass (one needed a longer timeout, then passed).
+  - The main phone journeys pass in iPhone Safari's engine as well as Chrome (7 of 7 after two test
+    fixes for timing).
+  - Not run before the deploy: the full Playwright suite on both screen sizes, and the separate
+    production-build checks.
   - Every page was screenshot at ten screen sizes.
 - **Bugs:** 114 found across both QA rounds. 100 are fixed and retested. Nothing High or Medium is open.
   What's left is small, or needs your call (see "Needs your decision").
